@@ -1,0 +1,25 @@
+% =====================================================================================================================
+\section{Failure Semantics}\label{sec:failures}
+% =====================================================================================================================
+
+Results are exact or explicitly marked. This appendix defines what every class returns when something goes wrong.
+Parameters outside a class's domain, such as $\nu<1$ for the Student-$t$ (\cref{sec:t}), are treated like invalid
+covariances below.
+
+\emph{Covariances and parameters.} Outside of tracing, a covariance that is not positive definite at the working precision raises
+\code{NotPositiveDefiniteError}. A pivot may be negative by up to $\sqrt\varepsilon$ times its variance plus the
+rounding error of the factorization, and singular covariances, also with zero variances, are accepted. Under
+\code{jit} or \code{vmap} the same problem gives NaN in every result, per problem.
+
+\emph{The setup.} \code{create} reports \code{converged=False} if the gradient tolerance of the Newton solve is missed,
+if a Schur-complement pivot of the Cholesky factorization is below $-0.01$, or if $\psi^*$ is not finite, and it warns
+outside of tracing. Then \code{sample} returns NaN, while probabilities and expectations remain valid estimates,
+because the estimator is unbiased for every tilt.
+
+\emph{Sampling.} \code{sample} returns exact draws or NaN, never an approximation, also per problem under \code{vmap}.
+Rows that \code{max\_rounds} (default 1000) could not fill with accepted draws stay NaN. With
+\code{return\_info=True}, \code{sample} also returns \code{num\_accepted}, the number of exact rows, and
+\code{bound\_violations}, the number of proposals whose likelihood ratio exceeded the bound, which is zero unless the
+setup is inaccurate. Without \code{return\_info}, \code{sample} warns outside of tracing when rows are missing or the
+bound was exceeded. Samples raise an error when
+differentiated, because the accept--reject decisions are not differentiable (\cref{sec:grad}).

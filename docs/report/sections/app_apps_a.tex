@@ -1,0 +1,243 @@
+% =====================================================================================================================
+\section{Application Details}\label{sec:apps-details}
+% =====================================================================================================================
+
+This appendix gives the details of the applications of \cref{sec:applications}, in their order. The joint chance constraints are in \cref{sec:apps-chance} and the truncated mixtures in \cref{sec:apps-mixture}.
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{Published Constrained-GP Experiments in Detail}\label{sec:apps-papers}
+% ---------------------------------------------------------------------------------------------------------------------
+
+\Cref{fig:papers} plots the times of
+\cref{tab:papers} against the dimension, and \cref{fig:papers-small} adds the small instances, the additive
+reproduction and the agreement of every sampler with tiltax.
+
+\begin{figure*}[t]
+\centering
+\benchfigure[\textwidth]{constrained_gp_scaling}{Published constrained-GP experiments: times against dimension.}
+\caption{Published constrained-GP experiments. (a), (b) Time against dimension for \tiltax (GPU) and the samplers used
+in the papers (CPU); crosses mark runs that failed or exceeded the budget, grey hollow markers the published times on
+the authors' hardware. (c) The acceptance rate $\alpha=P\,e^{-\psi^*}$ against the dimension for the Mat\'ern
+grids and the additive GPs, with Agrell's Example~1 and the hat basis at $\alpha=0.5$.}
+\label{fig:papers}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\benchfigure[\textwidth]{constrained_gp_small}{Small constrained-GP problems, the additive reproduction, and agreement.}
+\caption{(a) Time for $10^4$ samples on the small instances; hatched bars mark runs whose means differ from \tiltax's by
+more than one standard deviation. (b) $Q^2$ of the additive monotone GP against the published Table~1 (mean $\pm$
+standard deviation over designs). (c) The largest difference of a coordinate mean between each sampler and \tiltax's
+iid draws, in standard deviations.}
+\label{fig:papers-small}
+\end{figure*}
+
+\subsubsection{Truncated Mat\'ern Grids}\label{sec:apps-papers-matern}
+
+\citet[Table~1]{maatouk2026truncated} sample $\TN_d(-5\cdot\vone,\mSigma)$ on $[0,10]^d$, where $\mSigma$ is the
+Mat\'ern-3/2 covariance with lengthscale $0.4$ on $d$ equispaced points of $[0,1]$, for $d=50,\dots,5000$ and
+$2\times10^4$ samples. They report 0.9--183\,s for their approximate sampler and 1.5--211\,s for HMC (up to
+$d=1000$). R \code{TruncatedNormal} appears for this lengthscale only at $d=50$. With \tiltax the acceptance
+rate is \bench{mt-acc-min}--\bench{mt-acc-max} and $\log P$ lies between \bench{mt-logp-min} and \bench{mt-logp-max} at
+every dimension up to \bench{mt-dmax}. As the grid is refined, $P$ approaches the probability that the continuous
+process stays in the box, so neither quantity depends much on $d$. The setup takes at most \bench{mt-create-max}\,s and
+the whole run at most \bench{mt-total-max}\,s. These grids are the ill-conditioned case of \cref{sec:newton}, where the warm start determines whether the solve converges.
+
+R \code{TruncatedNormal} 2.3 and \code{tmg} agree with \tiltax on the same instances (largest mean difference
+\bench{pb-maatouk2026_d50-tn-maxdiff} and \bench{pb-maatouk2026_d50-tmg-maxdiff} standard deviations at $d=50$).
+\code{TruncatedNormal} finishes up to $d=\bench{pb-maatouk-tn-dmax}$ (\bench{pb-maatouk2026_d100-tn-time}\,s at
+$d=100$, against \bench{mt-d100-total}\,s for \tiltax) and exceeds the budget from $d=\bench{pb-maatouk-tn-dfail}$. The
+cause is its setup, which solves for the saddle point from the zero start (Broyden's method, \code{nleqslv}). Repeated
+in isolation, exactly that solve stops with a numerically singular Jacobian from $d=\bench{tnsetup-dfail}$ on
+(gradient norm \bench{tnsetup-d250-frozen-grad} at $d=250$). At $d=100$ it converges on our instance
+(\bench{tnsetup-d100-frozen-iter} iterations) but not on the same covariance built in R, which differs by
+\bench{tnsetup-d100-frozen-diff} (gradient norm \bench{tnsetup-d100-built-grad} after \bench{tnsetup-d100-built-iter}
+iterations). With an unconverged $\psi^*$ the acceptance rate collapses. This explains why the published table reports \code{TruncatedNormal} for this lengthscale only at $d=50$. The predecessor takes
+\bench{pb-maatouk2026_d50-original-time}\,s at $d=50$, and its means differ from \tiltax's by up to
+\bench{pb-maatouk2026_d50-original-maxdiff} standard deviations.
+
+\subsubsection{Additive GPs with Monotonicity in Many Inputs}\label{sec:apps-papers-additive}
+
+\citet[Sec.~5.1.2, Table~1]{lopezlopera2022high} fit an additive GP to $y=\sum_{k=1}^D\arctan(a_kx_k)$ with
+$a_k=5(1-k/(D+1))$, from $2D$ Latin-hypercube points, with five hat-basis knots per input (Mat\'ern-5/2 kernel) and
+monotonicity in every input. After the difference transform $\vxi\mapsto\mT\vxi$ of the knot values, the constraint
+is a box (the first knot of each input free, the differences non-negative), and the TMVN has dimension $5D$. The
+noise variance is not reported. We set $\tau^2=0.05$, which reproduces the published $Q^2$ of the unconstrained GP:
+\bench{add-D10-q2gp}, \bench{add-D100-q2gp} and \bench{add-D250-q2gp} against \bench{add-pub-D10-q2gp},
+\bench{add-pub-D100-q2gp} and \bench{add-pub-D250-q2gp} for $D=10$, 100 and 250. The $Q^2$ of the constrained
+posterior mean then reproduces as well: \bench{add-D10-q2mean} against \bench{add-pub-D10-q2mean} at $D=10$ and
+\bench{add-D100-q2mean} against \bench{add-pub-D100-q2mean} at $D=100$.
+
+The acceptance rate decays with $D$: \bench{add-D10-acc} at $D=10$, \bench{add-D100-acc} at $D=100$,
+\bench{add-D250-acc-min}--\bench{add-D250-acc-max} at $D=250$, \bench{add-D500-acc} at $D=500$ and
+\bench{add-D1000-acc} at $D=1000$ ($d=5000$, medians over designs), where an exact draw costs about
+$\bench{add-D1000-proposals}$ proposals of dimension 5000. The GPU still produces $10^3$ exact draws there in
+\bench{add-D1000-total}\,s (median over \bench{add-D1000-reps} designs, including setup), with the published $Q^2$
+reproduced (\bench{add-D1000-q2mean} against \bench{add-pub-D1000-q2mean}). The published HMC times range from
+\bench{add-pub-D10-time}\,s ($D=10$, 1000 draws) to \bench{add-pub-D1000-time}\,s ($D=1000$,
+\bench{add-pub-D1000-draws} correlated draws) on an Intel i5-1145G7. On our CPU, R \code{TruncatedNormal} takes
+\bench{pb-additive2022_D250_rep0-tn-time}\,s for $10^3$ draws at $D=250$ and exceeds the budget from
+$D=\bench{pb-additive-tn-Dfail}$ on, and \code{tmg} exceeds it from $D=\bench{pb-additive-tmg-Dfail}$ on. We follow
+the formulas of the paper for the mean of the TMVN.\footnote{In our reading of the development version of the
+authors' package \code{lineqGPR}, its \code{simulate.lineqAGP} centers the TMVN at $\mT\vxi_{\mathrm{MAP}}$ rather
+than at $\mT\vmu$ with $\vmu$ the posterior mean.}
+
+\subsubsection{Virtual Derivative Points}\label{sec:apps-papers-agrell}
+
+Agrell's Example~1 \citep{agrell2019gaussian} constrains a one-dimensional GP to be bounded and non-decreasing
+through $d=19$ virtual points, two for the bounds and 17 for the derivative. The points come from an unseeded search
+in the \code{gp\_constr} notebook. We use those printed in its saved output. The acceptance rate is
+\bench{agrell-acc-pct}\%. The notebook printed \bench{agrell-pub}\,s for $10^4$ samples with R
+\code{TruncatedNormal}. \tiltax takes \bench{agrell-total}\,s. R \code{TruncatedNormal} and \code{tmg}, which share no
+code with \tiltax, provide an independent check: their means differ from \tiltax's by up to
+\bench{pb-agrell2019_ex1-tn-maxdiff} and \bench{pb-agrell2019_ex1-tmg-maxdiff} standard deviations, in
+\bench{pb-agrell2019_ex1-tn-time} and \bench{pb-agrell2019_ex1-tmg-time}\,s on our CPU. The predecessor takes
+\bench{pb-agrell2019_ex1-original-time}\,s, and its means differ from \tiltax's by up to
+\bench{pb-agrell2019_ex1-original-maxdiff} standard deviations.
+
+Agrell's Examples~3 and~2 constrain GPs in several dimensions. Example~3 emulates the burst capacity of a corroded
+pipeline (DNV GL RP-F101) from 25 noisy observations in five standardized inputs with a bounded and monotone model:
+$f\ge0$ and the sign of every first partial derivative. Example~2 emulates the end position of a two-link robot arm
+from 40 noise-free observations in four inputs, with the signs of the derivatives in the two link lengths. Both place
+the constraints at virtual points found by a greedy search. Starting without virtual points, every iteration samples
+the constrained posterior of the current virtual observations, estimates for 1000 random candidates and every
+constraint the probability that it holds (an average of univariate Gaussian probabilities over the samples), and adds
+the least likely pair, until all exceed 0.7 or a limit on the iterations is reached (200 and 80). The notebooks'
+designs and searches are unseeded and their points were not saved, so we run the same procedure on seeded Latin
+hypercubes with maximum-likelihood Mat\'ern-5/2 hyperparameters, as in the notebooks. Since every virtual point is a
+candidate, the posterior covariance of all candidate--constraint pairs is computed once, and each iteration is one
+\tiltax call and one batched evaluation of the probabilities.
+
+For the pipeline, the search stops after \bench{agp-pipeline-num_virtual} virtual points (published:
+\bench{agp-pipeline-pub-nvirt}) in \bench{agp-pipeline-search}\,s on the GPU (\bench{agp-pipeline-search-first}\,s
+including compilation), against \bench{agp-pipeline-pub-search}\,s printed by the notebook. The final truncated normal
+has acceptance rate \bench{agp-pipeline-acc}, and $10^4$ samples take \bench{agp-pipeline-total-ms}\,ms
+(notebook: \bench{agp-pipeline-pub-time}\,s with R \code{TruncatedNormal} for its $d=20$). On 100 test points the
+constraints narrow the 95\% intervals from \bench{agp-pipeline-awoci-un} to \bench{agp-pipeline-awoci-co} at an
+unchanged $Q^2$ (\bench{agp-pipeline-q2-un} and \bench{agp-pipeline-q2-co}, against \bench{agp-pipeline-pub-q2} and \bench{agp-pipeline-pub-awoci} in the notebook). For the robot arm the search reaches its limit of 80 points, as in the notebook, in
+\bench{agp-robot-search}\,s (\bench{agp-robot-search-first}\,s including the compilation of each problem size, against \bench{agp-robot-pub-search}\,s in the notebook). The constraint probability of the final truncated normal is
+$10^{\bench{agp-robot-log10p}}$ (notebook: $6\times10^{-42}$ for its points), its acceptance rate
+\bench{agp-robot-acc}, and $10^3$ samples take \bench{agp-robot-total-ms}\,ms (notebook \bench{agp-robot-pub-time}\,s).
+The constraints raise $Q^2$ from \bench{agp-robot-q2-un} to \bench{agp-robot-q2-co} and narrow the intervals from
+\bench{agp-robot-awoci-un} to \bench{agp-robot-awoci-co} (notebook \bench{agp-robot-pub-q2} and
+\bench{agp-robot-pub-awoci}). On our CPU, R \code{TruncatedNormal} draws the final samples in
+\bench{pb-agrell2019_pipeline-tn-time} and \bench{pb-agrell2019_robot-tn-time}\,s and \code{tmg} in
+\bench{pb-agrell2019_pipeline-tmg-time} and \bench{pb-agrell2019_robot-tmg-time}\,s, with means within
+\bench{pb-agrell2019_robot-tn-maxdiff} standard deviations of \tiltax's. The predecessor takes
+\bench{pb-agrell2019_pipeline-original-time} and \bench{pb-agrell2019_robot-original-time}\,s, with means within
+\bench{pb-agrell2019_pipeline-original-maxdiff} and \bench{pb-agrell2019_robot-original-maxdiff} standard deviations
+of \tiltax's.
+
+\subsubsection{Bounded GPs on a Hat Basis}\label{sec:apps-papers-hat}
+
+\citet[Sec.~3.1]{lopezlopera2020approximating} bound a GP on a 100-knot hat basis, fitted to five points, to
+$[-a,a]$ with $a\in\{1,0.75,0.6,0.5\}$, which is a box on the knot values. The lengthscale and the noise variance are
+not reported. A maximum-likelihood refit gives a lengthscale of \bench{mcqmc-ell} and a noise variance that tends to
+zero (\bench{mcqmc-tau2}), so we reproduce only the noise-free variant. The published times are 2.3--3.2\,s for their
+exponential-tilting sampler and 1.5--6.2\,s for HMC per $10^4$ samples, on one core of an Intel i7-6700HQ. With \tiltax
+the acceptance rate ranges from \bench{mcqmc-a1-acc} ($a=1$, where the bounds are nearly inactive) to
+\bench{mcqmc-a0.5-acc} ($a=0.5$), and a run takes at most \bench{mcqmc-a0.5-total}\,s. On our CPU at $a=0.5$, R
+\code{TruncatedNormal} takes \bench{pb-mcqmc2018_alpha0.5_noisefree-tn-time}\,s and \code{tmg}
+\bench{pb-mcqmc2018_alpha0.5_noisefree-tmg-time}\,s, both in agreement with tiltax. The predecessor takes
+\bench{pb-mcqmc2018_alpha0.5_noisefree-original-time}\,s there, and its means differ from \tiltax's by up to
+\bench{pb-mcqmc2018_alpha0.5_noisefree-original-maxdiff} standard deviations.
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{GP Classification: Scores of the Optima}\label{sec:apps-gpc}
+% ---------------------------------------------------------------------------------------------------------------------
+
+\Cref{tab:gpc-hyper} lists the optima of the three evidences of \cref{sec:gpc} and their scores.
+
+\begin{table}[tb]
+\centering
+\caption{Type-II maximum likelihood on Ionosphere, averaged over \bench{gpch-splits} train/test splits. $\Delta$:
+exact log evidence of the optimum below that of the exact optimum. Test NLL: mean negative log predictive probability
+on the test points, with the method's own predictive and with the exact predictive at the method's hyperparameters.
+Time per Adam step on the GPU. Bold: the lowest NLL and the fastest step.}\label{tab:gpc-hyper}
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{lcccccc}
+\toprule
+& & & $\Delta$ & \tgroup{2}{test NLL} & time\\
+\cmidrule(lr){5-6}
+evidence & $\ell$ & $\sigma_f$ & \hunit{nats} & own & exact & \hunit{ms/step}\\
+\midrule
+Laplace & \bench{gpch-laplace-ell} & \bench{gpch-laplace-sf} & \bench{gpch-laplace-dlogev} &
+  \bench{gpch-laplace-nll-own-cell} & \bench{gpch-laplace-nll-exact-cell} & \bench{gpch-laplace-step-ms-cell}\\
+EP & \bench{gpch-ep-ell} & \bench{gpch-ep-sf} & \bench{gpch-ep-dlogev} & \bench{gpch-ep-nll-own-cell} &
+  \bench{gpch-ep-nll-exact-cell} & \bench{gpch-ep-step-ms-cell}\\
+\midrule
+exact (\tiltax) & \bench{gpch-exact-ell} & \bench{gpch-exact-sf} & --- & \bench{gpch-exact-nll-own-cell} &
+  \bench{gpch-exact-nll-exact-cell} & \bench{gpch-exact-step-ms-cell}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{Censored Light Curves: Posteriors and a Simulation Study}\label{sec:apps-censored}
+% ---------------------------------------------------------------------------------------------------------------------
+
+\Cref{tab:censored-real} lists the posterior means and 90\% intervals of the real light curve of \cref{sec:censored}
+under each treatment of the upper limits.
+
+\begin{table}[tb]
+\caption{PMN J0948+0022: the posterior under each treatment of the upper limits.}\label{tab:censored-real}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+& \tgroup{3}{posterior mean [90\% interval]}\\
+\cmidrule(l){2-4}
+Method & \thead{$\mu$}{log$_{10}$ flux} & \thead{$\sigma$}{dex} & \thead{$\tau$}{weeks}\\
+\midrule
+\tableinput{\gendir tab_censored_real.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+With known truth, \bench{cens-sim-n} damped-random-walk light curves of $T=\bench{cens-sim-T}$ weeks
+($\mu=\bench{cens-sim-truth-mu}$, $\sigma=\bench{cens-sim-truth-sigma}$, $\tau=\bench{cens-sim-truth-tau}$ weeks, noise
+$0.15$) are censored at zero, which removes \bench{cens-sim-censored}\% of the measurements on average. Each method's
+posterior is computed on a coarse $9^3$ grid over a flat prior box and then on an $11^3$ grid fitted to it, about
+\bench{cens-sim-time}\,s per light curve for all five methods. An oracle that fits the measurements before censoring
+shows how much of the bias is due to the finite data and the prior box rather than to the censoring
+(\cref{tab:censored-sim}).
+
+The exact likelihood matches the oracle. Its biases are $\bench{cens-sim-exact-bias-mu}$,
+$\bench{cens-sim-exact-bias-logsigma}$ and $\bench{cens-sim-exact-bias-logtau}$ (oracle:
+$\bench{cens-sim-oracle-bias-mu}$, $\bench{cens-sim-oracle-bias-logsigma}$, $\bench{cens-sim-oracle-bias-logtau}$),
+and its 90\% intervals cover the truth with frequencies \bench{cens-sim-exact-cov-mu},
+\bench{cens-sim-exact-cov-logsigma} and \bench{cens-sim-exact-cov-logtau} (oracle: \bench{cens-sim-oracle-cov-mu},
+\bench{cens-sim-oracle-cov-logsigma}, \bench{cens-sim-oracle-cov-logtau}). Ignoring the limits shifts the mean by
+$\bench{cens-sim-ignore-bias-mu}$ and $\log_{10}\sigma$ by $\bench{cens-sim-ignore-bias-logsigma}$, with coverages of
+\bench{cens-sim-ignore-cov-mu} and \bench{cens-sim-ignore-cov-logsigma}. Using the limit as a value biases
+$\log_{10}\tau$ by $\bench{cens-sim-limit-bias-logtau}$ (coverage \bench{cens-sim-limit-cov-logtau}). Using half the
+limit comes about as close to the oracle as the exact likelihood (biases $\bench{cens-sim-half-bias-mu}$,
+$\bench{cens-sim-half-bias-logsigma}$ and $\bench{cens-sim-half-bias-logtau}$, coverages \bench{cens-sim-half-cov-mu}, \bench{cens-sim-half-cov-logsigma} and \bench{cens-sim-half-cov-logtau}, with a standard error of about \bench{cens-sim-cov-se} per coverage). That is a property of this censoring, which the substitution happens to suit. Nothing in the data tells which fraction of the limit to use.
+
+\begin{table}[tb]
+\caption{Simulation study of censored light curves: bias of the posterior means and coverage of 90\% intervals over
+\bench{cens-sim-n} light curves (standard error of a coverage about \bench{cens-sim-cov-se}); the oracle fits the data
+before censoring.}\label{tab:censored-sim}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrccc@{}}
+\toprule
+& \tgroup{3}{bias \hunit{(dex)}} & \tgroup{3}{coverage}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Method & $\mu$ & $\log_{10}\sigma$ & $\log_{10}\tau$ & $\mu$ & $\log_{10}\sigma$ & $\log_{10}\tau$\\
+\midrule
+\tableinput{\gendir tab_censored_sim.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{Calibration of the Liability Estimates}\label{sec:apps-liability}
+% ---------------------------------------------------------------------------------------------------------------------
+
+The LT-FH++ boxes of \cref{sec:liability} are looser than what the simulation knows: a control is only known to be
+below the threshold at their current age, and a case's age of onset pins their liability. The estimates of any
+sampler are therefore not calibrated against the simulated $g_o$ on that cohort. On a second cohort of
+\bench{liab-cal-probands} probands, whose statuses are those at their current age and whose cases are fixed at the
+threshold of their age of onset, the boxes are exactly what the data reveal. Regressing the true $g_o$ on \tiltax's
+estimates there gives a slope of \bench{liab-cal-slope}\,$\pm$\,\bench{liab-cal-slope-se} and an intercept of
+\bench{liab-cal-intercept}.

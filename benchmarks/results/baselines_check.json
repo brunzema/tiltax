@@ -1,0 +1,430 @@
+{
+ "environment": {
+  "date": "2026-10-22T09:51:08+00:00",
+  "python": "3.12.9",
+  "numpy": "2.5.4",
+  "cpu": "Intel(R) Xeon(R) Platinum 8468",
+  "cpu_count": 96,
+  "jax": "0.11.2",
+  "scipy": "1.18.1",
+  "device": "cpu",
+  "platform": "cpu"
+ },
+ "meta": {
+  "part": "check",
+  "notes": [],
+  "versions": {
+   "R": {
+    "R": "R version 4.5.3 (2026-03-11)",
+    "packages": {
+     "TruncatedNormal": "2.3",
+     "tmvtnorm": "1.7",
+     "mvtnorm": "1.4.2",
+     "tmg": "0.3",
+     "hdtg": "0.3.4",
+     "VeccTMVN": "1.3.2",
+     "GpGp": "1.0.0",
+     "GPvecchia": "0.1.8",
+     "tlrmvnmvt": "1.1.2.1",
+     "nleqslv": "3.3.7",
+     "Rcpp": "1.1.2",
+     "RcppArmadillo": "15.6.2.1",
+     "RcppEigen": "0.3.4.0.2",
+     "jsonlite": "2.0.0"
+    },
+    "blas": "<rbench env>/lib/libopenblasp-r0.3.34.so",
+    "lapack": "3.12.0",
+    "openblas_num_threads": ""
+   },
+   "Julia": {
+    "JSON": "1.11.0",
+    "TruncatedMVN": "1.1.0",
+    "blas": "LBTConfig([ILP64] libopenblas64_.so)",
+    "blas_threads": 96,
+    "julia": "1.13.2",
+    "threads": 1
+   },
+   "python_baselines": {
+    "python": "3.12.9",
+    "blackjax": "1.7.1",
+    "tmg_hmc": "1.0.4",
+    "jax": "0.11.2",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1"
+   }
+  },
+  "n": 100000,
+  "mtmvnorm": {
+   "mean": [
+    2.02065828520935,
+    2.02065367678175,
+    2.02054099156078,
+    2.02045231577029,
+    2.02098255205485,
+    2.02055471808963,
+    2.0210444689464,
+    2.02110263341285,
+    2.02043018186531,
+    2.02065378192633
+   ],
+   "var": [
+    0.392988951424405,
+    0.392284493735106,
+    0.393138467660354,
+    0.393449269396283,
+    0.392391724019308,
+    0.393695656565106,
+    0.392140265576112,
+    0.391910044179743,
+    0.39358909311666,
+    0.393084531126889
+   ],
+   "exact_mean": 2.018733738519111,
+   "exact_var": 0.3999688656766791,
+   "mtmvnorm_max_rel_dev_mean": 0.0011734558394398409,
+   "mtmvnorm_max_rel_dev_var": 0.02014862202662182
+  },
+  "exact": {
+   "10": {
+    "mean": 2.018733738519111,
+    "var": 0.3999688656766791
+   },
+   "100": {
+    "mean": 2.647389631589034,
+    "var": 0.5178091646442153
+   }
+  }
+ },
+ "records": [
+  {
+   "part": "sampling",
+   "method": "tiltax-cpu",
+   "d": 10,
+   "n": 100000,
+   "in_bounds": true,
+   "ks_min_p": 0.14933728631981602,
+   "ks_min_p_bonferroni": 1.0,
+   "ks_median_p": 0.5380142194603361,
+   "max_abs_z_mean": 1.599236418025249,
+   "mean_z": -0.0248485713770392,
+   "max_rel_dev_var": 0.004443779385327362,
+   "mean_rel_dev_var": -0.0006840372435925835
+  },
+  {
+   "part": "sampling",
+   "method": "r-truncatednormal",
+   "d": 10,
+   "n": 100000,
+   "in_bounds": true,
+   "ks_min_p": 0.1906302707647023,
+   "ks_min_p_bonferroni": 1.0,
+   "ks_median_p": 0.5976406648389981,
+   "max_abs_z_mean": 1.0334960222974052,
+   "mean_z": 0.21665313024238902,
+   "max_rel_dev_var": 0.006898608731426226,
+   "mean_rel_dev_var": 0.0019832502381193274
+  },
+  {
+   "part": "sampling",
+   "method": "julia-truncatedmvn",
+   "d": 10,
+   "n": 100000,
+   "in_bounds": true,
+   "ks_min_p": 0.013062569594876467,
+   "ks_min_p_bonferroni": 0.13062569594876466,
+   "ks_median_p": 0.659014516408854,
+   "max_abs_z_mean": 1.836590265931112,
+   "mean_z": 0.42322372645521983,
+   "max_rel_dev_var": 0.0057452159162099115,
+   "mean_rel_dev_var": 0.00011704358844001339
+  },
+  {
+   "part": "sampling",
+   "method": "r-tmvtnorm-rejection",
+   "d": 10,
+   "n": 100000,
+   "in_bounds": true,
+   "ks_min_p": 0.12702348314049505,
+   "ks_min_p_bonferroni": 1.0,
+   "ks_median_p": 0.3995514916622445,
+   "max_abs_z_mean": 1.6133025465988455,
+   "mean_z": -0.12759716143214062,
+   "max_rel_dev_var": 0.0069203044939263325,
+   "mean_rel_dev_var": 0.00021814152583737867
+  },
+  {
+   "part": "sampling",
+   "method": "r-vecctmvn",
+   "d": 10,
+   "n": 100000,
+   "in_bounds": true,
+   "ks_min_p": 0.4733018124092305,
+   "ks_min_p_bonferroni": 1.0,
+   "ks_median_p": 0.955299633348905,
+   "max_abs_z_mean": 0.9740936755954107,
+   "mean_z": -0.5479607914151596,
+   "max_rel_dev_var": 0.0070691696762014145,
+   "mean_rel_dev_var": -0.0016830264690580576
+  },
+  {
+   "part": "sampling",
+   "method": "r-truncatednormal-mvrandn",
+   "d": 10,
+   "n": 100000,
+   "in_bounds": true,
+   "ks_min_p": 0.1906302707647023,
+   "ks_min_p_bonferroni": 1.0,
+   "ks_median_p": 0.5976406648389981,
+   "max_abs_z_mean": 1.0334960222974052,
+   "mean_z": 0.21665313024238902,
+   "max_rel_dev_var": 0.006898608731426226,
+   "mean_rel_dev_var": 0.0019832502381193274
+  },
+  {
+   "part": "sampling",
+   "method": "tiltax-cpu",
+   "d": 100,
+   "n": 100000,
+   "in_bounds": true,
+   "ks_min_p": 0.004846202484394311,
+   "ks_min_p_bonferroni": 0.48462024843943113,
+   "ks_median_p": 0.5894772740587743,
+   "max_abs_z_mean": 2.9172989553530044,
+   "mean_z": -0.3392876333913468,
+   "max_rel_dev_var": 0.00987116776887731,
+   "mean_rel_dev_var": -0.0008252021789231789
+  },
+  {
+   "part": "sampling",
+   "method": "r-truncatednormal",
+   "d": 100,
+   "n": 100000,
+   "in_bounds": true,
+   "ks_min_p": 0.00996881448995177,
+   "ks_min_p_bonferroni": 0.9968814489951769,
+   "ks_median_p": 0.4211037802647376,
+   "max_abs_z_mean": 3.0288109427276724,
+   "mean_z": 0.8618993920356981,
+   "max_rel_dev_var": 0.010305563422737585,
+   "mean_rel_dev_var": 0.000680404507960275
+  },
+  {
+   "part": "sampling",
+   "method": "julia-truncatedmvn",
+   "d": 100,
+   "n": 100000,
+   "in_bounds": true,
+   "ks_min_p": 0.019827390251585288,
+   "ks_min_p_bonferroni": 1.0,
+   "ks_median_p": 0.4676860271593567,
+   "max_abs_z_mean": 2.643061543750321,
+   "mean_z": 0.28214301272753545,
+   "max_rel_dev_var": 0.011919767531527237,
+   "mean_rel_dev_var": 0.0007239006945409809
+  },
+  {
+   "part": "sampling",
+   "method": "r-vecctmvn",
+   "d": 100,
+   "n": 100000,
+   "in_bounds": true,
+   "ks_min_p": 2.300331524624873e-86,
+   "ks_min_p_bonferroni": 2.300331524624873e-84,
+   "ks_median_p": 4.1211235718507445e-26,
+   "max_abs_z_mean": 22.805266492473603,
+   "mean_z": 1.1910768038261264,
+   "max_rel_dev_var": 0.035649263159500455,
+   "mean_rel_dev_var": 0.014025654237513474
+  },
+  {
+   "part": "sampling",
+   "method": "r-truncatednormal-mvrandn",
+   "d": 100,
+   "n": 100000,
+   "in_bounds": true,
+   "ks_min_p": 0.00996881448995177,
+   "ks_min_p_bonferroni": 0.9968814489951769,
+   "ks_median_p": 0.4211037802647376,
+   "max_abs_z_mean": 3.0288109427276724,
+   "mean_z": 0.8618993920356981,
+   "max_rel_dev_var": 0.010305563422737585,
+   "mean_rel_dev_var": 0.000680404507960275
+  },
+  {
+   "part": "mcmc",
+   "method": "r-tmvtnorm-gibbs",
+   "d": 10,
+   "ess_min": 5650.997923372989,
+   "in_bounds": true,
+   "max_abs_z_mean": 2.509424719105568
+  },
+  {
+   "part": "mcmc",
+   "method": "r-tmg",
+   "d": 10,
+   "ess_min": 7988.643271757831,
+   "in_bounds": true,
+   "max_abs_z_mean": 2.394234311375908
+  },
+  {
+   "part": "mcmc",
+   "method": "r-hdtg-harmonic",
+   "d": 10,
+   "ess_min": 3106.061342962249,
+   "in_bounds": true,
+   "max_abs_z_mean": 2.011539491464986
+  },
+  {
+   "part": "mcmc",
+   "method": "r-hdtg-zigzag",
+   "d": 10,
+   "ess_min": 5728.432785483356,
+   "in_bounds": true,
+   "max_abs_z_mean": 2.491659382907464
+  },
+  {
+   "part": "mcmc",
+   "method": "tmg-hmc",
+   "d": 10,
+   "ess_min": 3939.1610619028497,
+   "in_bounds": true,
+   "max_abs_z_mean": 1.0042899372523633
+  },
+  {
+   "part": "mcmc",
+   "method": "blackjax-ess-float64",
+   "d": 10,
+   "ess_min": 32558.63640618466,
+   "in_bounds": true,
+   "max_abs_z_mean": 2.727222716703384
+  },
+  {
+   "part": "mcmc",
+   "method": "blackjax-ess-float32",
+   "d": 10,
+   "ess_min": 32060.767578487976,
+   "in_bounds": true,
+   "max_abs_z_mean": 1.8939323039464302
+  },
+  {
+   "part": "probability",
+   "method": "r-truncatednormal-qmc",
+   "d": 10,
+   "a": 2.0,
+   "budget": 100000,
+   "log_p": -9.77990883674722,
+   "log_prob_true": -9.779880442294317,
+   "rel_err": 2.8394049784040113e-05
+  },
+  {
+   "part": "probability",
+   "method": "r-truncatednormal-qmc",
+   "d": 100,
+   "a": 3.0,
+   "budget": 100000,
+   "log_p": -23.0444709317132,
+   "log_prob_true": -23.04454528415805,
+   "rel_err": 7.435520906319117e-05
+  },
+  {
+   "part": "probability",
+   "method": "r-mvtnorm-genzbretz",
+   "d": 10,
+   "a": 2.0,
+   "budget": 100000,
+   "log_p": -9.77988141727251,
+   "log_prob_true": -9.779880442294317,
+   "rel_err": 9.749777171118032e-07
+  },
+  {
+   "part": "probability",
+   "method": "r-mvtnorm-genzbretz",
+   "d": 100,
+   "a": 3.0,
+   "budget": 100000,
+   "log_p": -23.9908600676948,
+   "log_prob_true": -23.04454528415805,
+   "rel_err": 0.6118311227997361
+  },
+  {
+   "part": "probability",
+   "method": "r-mvtnorm-lpmvnorm",
+   "d": 10,
+   "a": 2.0,
+   "budget": 100000,
+   "log_p": -9.78603091044066,
+   "log_prob_true": -9.779880442294317,
+   "rel_err": 0.00613159273449894
+  },
+  {
+   "part": "probability",
+   "method": "r-mvtnorm-lpmvnorm",
+   "d": 100,
+   "a": 3.0,
+   "budget": 100000,
+   "log_p": -22.7683489392095,
+   "log_prob_true": -23.04454528415805,
+   "rel_err": 0.31810664220242757
+  },
+  {
+   "part": "probability",
+   "method": "r-tlrmvnmvt-genz",
+   "d": 10,
+   "a": 2.0,
+   "budget": 100000,
+   "log_p": -9.7794885592845,
+   "log_prob_true": -9.779880442294317,
+   "rel_err": 0.0003919598059949211
+  },
+  {
+   "part": "probability",
+   "method": "r-tlrmvnmvt-genz",
+   "d": 100,
+   "a": 3.0,
+   "budget": 100000,
+   "log_p": -22.8573476416741,
+   "log_prob_true": -23.04454528415805,
+   "rel_err": 0.20586559177025224
+  },
+  {
+   "part": "probability",
+   "method": "r-tlrmvnmvt-tlrqmc",
+   "d": 10,
+   "a": 2.0,
+   "budget": 100000,
+   "log_p": -9.78111904652065,
+   "log_prob_true": -9.779880442294317,
+   "rel_err": 0.0012378374727197215
+  },
+  {
+   "part": "probability",
+   "method": "r-tlrmvnmvt-tlrqmc",
+   "d": 100,
+   "a": 3.0,
+   "budget": 100000,
+   "log_p": -22.8573476416741,
+   "log_prob_true": -23.04454528415805,
+   "rel_err": 0.20586559177025224
+  },
+  {
+   "part": "probability",
+   "method": "r-vecctmvn-pmvn",
+   "d": 10,
+   "a": 2.0,
+   "budget": 100000,
+   "log_p": -9.77983848265498,
+   "log_prob_true": -9.779880442294317,
+   "rel_err": 4.196051965437664e-05
+  },
+  {
+   "part": "probability",
+   "method": "r-vecctmvn-pmvn",
+   "d": 100,
+   "a": 3.0,
+   "budget": 100000,
+   "log_p": -23.821153088894,
+   "log_prob_true": -23.04454528415805,
+   "rel_err": 0.5400363455730524
+  }
+ ]
+}

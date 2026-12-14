@@ -1,0 +1,215 @@
+{
+ "environment": {
+  "date": "2026-10-22T09:15:11+00:00",
+  "python": "3.12.9",
+  "numpy": "2.5.4",
+  "cpu": "Intel(R) Xeon(R) Platinum 8468",
+  "cpu_count": 96,
+  "jax": "0.11.2",
+  "scipy": "1.18.1",
+  "device": "cpu",
+  "platform": "cpu"
+ },
+ "meta": {
+  "n_grid": [
+   100,
+   1000,
+   10000,
+   100000,
+   1000000,
+   10000000
+  ],
+  "d_grid": [
+   2,
+   5,
+   10,
+   20,
+   50,
+   100,
+   200,
+   500,
+   1000,
+   2000
+  ],
+  "vs_d_samples": 10000,
+  "out_of_memory": []
+ },
+ "records": [
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 10,
+   "n": 100,
+   "setup": 0.001668266995693557,
+   "sample": 0.001002713994239457
+  },
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 10,
+   "n": 1000,
+   "setup": 0.0015424849989358336,
+   "sample": 0.002148964995285496
+  },
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 10,
+   "n": 10000,
+   "setup": 0.0015475640029762872,
+   "sample": 0.01151277800090611
+  },
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 10,
+   "n": 100000,
+   "setup": 0.0016887129968381487,
+   "sample": 0.1394662730017444
+  },
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 10,
+   "n": 1000000,
+   "setup": 0.0019116439943900332,
+   "sample": 1.8375590930008912
+  },
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 10,
+   "n": 10000000,
+   "setup": 0.002076709999528248,
+   "sample": 19.717870051994396
+  },
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 100,
+   "n": 100,
+   "setup": 0.015051850001327693,
+   "sample": 0.012484199003665708
+  },
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 100,
+   "n": 1000,
+   "setup": 0.014286899997387081,
+   "sample": 0.028432209997845348
+  },
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 100,
+   "n": 10000,
+   "setup": 0.014649856006144546,
+   "sample": 0.20868891200370854
+  },
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 100,
+   "n": 100000,
+   "setup": 0.017562535998877138,
+   "sample": 1.932004375004908
+  },
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 100,
+   "n": 1000000,
+   "setup": 0.01726678900013212,
+   "sample": 26.02295916399453
+  },
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 100,
+   "n": 10000000,
+   "setup": 0.01489094999851659,
+   "sample": 282.5239346360031
+  },
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 2,
+   "n": 10000,
+   "setup": 0.0015845140005694702,
+   "sample": 0.0051682619960047305
+  },
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 5,
+   "n": 10000,
+   "setup": 0.0011749969999073073,
+   "sample": 0.007469650001439732
+  },
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 10,
+   "n": 10000,
+   "setup": 0.0015770230020279996,
+   "sample": 0.011485317998449318
+  },
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 20,
+   "n": 10000,
+   "setup": 0.0025461010009166785,
+   "sample": 0.023616168000444304
+  },
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 50,
+   "n": 10000,
+   "setup": 0.005699870998796541,
+   "sample": 0.07304660400404828
+  },
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 100,
+   "n": 10000,
+   "setup": 0.017057729004591238,
+   "sample": 0.19841959000041243
+  },
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 200,
+   "n": 10000,
+   "setup": 0.07318545399903087,
+   "sample": 0.3969774340002914
+  },
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 500,
+   "n": 10000,
+   "setup": 1.1453904419977334,
+   "sample": 1.3710770110046724
+  },
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 1000,
+   "n": 10000,
+   "setup": 9.521132547000889,
+   "sample": 2.8701161429999047
+  },
+  {
+   "method": "original",
+   "dtype": "float64",
+   "d": 2000,
+   "n": 10000,
+   "setup": 130.1963075370004,
+   "sample": 7.974083442000847
+  }
+ ]
+}

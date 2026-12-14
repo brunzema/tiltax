@@ -1,0 +1,439 @@
+% =====================================================================================================================
+\section{Minimax Tilting}\label{sec:tilting}
+% =====================================================================================================================
+
+This section derives minimax tilting for the box, in the scaled coordinates of the code, and ends with the theorem that the classes of \cref{sec:beyond} verify one by one. \Cref{fig:method} shows the pipeline. Derivations and proofs are in \cref{sec:method-details}.
+
+\begin{figure*}[t]
+  \centering
+  \resizebox{\textwidth}{!}{\input{figures/method.tex}}
+  \caption{The \tiltax pipeline. The setup (orange) runs once per problem, in float64: it reorders the variables while
+  it factorizes the covariance, and a Newton solve warm-started at the conditional means finds the saddle point of
+  $\psi$, which gives the tilt $\vmu^*$ and the bound $\psi^*$. Tilted proposals (blue) walk through the factor in
+  blocks, with an exact log-space inverse CDF inside each diagonal block and one matrix product per block below it.
+  The proposals feed exact accept--reject (green) and the quasi-Monte Carlo estimator of $P$ (purple). Every stage
+  has static shapes, so \code{jit} and \code{vmap} apply to the whole pipeline.}
+  \label{fig:method}
+\end{figure*}
+
+\subsection{Problem and Notation}\label{sec:background}
+
+Let $X\sim\Normal(\vm,\mSigma)$ in $\R^d$ with $\mSigma$ positive definite, and let $\vl,\vu$ be bounds with
+$l_i\in[-\infty,\infty)$, $u_i\in(-\infty,\infty]$ and $l_i<u_i$. The truncated multivariate normal (TMVN) has density
+\begin{equation}\label{eq:target}
+  f(\vx)=\frac{\phi_{\mSigma}(\vx-\vm)\,\ind\{\vl\le\vx\le\vu\}}{P},
+\end{equation}
+where $\phi_{\mSigma}$ is the $\Normal(\vzero,\mSigma)$ density and $P=\Prob(\vl\le X\le\vu)$. We write $\phi$ and
+$\Phi$ for the standard normal density and distribution function, $\Phic(x)=1-\Phi(x)=\Phi(-x)$ for its upper tail,
+and $\Zm(a,b)=\Phi(b)-\Phi(a)=\Prob(a<Z<b)$, $Z\sim\Normal(0,1)$, for the mass of an interval. $\TN(a,b)$ is the
+standard normal truncated to $[a,b]$. For $T\sim\TN(a,b)$, the mean and variance are
+\begin{align}
+  \E[T]&=\frac{\phi(a)-\phi(b)}{\Zm(a,b)},\label{eq:tn-mean}\\
+  \Var[T]&=1+\frac{a\phi(a)-b\phi(b)}{\Zm(a,b)}-\E[T]^2,\label{eq:tn-var}
+\end{align}
+with the convention $\pm\infty\cdot\phi(\pm\infty)=0$. Since the standard normal is log-concave, $0<\Var[T]<1$.
+Throughout, $\vmu$ denotes the tilting parameter, and the mean of $X$ is $\vm$. We write $n$ for the number of requested
+samples, $B$ for the number of proposals per round, $b$ for the block size, and $\log1p$, $\mathrm{expm1}$ for the
+accurate library functions. Linear constraints $\vl\le\mA X\le\vu$ with at most $d$ independent rows reduce to the box case
+by a change of variables (\cref{sec:linear}). The Student-$t$ (\cref{sec:t}), the unified skew-normal (\cref{sec:sun}) and truncated mixtures (\cref{sec:mixture}) build on the box walk in their own ways. \Cref{sec:notation} collects the
+symbols.
+
+\subsection{The Tilted Proposal, the Bound and Exact Accept--Reject}\label{sec:proposal}
+
+\emph{The idea.} Whitening the normal and drawing its coordinates one at a time makes each coordinate, given the
+earlier ones, a standard normal confined to an interval, which is easy to sample exactly. Shifting each draw by a
+tilt $\mu_k$ gives a proposal whose density, and whose ratio to the target $e^{\psi}$, have closed forms. If
+$\psi\le\psi^*$ for a deterministic $\psi^*$, accepting a proposal with probability $e^{\psi-\psi^*}$ gives exact
+draws, and $e^{\psi^*}$ bounds $P$. Minimax tilting picks the tilt with the smallest such bound (\cref{fig:tilt}).
+
+\begin{figure}[t]
+\centering
+\benchfigure[\textwidth]{tilt_intuition}{The tilt in two dimensions.}
+\caption{The tilt in two dimensions, for a normal with $\rho=0.7$ truncated to $x_i\ge1.5$. (a) The saddle-point
+problem: $\psi(x_1;\mu_1)$ is concave in $x_1$ and convex in $\mu_1$ (grey contours; black: the level $\psi^*$). The
+square is the warm start $(\bar z_1,0)$ of \cref{sec:newton}, the green dots the five damped Newton steps to the
+saddle point. (b) The two horizontal slices of (a), each relative to its walk's bound. For the untilted walk the
+bound $M_0=\sup_{\gC}\psi(\cdot\,;\vzero)$ is approached only as $z_1\to\infty$, far from where that walk puts $z_1$
+(shaded densities at the bottom); the tilt makes $\psi$ flat around $x_1^*$, where the tilted walk puts its mass. In
+$d=2$ the log weight depends on $z_1$ alone. (c) The empirical distribution of the acceptance probabilities
+$e^{\psi-M}$ of $10^4$ proposals under each walk, with the acceptance rates $\alpha=Pe^{-M}$.}\label{fig:tilt}
+\end{figure}
+
+\emph{Coordinates.} For a permutation $\pi$ of the variables, chosen in \cref{sec:order}, let
+$\mL\mL^\top=\mSigma_{\pi\pi}$ be the lower Cholesky factor of the reordered covariance. With $X_\pi=\vm_\pi+\mL\vz$ and $\vz\sim\Normal(\vzero,\mI)$, row $k$ of
+$\vl_\pi-\vm_\pi\le\mL\vz\le\vu_\pi-\vm_\pi$ constrains $z_k$ given $z_1,\dots,z_{k-1}$. With
+$\mD=\diag(L_{11},\dots,L_{dd})$, the scaled bounds and the strictly lower triangular matrix
+\begin{equation}\label{eq:scaled}
+  \vell=\mD^{-1}(\vl_\pi-\vm_\pi),\quad \vups=\mD^{-1}(\vu_\pi-\vm_\pi),\quad \mC=\mD^{-1}\mL-\mI
+\end{equation}
+turn the constraint into $\ell_k-c_k(\vz)\le z_k\le\upsilon_k-c_k(\vz)$, $k=1,\dots,d$, with
+$c_k(\vz)=\sum_{j<k}C_{kj}z_j$. Call this feasible set $\gC$. Drawing each $z_k$ from the standard normal truncated to
+its interval and multiplying the interval masses gives Genz's separation-of-variables estimator
+\citep{genz1992numerical}, whose variance depends strongly on the order $\pi$.
+
+\emph{Tilted proposal.} For a tilting vector $\vmu\in\R^d$, define the tilted conditional intervals
+\begin{equation}\label{eq:tilted-bounds}
+  \tilde\ell_k(\vz;\vmu)=\ell_k-c_k(\vz)-\mu_k,\qquad \tilde\upsilon_k(\vz;\vmu)=\upsilon_k-c_k(\vz)-\mu_k,
+\end{equation}
+and the proposal that draws, for $k=1,\dots,d$,
+\begin{equation}\label{eq:proposal}
+  z_k=\mu_k+T_k,\qquad T_k\sim\TN\big(\tilde\ell_k(\vz;\vmu),\,\tilde\upsilon_k(\vz;\vmu)\big).
+\end{equation}
+We call this sequential draw the walk. Its density is $g(\vz;\vmu)=\prod_k\phi(z_k-\mu_k)\,\Zm(\tilde\ell_k,\tilde\upsilon_k)^{-1}$ on $\gC$. Let $\phi_d$ be
+the standard normal density in $\R^d$. The likelihood ratio between the unnormalized target
+$\phi_d(\vz)\ind\{\vz\in\gC\}$ and $g$ is $\exp\psi(\vz;\vmu)$ on $\gC$, where
+\begin{equation}\label{eq:psi}
+  \psi(\vz;\vmu)=\sum_{k=1}^d\Big[\log\Zm\big(\tilde\ell_k(\vz;\vmu),\tilde\upsilon_k(\vz;\vmu)\big)
+  +\tfrac12\mu_k^2-\mu_kz_k\Big].
+\end{equation}
+Hence $P=\E_g[\exp\psi(Z;\vmu)]$ for every $\vmu$, and $\vmu=\vzero$ recovers Genz's estimator. The intervals depend
+only on $z_1,\dots,z_{k-1}$, so $z_d$ enters $\psi$ only through $-\mu_dz_d$, and we set $\mu_d=0$. Following
+\citet{botev2017normal}, we write $\psi(\vx;\vmu)$ when the first argument is a fixed point $\vx$ of the whitened
+coordinates, and $\psi(\vz;\vmu)$ when it is the random proposal.
+
+\emph{Accept--reject and the minimax bound.} Suppose $\psi(\vz;\vmu)\le M$ for all $\vz\in\gC$. A proposal
+$Z\sim g(\cdot;\vmu)$ accepted if $\log U<\psi(Z;\vmu)-M$, $U\sim\mathcal U(0,1)$, has exactly the target density, by
+the accept--reject argument of \citet{vonneumann1951various}, and the acceptance rate is
+\begin{equation}\label{eq:acceptance}
+  \alpha=\E_g\big[e^{\psi(Z;\vmu)-M}\big]=P\,e^{-M}.
+\end{equation}
+Minimax tilting chooses the tilt with the smallest bound,
+\begin{equation}\label{eq:minimax}
+  \vmu^*=\argmin_{\vmu}\max_{\vx\in\gC}\psi(\vx;\vmu).
+\end{equation}
+For fixed $\vmu$, $\vx\mapsto\psi(\vx;\vmu)$ is concave (\cref{sec:method-bound}), and for fixed $\vx$,
+$\vmu\mapsto\psi(\vx;\vmu)$ is convex, so \eqref{eq:minimax} is a saddle-point problem, and its solution is the joint
+stationary point. \citet{botev2017normal} characterizes it through the stationarity conditions $\nabla\psi=\vzero$ in
+the free variables $\vzeta=(\vx_{1:d-1},\vmu_{1:d-1})$, where $x_d$ drops out once $\mu_d=0$, and proves the
+efficiency results of the method. Exactness will depend only on the $\vx$-stationarity, and the $\vmu$-equations determine efficiency. Like Botev's code, \tiltax solves $\nabla\psi=\vzero$ and uses
+$\psi^*=\psi(\vx^*;\vmu^*)$ as the bound (field \code{log\_bound}). By concavity, $\psi(\vz;\vmu^*)\le\psi^*$ on
+$\gC$, and
+\begin{equation}\label{eq:bound}
+  P=\E_g\big[e^{\psi(Z;\vmu^*)}\big]\le e^{\psi^*},\qquad \alpha=P\,e^{-\psi^*}.
+\end{equation}
+Thus $e^{\psi^*}$ is a deterministic upper bound on $P$, accept--reject with $M=\psi^*$ is exact, and each accepted
+draw costs a geometric number of proposals with mean $1/\alpha$. Only the $\vx$-stationarity entered. With $p_k=\E[T_k]$ the mean
+\eqref{eq:tn-mean} on the $k$th tilted interval, and $\vp=(p_1,\dots,p_d)^\top$. The gradient in the free
+coordinates is (\cref{sec:method-derivatives})
+\begin{equation}\label{eq:grad}
+  \nabla_{\vx}\psi=\mC^\top\vp-\vmu,\qquad \nabla_{\vmu}\psi=\vmu-\vx+\vp,
+\end{equation}
+so $x_k=\mu_k+p_k$ at the saddle point: $\vx^*$ is the path of conditional means of the tilted proposal.
+\Cref{sec:newton} solves these equations.
+
+\subsection{Estimating the Probability}\label{sec:qmc}
+
+The tilted proposal also gives an importance-sampling estimator $\hat P=\frac1N\sum_ie^{\psi(Z_i;\vmu^*)}$, whose
+relative error is controlled by the acceptance rate. Since $0<e^\psi\le e^{\psi^*}$ by \eqref{eq:bound},
+\begin{equation}\label{eq:relvar}
+  \frac{\Var_g[e^{\psi(Z;\vmu^*)}]}{P^2}\le\frac{e^{\psi^*}}{P}-1=\frac1\alpha-1.
+\end{equation}
+With $N$ iid proposals the relative standard error is at most $\sqrt{(1/\alpha-1)/N}$, whatever the size of $P$. The weights are accumulated in log space with
+\code{logsumexp}, so probabilities far below the floating-point range (\cref{tab:probit} has $\log P\approx-124$) pose
+no difficulty.
+
+\emph{Quasi-Monte Carlo.} Every coordinate is drawn by an inverse CDF (\cref{sec:univariate}), so the proposal is a
+deterministic map $\vv\mapsto Z(\vv)$ from the unit cube. Since $z_d$ does not affect the weight, $P$ is the integral of
+$\exp\psi(Z(\vv);\vmu^*)$ over $(0,1)^{d-1}$. As in Botev's implementation, \tiltax integrates with $S=12$ randomly
+shifted rank-1 lattices and the tent (baker's) transform. The Richtmyer generator has $\gamma_k$ equal to the square
+root of the $k$th prime, and
+\begin{equation}\label{eq:qmc}
+  \vv_i^{(s)}=\big|2\{i\vgamma+\vdelta_s\}-1\big|,\qquad
+  \hat P_s=\frac1N\sum_{i=1}^Ne^{\psi(Z(\vv_i^{(s)});\vmu^*)},
+\end{equation}
+with $\{\cdot\}$ the fractional part and independent shifts $\vdelta_s\sim\mathcal U[0,1)^{d-1}$. Each $\hat P_s$ is
+unbiased, because a shifted lattice point, and its tent transform, is uniform. \tiltax returns
+$\hat P=\frac1S\sum_s\hat P_s$ and the relative standard error $\mathrm{sd}(\hat P_1,\dots,\hat P_S)/(\sqrt S\hat P)$.
+The points are computed exactly in fixed-point arithmetic and consumed in chunks (\cref{sec:lattice-impl}).
+
+\emph{The effect of the tilt.} The same QMC estimator, order and lattice points with $\vmu=\vzero$ give Genz's estimator \citep{genz1992numerical}, so the difference between the two is the effect of the tilt (\cref{fig:ablation}). With $10^6$ points
+the untilted estimator errs by \bench{abl-genz-d50-n6} at $d=50$ and \bench{abl-genz-d100-n6} at $d=100$. The tilted
+one errs by \bench{abl-tilted-d50-n6} and \bench{abl-tilted-d100-n6}.
+
+\begin{figure}[tbp]
+\centering
+\begin{minipage}[c]{0.58\linewidth}
+\centering\benchfigure{ablation}{QMC estimator with and without tilting.}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.39\linewidth}
+\caption{Relative error of the QMC estimator with minimax tilting and without it ($\vmu=\vzero$, Genz's
+estimator) on the same lattice points and order, on the orthant problems (\bench{device-related}).}\label{fig:ablation}
+\end{minipage}
+\end{figure}
+
+\subsection{Choosing the Variable Order by the Bound}\label{sec:order}
+
+\tiltax starts, as Botev does, from the greedy order of \citet{gibson1994monte}. At step $j$ it places the remaining
+variable least likely to satisfy its bounds when the variables already placed are fixed at their conditional means
+$\bar z_1,\dots,\bar z_{j-1}$ (\cref{sec:method-gge}). This rule is a heuristic for the variance of Genz's \emph{untilted}
+estimator. Minimax tilting gives an exact criterion, since $P$ is the same for every order and, by \eqref{eq:acceptance},
+\begin{equation}\label{eq:order}
+  \frac{\alpha(\pi')}{\alpha(\pi)}=\exp\big(\psi^*(\pi)-\psi^*(\pi')\big)
+\end{equation}
+for any two orders $\pi,\pi'$. The deterministic quantity $\psi^*(\pi)$, available after one setup, thus ranks orders
+by their acceptance rate, and through \eqref{eq:relvar} the order with the higher acceptance rate also has the smaller
+bound on the relative variance of $\hat P$. The sampler is exact for every order, so any search over orders is safe: a search only changes how many proposals
+each draw costs (\cref{sec:method-order-search}, \cref{tab:order-search}). \code{ordering="search"} runs
+a local search over transpositions from the greedy order, one setup per candidate, with static shapes, so that it
+also runs inside \code{jit} and \code{vmap}. The default costs about a thousand setups and is worthwhile when the acceptance rate is low (\cref{sec:method-order-search}). Any fixed permutation can also be passed as
+\code{ordering}.
+
+On probit posteriors the default search raises the
+acceptance rate \bench{osearch-probit-gain-min}--\bench{osearch-probit-gain-max} times, and on GP-classification
+posteriors \bench{osearch-gpc-gain-min}--\bench{osearch-gpc-gain-max} times. On the constrained GPs of
+\cref{sec:papers} the greedy order does well, and the search gains
+\bench{osearch-cgp-gain-min}--\bench{osearch-cgp-gain-max} times. The search adds
+\bench{osearch-setup-min}--\bench{osearch-setup-max}\,s to the setup, so it is worthwhile when sampling dominates. 
+
+\subsection{Gradients of the Probability}\label{sec:grad}
+
+Marginal likelihoods, acquisition functions and chance constraints are optimized with gradients, so
+$\vtheta=(\vm,\mSigma,\vl,\vu)\mapsto\log\hat P$ must be differentiable. Write
+$\hat P(\vtheta;\vmu,\pi,V)=\frac1N\sum_{i=1}^Ne^{\psi(Z(V_i);\vmu)}$ for the estimator of \cref{sec:qmc} with variable
+order $\pi$, tilt $\vmu$ and points $V=(V_1,\dots,V_N)$, where $Z(V_i)$ is the walk in the order $\pi$ and every $V_i$
+is uniform on $(0,1)^{d-1}$ (true for iid and for randomly shifted lattice points). \tiltax evaluates $\hat P$ at the
+order $\pi(\vtheta)$ and the saddle point $\vmu^*(\vtheta)$ of its setup, and differentiates with both held fixed
+(\code{lax.stop\_gradient}). The estimator is unbiased for every fixed order and tilt. So, with
+$\bar\pi=\pi(\vtheta_0)$ and $\bar\vmu=\vmu^*(\vtheta_0)$ held fixed, its pathwise derivative is unbiased,
+\begin{equation}\label{eq:unbiased-grad}
+  \E_V\big[\nabla_{\vtheta}\hat P(\vtheta;\bar\vmu,\bar\pi,V)\big|_{\vtheta_0}\big]=\nabla P(\vtheta_0),
+\end{equation}
+whenever the weights $e^{\psi(Z(\vv);\bar\vmu)}$ are differentiable in $\vtheta$ at $\vtheta_0$ for almost every $\vv$
+and Lipschitz near $\vtheta_0$ with a constant integrable in $\vv$, the condition of \cref{prop:grad}. The order and the tilt need no
+derivative. They matter only for the variance, and since the setup's order $\pi(\vtheta)$ is piecewise constant in
+$\vtheta$, \eqref{eq:unbiased-grad} holds also where it switches.
+The derivative of $\log\hat P$, $\nabla\hat P/\hat P$, is a ratio estimator and consistent, with a bias of order $1/N$.
+The bound itself can be differentiated the same way: by the envelope theorem, differentiating
+$\psi(\vx^*;\vmu^*;\vtheta)$ with $(\vx^*,\vmu^*)$ frozen gives the full derivative of
+$\psi^*(\vtheta)=\psi(\vx^*(\vtheta);\vmu^*(\vtheta))$, since $\nabla\psi=\vzero$ there. Holding the saddle point
+fixed also makes the estimator reverse-mode differentiable, which the Newton \code{while\_loop} of \cref{sec:newton}
+would otherwise prevent. Guards keep the
+derivatives finite at infinite bounds and in discarded branches (\cref{sec:method-grad}). \Cref{sec:gpc-hyper} uses
+these gradients for type-II maximum likelihood in GP classification.
+
+Accepted draws are not pathwise differentiable, because the accept--reject decisions jump with $\vtheta$. \Cref{sec:method-grad} gives the corrected gradient of an expectation, which \tiltax does not expose. The
+density \code{log\_prob} divides by one estimate $\hat P$ shared by all points, so its parameter gradient is the
+ratio estimator above (\cref{sec:density}).
+
+\subsection{Solving for the Saddle Point}\label{sec:newton}
+
+Computing the bound means solving $\nabla\psi=\vzero$, a system of $2(d-1)$ equations in $\vzeta$. A dense GP covariance with a small jitter is nearly singular, and a Newton solve started at zero, as in Botev's
+implementations, can fail to converge on it. \tiltax solves $\vg(\vzeta)=\nabla\psi(\vzeta)=\vzero$
+by a damped Newton method on the merit function $F=\frac12\|\vg\|^2$, and starts it where half of the equations
+already hold. The Hessian $\mH$ is symmetric, so the Newton step $-\mH^{-1}\vg$
+is a descent direction for $F$ even though $\psi$ is a saddle function. A backtracking line search halves the step
+until $F$ decreases enough, and the iteration stops at a tolerance that accounts for the rounding of the gradient
+(\cref{sec:method-newton}). In our checks no proposal exceeded the resulting bound (\cref{sec:method-float32}). Both
+loops are \code{lax.while\_loop}s, so the solver compiles, runs on the GPU and vectorizes over problems.
+
+\emph{Warm start.} Instead of $\vzeta=\vzero$, \tiltax, like the predecessor \citep{brunzema2021sampler}, starts
+every solve at
+\begin{equation}\label{eq:warm}
+  \vzeta_0=(\bar\vz_{1:d-1},\ \vzero),
+\end{equation}
+the path of conditional means that the reordering computes anyway (\cref{alg:setup}). This start satisfies half of the
+stationarity conditions exactly. At step $j$ of the reordering, $\bar z_j$ is the mean of the standard normal
+truncated to the $j$th conditional interval, whose endpoints in the scaled coordinates \eqref{eq:scaled} are
+$\ell_j-c_j(\bar\vz)$ and $\upsilon_j-c_j(\bar\vz)$. Later steps only swap positions after $j$, so this holds in the
+final order. With $\vmu=\vzero$ these are exactly the tilted intervals \eqref{eq:tilted-bounds}, so
+$p_k(\bar\vz,\vzero)=\bar z_k$, and \eqref{eq:grad} gives
+\begin{equation}
+  \nabla_{\vmu}\psi(\vzeta_0)=\vzero-\bar\vz+\vp(\bar\vz,\vzero)=\vzero
+\end{equation}
+(numerically of order $10^{-15}$ in float64). So $\vzeta_0$ is the conditional-mean path of Genz's untilted
+proposal, the $\vmu=\vzero$ analogue of the saddle point, and Newton's method only has to find the tilt. On standard problems this saves one or two Newton steps, and on ill-conditioned covariances it determines whether the solve converges. On the Mat\'ern grids of \cref{sec:papers} the zero start needs \bench{newton-zero-d100} steps at $d=100$ and \bench{newton-zero-d250}
+at $d=250$, and it does not converge at $d=500$. The warm start converges in \bench{newton-warm-matern} steps at all
+three dimensions. In float32 it extends the range of a converging setup from $d<30$ to $d=150$
+(\cref{sec:method-float32}). Exactly singular covariances, which \cref{sec:background} excluded, such as duplicated variables, still give valid
+draws through a floor on the pivots (\cref{sec:method-newton}).
+\Cref{alg:setup} summarizes the setup.
+
+\emph{The Newton step by a Schur complement.} In the Hessian \eqref{eq:hessian}, the $\vmu\vmu$ block
+$\mH_{\mu\mu}=\diag(\Var[T_k])$ is diagonal and positive, because $\psi$ is a sum over $k$ of terms that each involve
+one $\mu_k$. The step therefore solves a system with the Schur complement
+$\mH/\mH_{\mu\mu}=\mH_{xx}-\mH_{\mu x}^\top\mH_{\mu\mu}^{-1}\mH_{\mu x}$ of half the size, whose negative is symmetric
+positive definite, by one Cholesky factorization of size $d-1$, and recovers the $\vmu$-part by a diagonal scaling
+(\cref{sec:method-newton}). An LU factorization of the full $2(d-1)$-dimensional system remains the fallback
+(\cref{sec:setup-gpu}).
+
+\begin{algorithm}[t]
+\caption{Setup (\code{TruncatedMVN.create})}\label{alg:setup}
+\begin{algorithmic}[1]
+\Require $\vm,\mSigma,\vl,\vu$; tolerance tol
+\State $\tilde\vl\gets\vl-\vm$, $\tilde\vu\gets\vu-\vm$, $\mL\gets\bm0$, $\bar\vz\gets\vzero$,
+  $\pi\gets(1,\dots,d)$
+\For{$j=1,\dots,d$} \Comment{fixed shapes, \code{fori\_loop}}
+  \State $r_i\gets$ \eqref{eq:gge} for $i\ge j$, $r_i\gets+\infty$ for $i<j$
+  \State $k\gets\argmin_ir_i$; swap $j\leftrightarrow k$ in $\mSigma$ (rows, cols), rows of $\mL$,
+    $\tilde\vl,\tilde\vu,\pi$
+  \State $L_{jj}\gets(\Sigma_{jj}-\|\mL_{j,:}\|^2)^{1/2}$
+  \State $\mL_{>j,j}\gets(\mSigma_{>j,j}-\mL_{>j,:}\mL_{j,:}^\top)/L_{jj}$
+  \State $\bar z_j\gets$ mean \eqref{eq:tn-mean} of the $j$th conditional interval
+\EndFor
+\State $\vell,\vups,\mC\gets$ \eqref{eq:scaled}
+\State $\vzeta\gets(\bar\vz_{1:d-1},\vzero)\in\R^{2(d-1)}$ \Comment{warm start \eqref{eq:warm}}
+\Repeat \Comment{damped Newton, \cref{sec:newton}}
+  \State $\vs\gets-\mH(\vzeta)^{-1}\vg(\vzeta)$ (or $-\vg$ if not finite); $t\gets1$
+  \While{$F(\vzeta+t\vs)>(1-10^{-4}t)F(\vzeta)$ and $t>10^{-8}$} $t\gets t/2$
+  \EndWhile
+  \State $\vzeta\gets\vzeta+t\vs$
+\Until{every $|g_k(\vzeta)|\le\text{tol}+$ its rounding floor, the line search stalls, or 100 iterations}
+\State $\psi^*\gets\psi(\vzeta)$; $\vmu^*\gets(\vzeta_{d:2d-2},0)$
+\State $\hat\alpha\gets\min\{1,\hat P\,e^{-\psi^*}\}$, $\hat P$ from 256 iid proposals (\cref{sec:rounds})
+\Ensure $\pi, \mL, \mC, \vell, \vups, \vmu^*, \psi^*, \hat\alpha$, converged flag
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{A General Sequential Sampler}\label{sec:theorem}
+
+The box argument needs three facts: the walk reaches every feasible $\vz$, its log weight $\psi$ has a deterministic upper bound, and concavity certifies that bound (with affine endpoints $\psi$ is concave in $\vz$, so a stationary point is its maximum). Exactness, the error bar and the ranking of orders follow from the bound alone. The gradients need only an unbiased estimator for every fixed tilt and order, plus mild regularity. In \cref{sec:beyond},
+polytopes and order constraints replace the affine endpoints by maxima and minima of affine functions, ellipsoids by
+square roots of a remaining budget, the $t$ and the scale mixtures add a radial variable in front of the walk, and
+mixtures, unions and complements draw a label first and then run one of several walks, which is composition and needs
+no new certificate. To avoid repeating Botev's argument for each class, we state it once for a generic walk (\cref{def:walk}). \Cref{prop:bounded,prop:grad,prop:compose} are standard. \Cref{thm:walk} is the new statement. \Cref{sec:beyond} verifies its conditions class by class, \cref{tab:corollaries} at the end of that section collects the verifications, and the proofs are in \cref{sec:method-proof}.
+
+\begin{definition}[Sequential proposal]\label{def:walk}
+Let $\vz=(z_1,\dots,z_{\bar d})\in\R^{\bar d}$.
+\begin{enumerate}
+\item[(a)] \emph{Target.} An unnormalized target is a nonnegative function $\gamma$ with mass $P=\int\gamma\in(0,\infty)$,
+  supported on a measurable set $\gC\subseteq\R^{\bar d}$. In this report it has the product form
+  \begin{equation}\label{eq:thm-target}
+    \gamma(\vz)=\ind_{\gC}(\vz)\prod_{k=1}^{\bar d}\gamma_k(z_k),\qquad P=\int\gamma,
+  \end{equation}
+  with univariate densities $\gamma_k$ that are positive where the walk below can go, except that the unions of
+  \cref{sec:union} multiply it by a bounded factor.
+\item[(b)] \emph{Proposal.} A \emph{sequential proposal}, or walk, draws, for $k=1,\dots,\bar d$,
+  \begin{equation}\label{eq:thm-walk}
+    z_k\sim g_k(\cdot\,;\vmu)\ \text{restricted to}\ \big[\lambda_k(\vz_{<k}),\upsilon_k(\vz_{<k})\big],\qquad
+    G_k(a,b;\vmu)=\int g_k(t;\vmu)\,\ind\{a\le t\le b\}\,dt,
+  \end{equation}
+  where $g_k(\cdot\,;\vmu)$ is a univariate density whose parameters are collected in the tilt $\vmu$, and which
+  depends on the earlier coordinates only through the measurable endpoints
+  $\lambda_k,\upsilon_k:\R^{k-1}\to[-\infty,\infty]$. On every nonempty interval the walk can meet, $G_k>0$, and for an empty one $G_k=0$ and $\log G_k=-\infty$. Each step is drawn by the inverse CDF of $g_k$ on its interval, so
+  the walk is a measurable map $\vz=Z(\vv)$ of $\vv\in(0,1)^{\bar d}$ (H1). Let
+  $\gW=\{\vz:\lambda_k(\vz_{<k})\le z_k\le\upsilon_k(\vz_{<k}),\ k=1,\dots,\bar d\}$ be the set of points the walk
+  can reach. On $\gW$ the walk has density
+  $g(\vz;\vmu)=\prod_kg_k(z_k;\vmu)/G_k(\lambda_k(\vz_{<k}),\upsilon_k(\vz_{<k});\vmu)$, and $Z(V)\sim g$ for uniform
+  $V$ when no interval is empty.
+\item[(c)] \emph{Log weight.} The log weight of the proposal is $\psi=\log(\gamma/g)$ on $\gW$, with
+  $\psi=-\infty$ on $\gW\setminus\gC$. For the product form \eqref{eq:thm-target} it is
+  \begin{equation}\label{eq:thm-psi}
+    \psi(\vz;\vmu)=\sum_{k=1}^{\bar d}\Big[\log G_k\big(\lambda_k(\vz_{<k}),\upsilon_k(\vz_{<k});\vmu\big)
+    +\log\frac{\gamma_k(z_k)}{g_k(z_k;\vmu)}\Big]
+  \end{equation}
+  on $\gW\cap\gC$. A walk that meets an empty interval stops and counts as a proposal of weight $e^{\psi}=0$, which
+  is never accepted.
+\item[(d)] \emph{Coverage and bound.} The proposal \emph{covers} $\gC$ if $\gC\subseteq\gW$ (H2). A constant $M$,
+  independent of $\vz$ but possibly depending on $\vmu$, is a \emph{bound} for it if $\psi(\vz;\vmu)\le M$ on $\gW$
+  (H3).
+\end{enumerate}
+\end{definition}
+
+The tags (H1)--(H3) name the hypotheses of the propositions below, (B1)--(B3) those of the theorem. The box walk is
+the case $\gamma_k=\phi$, $g_k=\phi(\cdot-\mu_k)$, affine endpoints $\lambda_k=\ell_k-c_k(\vz)$ and
+$\upsilon_k=\upsilon_k-c_k(\vz)$ with the scaled bounds of \eqref{eq:scaled}, and $\gW=\gC$ (\cref{cor:box}). When a
+walk follows its set exactly, as there, each interval is the section, at $\vz_{<k}$, of the projection of $\gC$ onto
+the first $k$ coordinates, and under coverage it contains that section. The tilt $\vmu$ now holds every proposal parameter, where for the box it held the shifts alone. \Cref{prop:bounded} collects what a bound alone gives, for a fixed $\vmu$ and order. \Cref{prop:grad,prop:compose} add gradients and composition. A basis, in (c) below, is a change of
+coordinates in which a polytope is walked (\cref{sec:polytope}).
+
+\begin{proposition}[Consequences of a bound; \citealp{botev2017normal}]\label{prop:bounded}
+Let a sequential proposal cover $\gC$ with bound $M$.
+\begin{enumerate}
+\item[(a)] \emph{Exact sampling.} Draw $Z\sim g$ and, independently, $U\sim\mathcal U(0,1)$, and accept $Z$ if
+  $\log U<\psi(Z;\vmu)-M$. Accepted draws have density $\gamma/P$, the acceptance rate is $\alpha=Pe^{-M}$, and
+  $P\le e^M$.
+\item[(b)] \emph{Estimation.} If every $V_i$ is uniform on $(0,1)^{\bar d}$, iid or a randomly shifted lattice,
+  then $\hat P=\frac1N\sum_ie^{\psi(Z(V_i);\vmu)}$ is unbiased for $P$, and this uses coverage only. With the bound and
+  iid points, $\Var[\hat P]/P^2\le(1/\alpha-1)/N$.
+\item[(c)] \emph{Ranking.} For two such proposals whose targets have the same mass $P$, such as one problem in two
+  orders or bases, with bounds $M$ and $M'$, $\alpha'/\alpha=e^{M-M'}$.
+\end{enumerate}
+\end{proposition}
+
+Gradients need regularity in the parameters but no bound. Several proposals can be combined by drawing a label first.
+
+\begin{proposition}[Gradients]\label{prop:grad}
+Let $\gamma$, the endpoints and the $g_k$ depend on parameters $\vtheta\in\R^q$, let the proposal be a sequential
+proposal that covers its target for every $\vtheta$ in a neighbourhood $\mathcal N$ of $\vtheta_0$, and fix $\vmu$
+and the order. If there is an integrable $D$ on $(0,1)^{\bar d}$ such that, for almost every $\vv$,
+$\vtheta\mapsto e^{\psi(Z(\vv;\vtheta);\vmu)}$ is differentiable at $\vtheta_0$ and $D(\vv)$-Lipschitz on
+$\mathcal N$, then $P$ is differentiable at $\vtheta_0$ and $\E_V[\nabla_{\vtheta}\hat P(\vtheta_0)]=\nabla P(\vtheta_0)$.
+\end{proposition}
+
+\begin{proposition}[Composition]\label{prop:compose}
+Let sequential proposals $g^{(k)}$, $k=1,\dots,K$, cover targets $\gamma^{(k)}$ with bounds $M_k$, let measurable
+maps $T_k$ take their coordinates to a common space, and let the push-forward measures $T_{k\#}\gamma^{(k)}$ have
+densities whose sum is the target there, $\gamma=\sum_kT_{k\#}\gamma^{(k)}$, with mass $P=\sum_k\int\gamma^{(k)}$.
+Put $M=\log\sum_je^{M_j}$ and $q_k=e^{M_k-M}$. Draw a label $I$ with $\Prob(I=k)=q_k$, then $Z$ from proposal $I$.
+The pair $(I,Z)$ has log weight $\psi^{(I)}(Z)-\log q_I\le M$, and no other label law gives a smaller value of
+$\max_k(M_k-\log q_k)$. The accept--reject test of \cref{prop:bounded}(a) for this pair reduces to
+$\log U<\psi^{(I)}(Z)-M_I$. Accepted draws $T_I(Z)$ have density $\gamma/P$, the acceptance rate is $Pe^{-M}$, and
+$\sum_k\frac1{N_k}\sum_ie^{\psi^{(k)}(Z_{ki})}$, with $N_k\ge1$ fixed points from proposal $k$, is unbiased for $P$.
+\end{proposition}
+
+Given exact steps and coverage, accept--reject needs a bound and a way to compute one. For the box both came from the concavity of $\psi$ in $\vz$. \Cref{thm:walk} keeps that argument for endpoints that bend, provided the lower
+ones are convex and the upper ones concave, for any log-concave step law, and for a log density ratio with a
+non-concave term that is bounded on the target set. Kinked endpoints may be replaced by smooth convex and concave
+relaxations, so that Newton's method can handle them (\cref{rem:smoothed}). \Cref{fig:certificate} in \cref{sec:beyond} shows the fact behind the theorem on a hexagon: the log mass of a
+section whose endpoints bend the right way is concave along the earlier coordinates.
+
+\begin{theorem}[Concavity certificate]\label{thm:walk}
+Fix $\vmu$. Let the target have the product form \eqref{eq:thm-target}, and let a sequential proposal satisfy
+\begin{enumerate}
+\item[(B1)] each $\lambda_k$ is convex and each $\upsilon_k$ concave (extended-valued);
+\item[(B2)] each $g_k(\cdot\,;\vmu)$ is log-concave;
+\item[(B3)] $\sum_k\log\big(\gamma_k(z_k)/g_k(z_k;\vmu)\big)=\Theta(\vz)+\Delta(\vz)$, with $\Theta$ concave on a convex
+  set that contains $\gW$, and $\Delta\le\bar\Delta$ on $\gC$ for a constant $\bar\Delta$.
+\end{enumerate}
+Let $\tilde\lambda_k\le\lambda_k$ be convex and $\tilde\upsilon_k\ge\upsilon_k$ concave, for instance the endpoints
+themselves. Then
+\begin{equation}\label{eq:thm-majorant}
+  \Psi(\vz;\vmu)=\sum_k\log G_k\big(\tilde\lambda_k(\vz_{<k}),\tilde\upsilon_k(\vz_{<k});\vmu\big)+\Theta(\vz)
+  +\bar\Delta
+\end{equation}
+is concave on the convex set of (B3), extended by $-\infty$ elsewhere, and $\psi\le\Psi$ on $\gW$. If $\vzero$ lies
+in the superdifferential of $\Psi(\cdot;\vmu)$ at an interior point $\vz^*$ of the set where $\Psi$ is finite, which
+for differentiable $\Psi$ means $\nabla_{\vz}\Psi(\vz^*;\vmu)=\vzero$, then $M=\Psi(\vz^*;\vmu)$ is a bound.
+\end{theorem}
+
+We call $\inf_{\vmu}\sup_{\vz}\Psi(\vz;\vmu)$ the minimax bound of the proposal, which for the box is $\psi^*$. The same certificate compares two proposals for one target.
+
+\begin{corollary}[Tighter intervals]\label{cor:tighter}
+Let two sequential proposals for the same target satisfy (B1)--(B3) with the same $g_k$, $\Theta$ and $\bar\Delta$,
+let both cover $\gC$, and let the intervals of the second be contained in those of the first,
+$[\lambda'_k,\upsilon'_k]\subseteq[\lambda_k,\upsilon_k]$ for all $\vz_{<k}$. Then, with the endpoints unrelaxed,
+$\sup\Psi'\le\sup\Psi$ for every $\vmu$: the minimax bound of the second proposal is no larger, and when each
+proposal uses its own bound, its acceptance rate is no smaller by \cref{prop:bounded}(c).
+\end{corollary}
+
+\begin{corollary}[Boxes; \citealp{botev2017normal}]\label{cor:box}
+For the box, $\gamma_k=\phi$, $g_k=\phi(\cdot-\mu_k)$, and the endpoints $\ell_k-c_k(\vz)$ and $\upsilon_k-c_k(\vz)$
+are affine. So (B1)--(B3) hold with $\Theta(\vz)=\sum_k(\frac12\mu_k^2-\mu_kz_k)$ and $\Delta=0$, and $\gW=\gC$. Then
+$\Psi=\psi$ is \eqref{eq:psi}, concave in $\vz$, and an interior stationary point in $\vz$ at $\vmu^*$, when it exists, gives
+\eqref{eq:bound}.
+\Cref{thm:walk,prop:bounded} thus recover the results of \citet{botev2017normal} used in \cref{sec:proposal,sec:qmc}:
+exact accept--reject, $P\le e^{\psi^*}$ and \eqref{eq:relvar}. \Cref{prop:bounded}(c) and \cref{prop:grad} give the
+ranking \eqref{eq:order} and the gradients \eqref{eq:unbiased-grad}. If the target has more rows than the walk tilts on (\cref{sec:linear}), the walk on a linearly independent subset
+still covers $\gC$, now with $\gC\subseteq\gW$ and $\psi=-\infty$ on $\gW\setminus\gC$, so \cref{prop:bounded} and
+the bound of the subset apply unchanged.
+\end{corollary}
+
+\begin{remark}[What is standard and what is new]\label{rem:thm-scope}
+\Cref{prop:bounded,prop:grad,prop:compose} are standard: the accept--reject sampler of \citet{vonneumann1951various},
+the importance-sampling identity, the observation of \citet{botev2017normal} that one bound controls both the
+acceptance rate and the relative error, the pathwise derivative of a smooth simulator
+\citep{hajivassiliou1996simulation}, and composition--rejection \citep[Ch.~II]{devroye1986nonuniform} with the bounds
+$e^{M_k}$ as envelope masses, where $q_k\propto e^{M_k}$ is minimax tilting applied to the label. What this report adds
+lies in the hypotheses of \cref{thm:walk}: which sections, univariate laws and remainders admit a certificate. The
+ingredients are classical. Fourier--Motzkin elimination gives the limits of iterated integrals over a polyhedron
+\citep{schechter1998integration}, and maxima and minima of affine limits handle overdetermined constraints in Genz's
+separation of variables \citep{genz2000numerical}. Exact step intervals appear in the sequential importance sampler
+of \citet{chen2006sequential}. \Citet{botev2019fast} already use a concave nonlinear limit, for sums of log-normals,
+with the tilt from a joint minimization of the bound and the same concavity argument for exact accept--reject. The
+exponential twist of a quadratic form is due to \citet{glasserman2000variance}, and the weighting of overlapping
+unions to \citet{karp1989monte}. Here the sections are maxima and minima of affine functions, from a transitive
+closure or from Fourier--Motzkin elimination, and square roots of a budget, and the remainder $\Delta$ covers the radial twist. In \cref{prop:grad}, the Lipschitz condition replaces continuous differentiability. It admits the kinks of
+weights whose endpoints are maxima and minima of affine functions, and it excludes weights that jump in $\vtheta$,
+such as the Karp--Luby factor $1/c(\vx)$ that counts the overlapping pieces of a union (\cref{sec:union}).
+\Cref{thm:walk} certifies that a bound is valid and says nothing about how tight it is. The efficiency results of \citet{botev2017normal} for boxes do not transfer to the other classes (\cref{sec:efficiency}).
+\end{remark}

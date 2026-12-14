@@ -1,0 +1,256 @@
+% =====================================================================================================================
+\section{Beyond the Box}\label{sec:beyond}\label{sec:shape}
+% =====================================================================================================================
+
+\begin{wrapfigure}{r}{0.47\textwidth}
+\vspace{-1.2\baselineskip}
+\centering
+\benchfigure[0.47\textwidth]{certificate_intuition}{What the concavity certificate needs.}
+\caption{What the certificate needs, on a hexagon in the walk's coordinates. Top: the section of $z_2$ given $z_1$
+(chords, one at the kink); its lower endpoint is a maximum of affine pieces, hence convex, its upper endpoint a
+minimum, hence concave. Dotted: the log-sum-exp relaxations of \cref{rem:smoothed} ($\tau=0.2$ for visibility), which
+lie outside the set. Bottom: the log mass $\log G_2(z_1)=\log\Zm(\lambda_2(z_1),\upsilon_2(z_1))$ of the section
+under a standard normal step is concave in $z_1$, and the relaxed one lies above it, which is why
+$\psi\le\Psi$.}\label{fig:certificate}
+\vspace{-0.8\baselineskip}
+\end{wrapfigure}
+The box walk of \cref{sec:tilting} covers linear constraints with at most $d$ independent rows by a change of
+variables (\cref{sec:linear}), and the unified skew-normal is such a reduction (\cref{sec:sun}). Four cases need more than a box walk. Monotonicity or convexity on a grid gives more rows than dimensions, and a box walk can only
+check the surplus rows by rejection. \Cref{sec:polytope,sec:order-constraints} walk the exact sections of the polytope instead. The weights of a truncated mixture depend on the unknown component probabilities, for which the component
+bounds can be substituted (\cref{sec:mixture}), and the same composition gives unions and complements (\cref{sec:union}). The $t$ and other scale mixtures put a random scale in front of the normal, handled by one radial
+step before the walk (\cref{sec:t}). For a small ellipsoid the plain walk degenerates to rejection from a bounding
+box, and a radial twist of the proposal is needed (\cref{sec:ellipsoid}). Each class keeps the interface of \cref{sec:usage}, and each either reduces to the box, verifies the conditions of
+\cref{thm:walk}, or composes certified walks by \cref{prop:compose}. \Cref{tab:corollaries} at the end of this section collects the verifications. Proofs, numerics and further checks are in \cref{app:shape,sec:further-app}, and \cref{tab:tests} lists the references each class is tested against.
+
+\emph{Shape-constrained GPs, the running example.} Monotonicity, convexity and bounds of a function on a grid are linear constraints
+$\vl\le\mA\vx\le\vu$ on the normal vector of its values, typically with more rows than dimensions: bounds and
+monotonicity on $d$ points give $2d-1$ rows, bounds and convexity $2d-2$. \Cref{lst:shape} samples a GP posterior given
+five values that are neither monotone nor convex, once conditioned to be increasing and once to be convex, both with
+values in $[0,1]$. The probability $P$ that the unconstrained posterior satisfies the constraints is the acceptance rate
+of naive rejection from it. Here it is below $10^{-3}$, while the tilted walks accept 0.16 and 0.18 of their proposals.
+For the constraint event $E_c$, $\log P(E_c\mid\vy,\ell)$ is also the term that the constraints add to the log evidence
+of the constrained GP, $\log p(\vy\mid\ell,E_c)=\log p(\vy\mid\ell)+\log P(E_c\mid\vy,\ell)-\log P(E_c\mid\ell)$. The
+end of the listing differentiates it in the lengthscale through \code{create}, for three lengthscales in one call.
+
+\begin{codelisting}[t]
+\txfigure[0.71]{shape}{\txdir shape.pdf}
+\caption{Shape-constrained GP posteriors on 50 grid points, increasing and convex, with values in $[0,1]$: $P$, the
+acceptance rate and a check of all constraints; then $\log P$ and its derivative in $\ell$. References: naive rejection
+gives $P=(6.87\pm0.03)\times10^{-4}$ and $(1.94\pm0.01)\times10^{-4}$; central differences give slopes 77.2, 24.2 and
+6.55. Right: 20 exact draws and their mean (blue), the unconstrained mean $\pm2$ sd (orange) and the
+data.}\label{lst:shape}
+\end{codelisting}
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{Linear Inequality Constraints}\label{sec:linear}
+% ---------------------------------------------------------------------------------------------------------------------
+
+Let $\mA\in\R^{m\times d}$ have full row rank $m\le d$ and consider $X\sim\Normal(\vm,\mSigma)$ conditioned on
+$\vl\le\mA X\le\vu$. Since $Y=\mA X\sim\Normal(\mA\vm,\mA\mSigma\mA^\top)$ and the constraint depends on $X$ only
+through $Y$,
+\begin{equation}
+\begin{aligned}
+  X\mid Y&\sim\Normal\big(\vm+\mG(Y-\mA\vm),\ \mSigma-\mG\mA\mSigma\big),\\
+  \mG&=\mSigma\mA^\top(\mA\mSigma\mA^\top)^{-1},
+\end{aligned}
+\end{equation}
+regardless of the constraint. \code{LinearTruncatedMVN} therefore draws $Y$ exactly from the $m$-dimensional
+box-truncated normal and sets
+\begin{equation}
+  X=\vm+\mG(Y-\mA\vm)+\mS\vxi,\qquad \vxi\sim\Normal(\vzero,\mI_d),
+\end{equation}
+where $\mS\mS^\top=\mSigma-\mG\mA\mSigma$ (rank $d-m$) comes from a symmetric eigendecomposition,
+$\mS=\mV\diag(\lambda_i^+)^{1/2}$, with negative rounding eigenvalues clipped to zero. The gain $\mG$ is computed with a
+Cholesky solve. Sampling stays exact, and $P(\vl\le\mA X\le\vu)$ is the normalizer of $Y$, estimated as in
+\cref{sec:qmc}. With $\mA=\mI$ this reduces to the box case.
+
+\emph{More constraints than dimensions.} Bounds together with monotonicity or convexity on a grid give $m>d$ rows,
+which no $d$-dimensional change of variables turns into a box. \code{LinearTruncatedMVN} stays exact by splitting the
+rows: it tilts on a linearly independent subset of at most $d$ rows, chosen greedily by smallest marginal probability
+$\Prob(l_i\le\va_i^\top X\le u_i)$, and accepts a draw only if the remaining rows hold. This is \cref{cor:box} with
+$\gC\subsetneq\gW$: the accepted draws follow the target exactly, at the price of the pass rate $\Prob(\text{other
+rows}\mid\text{subset})$. Most such constraint sets are redundant, and \code{reduce\_constraints} removes implied
+bounds by linear programming before sampling. For a monotone GP posterior in $[0,1]$ at $d=100$ it raises the overall
+acceptance from \bench{mc-d100-all-total} to \bench{mc-d100-reduced-total} (\cref{app:shape-linear}). Choosing the
+subset needs concrete arrays, so this case runs outside \code{jit} and \code{vmap}, and sampling loops over rounds on
+the host.
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{General Polytopes}\label{sec:polytope}
+% ---------------------------------------------------------------------------------------------------------------------
+
+For a polytope $\gP=\{\vx:\vl\le\mA\vx\le\vu\}$ with more rows than dimensions, \code{LinearTruncatedMVN} tilts on $d$
+linearly independent rows and checks the others by rejection (\cref{sec:linear}). Its acceptance rate is
+$\alpha_S\,\beta$, with $\alpha_S$ that of the tilted rows and $\beta$ the probability that the other rows hold given
+them. On convexity constraints with bounds, $\beta$ is $10^{-8}$ in $d=20$ and $10^{-49}$ in $d=100$
+(\cref{tab:polytope}). \code{PolytopeTruncatedMVN} removes this factor. It walks the coordinates $\vw=\mB\vx$ of an
+invertible basis $\mB$ (its rows in walk order) on the exact projections of $\gP$. Let $\gP_k$ be the projection of
+$\gP$, in the coordinates $\vw$, onto $(w_1,\dots,w_k)$, so that $\gP_d=\gP$. Two walks arise. The projected walk
+uses the exact sections of these projections, which \code{create} computes by Fourier--Motzkin elimination. The
+elimination can blow up, so it may be stopped early. The coordinates not yet projected then take their bounds from the
+rows of the last projection, each row applied as a bound on the last coordinate, in walk order, that it involves. A
+proposal of this folded walk can meet an empty interval, and then gets weight 0. Both walks run in the whitened coordinates $\vz$ of \cref{def:walk}, in which the pieces are stored. Whitening is a lower triangular change of coordinates and maps sections to sections. \Cref{fig:polytope} illustrates the walk on a hexagon.
+
+\begin{corollary}[Polytopes]\label{cor:polytope}\label{prop:polytope}\label{prop:folded}
+Let $\gP$ have a nonempty interior.
+\begin{enumerate}
+\item[(i)] \emph{Projected walk.} For $\vw_{<k}\in\gP_{k-1}$, the section of $\gP_k$, the set of $t$ with
+  $(\vw_{<k},t)\in\gP_k$, is a nonempty closed interval with endpoints $\lambda_k(\vw_{<k})$ and
+  $\upsilon_k(\vw_{<k})$. Here $\lambda_k$ is a maximum and $\upsilon_k$ a minimum of finitely many affine functions
+  (or $\mp\infty$), defined on all of $\R^{k-1}$, with $\lambda_k\le\upsilon_k$ on $\gP_{k-1}$. The walk on these
+  sections never meets an empty interval and has $\gW=\gP$, so every proposal lies in $\gP$. (B1) holds because $\lambda_k$ is convex and $\upsilon_k$ concave, and (B2) and (B3) are as for the box. \Cref{thm:walk} applies, with
+  the bound from a stationary point of $\psi$ or of its smoothed majorant (\cref{rem:smoothed}), when one exists.
+\item[(ii)] \emph{Folded walk.} Let $R$ be a finite set of inequalities valid on $\gP$ that contains the rows of
+  $\mA$, let each inequality be used as a bound on the last coordinate, in walk order, that appears in it, and let a
+  proposal that meets an empty interval have weight $0$. Then $\gW_R=\gP$: every point of $\gP$ is reachable, and a
+  proposal that meets no empty interval lies in $\gP$. \Cref{thm:walk} applies. For $R\subseteq R'$, the bounds with
+  the exact endpoints satisfy $\psi^*_{R'}\le\psi^*_R$ by \cref{cor:tighter}, which needs only nested intervals and
+  coverage. In the coordinates and order of \code{LinearTruncatedMVN}, these unsmoothed bounds therefore satisfy
+  $\psi^*_{\rm projected}\le\psi^*_{\rm folded}\le\psi^*_{\rm linear}$.
+\end{enumerate}
+\end{corollary}
+
+The proofs of \cref{cor:polytope,cor:order} verify the conditions of \cref{thm:walk} and are in
+\cref{app:shape-proofs}. 
+
+\begin{remark}[Smoothed bounds]\label{rem:smoothed}\label{prop:smoothed}
+Maxima and minima make $\psi$ kinked, which the Newton solve cannot handle. Only the bound is affected: the walk and
+the estimator use the exact endpoints throughout, so the draws stay exact and the estimator unbiased. For the bound,
+\Cref{thm:walk} admits smooth relaxations of the endpoints. A lower endpoint $\max_{i\le J}a_i$ becomes
+$\tilde\lambda=\tau\log\sum_ie^{a_i/\tau}-\tau\log J$, and an upper endpoint $\min_{i\le J}b_i$ becomes
+$\tilde\upsilon=-\tau\log\sum_ie^{-b_i/\tau}+\tau\log J$, with $J$ the number of finite pieces. Since
+$\max_ia_i\le\tau\log\sum_ie^{a_i/\tau}\le\max_ia_i+\tau\log J$, $\tilde\lambda\le\lambda$, and $\tilde\lambda$ is
+convex as a log-sum-exp of affine functions \citep{nesterov2005smooth}, and symmetrically $\tilde\upsilon\ge\upsilon$ is concave. We write $\psi_\tau$ for the majorant $\Psi$ of \eqref{eq:thm-majorant} with these endpoints. It is smooth, and its
+stationary point gives a valid bound $\psi_\tau^*\ge\sup\psi$. Each relaxed endpoint lies within $\tau\log J$ of the exact one, in standard deviations
+of the walk. \tiltax reaches $\tau=0.01$ (\code{smoothing}) by a continuation from $0.05$. \Cref{app:temperature} bounds the loss in $\psi^*$ that this causes and gives the temperature for a given loss. The ordering in
+\cref{cor:polytope}(ii) holds for the exact endpoints, and the smoothed bounds carry a slack that grows with the
+number of pieces, so for them more rows can give a looser bound.
+\end{remark}
+
+\emph{Computing the pieces.} \code{create} computes all projections on the host by Fourier--Motzkin elimination
+\citep{schrijver1986theory} with redundancy removal (\cref{app:shape-projections}). The pieces of $w_k$ are the rows of
+$\gP_k$ with a nonzero coefficient of $w_k$. Stored in the whitened coordinates and padded to a common number, they make
+a step of the walk a matrix product with the earlier coordinates and a maximum and a minimum. The number of pieces can
+grow exponentially with $d$ (\cref{app:shape-projections}). Above a cap on the rows of an intermediate system
+(\code{max\_rows}), the elimination stops and the walk is folded as described above. It stays exact by \cref{cor:polytope}(ii), and \code{projected} is False.
+
+\begin{remark}[Related constructions]\label{rem:polytope-related}
+With $R$ the rows of $\mA$ alone, the folded walk is the separation of variables of \citet{genz2000numerical} for
+singular and overdetermined constraints, which groups the rows by their last coordinate, with maxima and minima of
+affine limits and weight 0 for empty intervals, and here it gets the tilt and a bound. \Citet{schechter1998integration} uses
+Fourier--Motzkin elimination for the limits of iterated integrals over a polyhedron. The sections need not come from
+elimination. Any oracle that returns the exact section works, for example two linear programs per step, since the
+endpoints of a parametric linear program are convex and concave in $\vw_{<k}$. The sequential importance sampler of \citet{chen2006sequential} for multiway tables computes such exact step intervals by linear and integer programming.
+Elimination precomputes the oracle as a fixed set of affine pieces, which keeps the shapes static.
+\end{remark}
+
+The weight of a folded walk vanishes continuously where an interval closes, unlike the indicator of a row checked by
+rejection, so its probability estimates remain differentiable. The walk depends on the basis only through the nested
+subspaces spanned by its leading rows: a lower triangular change of basis, $\vw'=\mT\vw$, has the Cholesky factor
+$\mT\mL$ and the same whitened coordinates, sections, $\psi$ and bound. The order of these subspaces, however, matters
+by orders of magnitude (\cref{tab:polytope}). The default basis is that of \code{LinearTruncatedMVN}: its tilted rows in
+the greedy order of their box problem, completed by directions uncorrelated with them. Since $P$ does not depend on the
+basis, the acceptance rate $P/e^{\psi^*}$ is ranked by the bound alone (\cref{prop:bounded}(c), with the smoothed bound
+that the sampler uses), so candidate bases can be compared without sampling. With \code{basis="auto"}, \code{create}
+also tries the rows along which the normal is most concentrated, such as the curvatures of a smooth GP, and keeps the
+basis with the smaller $\psi^*$ (\cref{app:shape-polytope-results}). The concentrated rows leave the directions of
+largest variance, which the rows constrain jointly, to the end of the walk, where the exact sections absorb them.
+
+\begin{table*}[tbp]
+\caption{Convexity with bounds: a hat-basis GP posterior with $d$ knots, conditioned on second differences $\ge0$ and
+values in $[-0.5,0.5]$ ($2d-2$ rows). Acceptance rates of \code{LinearTruncatedMVN} (with its pass rate $\beta$ and the
+rate $\alpha_S$ of its tilted rows) and of \code{PolytopeTruncatedMVN} in three bases and folded (\cref{cor:polytope});
+setup time with the curvatures first (Apple M2 laptop CPU); largest number of pieces of an endpoint (all projections
+complete). Bold: the highest acceptance rate per row.}\label{tab:polytope}
+\centering\footnotesize
+\begin{tabular}{@{}rrrrrrrrrr@{}}
+\toprule
+ & \tgroup{3}{\code{LinearTruncatedMVN}} & \tgroup{4}{\code{PolytopeTruncatedMVN}, $\alpha$} & setup & pieces\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-8}
+$d$ & $\alpha$ & $\beta$ & $\alpha_S$ & default & curvatures first & auto & folded & \hunit{s} &
+  \hunit{default / curv.}\\
+\midrule
+\tableinput{\gendir tab_polytope.tex}
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\emph{Results.} The gain from the projection is largest where the rows checked by rejection fail. On the convexity problem of
+\cref{tab:polytope}, the walk with the curvatures first (the second differences in reverse order, then the slope and
+the level) has the acceptance rate of \code{LinearTruncatedMVN}'s tilted rows alone, $\alpha\approx\alpha_S$, so the
+projection removes the factor $\beta$. In $d=20$ the acceptance rate rises from $\bench{poly-lin-d20}$ to
+\bench{poly-curv-d20}, and in $d=100$ from $\bench{poly-lin-d100}$ to \bench{poly-curv-d100}. The default basis
+gains less (\bench{poly-def-d20} and $\bench{poly-def-d100}$), and the folded walk less still (\bench{poly-fold-d20}
+and $\bench{poly-fold-d100}$). \code{basis="auto"} finds a basis as good as the curvatures first or better:
+\bench{poly-auto-d20} in $d=20$, and within a factor \bench{auto-curv-over-auto-d100} in $d=100$, for
+\bench{auto-setup-ratio-d100} times the setup time of the default. Where the rows checked by rejection almost always
+hold, the projection changes nothing. A proposal costs about twice one of \code{LinearTruncatedMVN}, and the setup is
+dominated by the linear programs of the elimination (\cref{app:shape-polytope-results}). \Cref{sec:union} builds on \code{PolytopeTruncatedMVN} for unions of general polytopes.
+
+\begin{figure*}[t]
+  \centering
+  \benchfigure[\textwidth]{polytope}{Sampling in a polytope.}
+  \caption{Sampling in a polytope. (a) The walk on a hexagon: the lower endpoint of $x_2$ given $x_1$ is a maximum of
+  affine pieces, the upper one a minimum (solid), smoothed for the bound only (dotted); chords show the interval of
+  $x_2$ for three values of $x_1$, whose range $P_1$ is the projection of the polygon. (b) One round of 400 tilted
+  proposals, all inside the polygon, accepted (dots) or rejected (crosses). (c) Acceptance rates on the convexity
+  problem of \cref{tab:polytope} against the number of knots.}
+  \label{fig:polytope}
+\end{figure*}
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{Order Constraints}\label{sec:order-constraints}
+% ---------------------------------------------------------------------------------------------------------------------
+
+Monotonicity on a grid, monotonicity in several inputs, isotonic regression and other partial orders constrain a normal
+vector by bounds and relations $x_a\le x_b$ for the pairs $(a,b)$ of a directed acyclic graph $E$. These polytopes have
+more rows than dimensions, so \code{LinearTruncatedMVN} checks some of their rows by rejection (\cref{sec:linear}),
+which multiplies the acceptance rate by the probability that they hold. Their projections onto the leading coordinates
+of any walk order are known in closed form, so \cref{cor:polytope}(i) applies without elimination. Write $a\prec b$
+for the transitive closure of $E$ and propagate the bounds along it,
+\begin{equation}\label{eq:propagated}
+  l'_v=\max_{a\preceq v}l_a,\qquad u'_v=\min_{b\succeq v}u_b.
+\end{equation}
+This leaves the constrained set $\gC$ unchanged, and $\gC\ne\emptyset$ if and only if $l'_v\le u'_v$ for all $v$
+($\vx=\vl'$ is then feasible, since $a\prec b$ implies $l'_a\le l'_b$). In the statement below and after it, the coordinates are indexed by their position in the walk, $v$ names the
+coordinate walked at position $k$, and $\max\emptyset=-\infty$, $\min\emptyset=+\infty$.
+
+\begin{corollary}[Order constraints]\label{cor:order}\label{prop:order}
+Let $\gC$ have a nonempty interior, and fix any order of the coordinates. The projection of $\gC$ onto the first $k$
+coordinates is the set where they satisfy the propagated bounds and the relations of the closure among themselves. So,
+for every point $(x_1,\dots,x_{k-1})$ of the projection onto the first $k-1$ coordinates, the next coordinate $v$, with $A_v$ and $B_v$ its earlier
+predecessors and successors in the closure, has the nonempty section
+\begin{equation}\label{eq:order-interval}
+  \lambda_v=\max\big(l'_v,\max_{a\in A_v}x_a\big)\ \le\ \upsilon_v=\min\big(u'_v,\min_{b\in B_v}x_b\big),
+\end{equation}
+with at most $k$ pieces per endpoint, and \cref{cor:polytope}(i) applies with these sections: every proposal satisfies
+all constraints.
+\end{corollary}
+
+With $\mSigma$ factored in the walk order, $x_k=m_k+\sum_{j\le k}L_{kj}z_j$, the endpoints for $z_k$ are
+$(\lambda_k-m_k-\sum_{j<k}L_{kj}z_j)/L_{kk}$ and likewise for $\upsilon_k$: a maximum and a minimum of affine
+functions of $\vz_{<k}$. Pieces that cannot be the maximum or minimum on $\gC$ are left out (\cref{app:shape-order}). In a monotone vector walked in its natural order, every endpoint then has a single piece and $\psi_\tau=\psi$. Since
+\eqref{eq:propagated} makes every order valid, the order is chosen for efficiency. \code{ordering="greedy"} places at
+each step the coordinate whose interval \eqref{eq:order-interval}, along the path of conditional means, is least likely
+(the rule of \citet{gibson1994monte} for boxes), and \code{"search"} searches over transpositions for the smallest
+$\psi_\tau^*$, as for boxes (\cref{sec:order}). A proposal costs $O(d^2)$, as in the box case, and the setup solves
+$\nabla\psi_\tau=\vzero$ (\cref{rem:smoothed}) with the damped Newton method of \cref{sec:newton}, with derivatives by
+automatic differentiation.
+
+\emph{Acceptance.} The gain over \code{LinearTruncatedMVN} depends on how often its rows checked by rejection fail
+(\cref{fig:order}c). Where the constraints bind, on 2-d grids monotone in both inputs, the order walk accepts
+\bench{ord-2d-gain-min} to \bench{ord-2d-gain-max} times as often. Its probability estimate keeps a relative error of
+at most \bench{ord-relerr-max}\% where that of \code{LinearTruncatedMVN} reaches \bench{ord-lin-relerr-max}\%. Where
+the constraints are mild, as in posteriors conditioned on data, the gain is a factor of \bench{ord-mild-gain-min} to
+\bench{ord-mild-gain-max} (\cref{app:shape-acceptance}).
+
+\begin{figure*}[t]
+  \centering
+  \benchfigure[\textwidth]{order}{Order constraints.}
+  \caption{Order constraints. (a) A GP posterior on 40 points given 12 noisy values, conditioned to be increasing with
+  values in $[0,1]$: exact draws, their mean, and the unconstrained posterior band. (b) A GP posterior on a $7\times7$
+  grid given 15 noisy values, increasing in both inputs and in $[0,1]$: the mean of exact draws and the data locations.
+  (c) Acceptance rates of \code{OrderTruncatedMVN} (searched order, solid; greedy, dotted) relative to
+  \code{LinearTruncatedMVN}, for binding constraints on 1-d and 2-d grids and mild ones on 2-d grids.}
+  \label{fig:order}
+\end{figure*}

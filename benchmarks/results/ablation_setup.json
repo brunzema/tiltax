@@ -1,0 +1,1302 @@
+{
+ "environment": {
+  "date": "2026-10-28T00:36:28+00:00",
+  "python": "3.12.14",
+  "numpy": "2.5.4",
+  "cpu": "Intel(R) Xeon(R) Platinum 8468",
+  "cpu_count": 96,
+  "jax": "0.11.2",
+  "scipy": "1.18.1",
+  "device": "NVIDIA H100",
+  "platform": "gpu"
+ },
+ "meta": {
+  "dims": [
+   10,
+   30,
+   100,
+   300,
+   1000
+  ],
+  "batches": [
+   [
+    10,
+    1000
+   ],
+   [
+    50,
+    1000
+   ]
+  ],
+  "chain": [
+   "reorder",
+   "kernel",
+   "schur",
+   "pilot",
+   "linesearch",
+   "checks"
+  ],
+  "legacy": "ae5af6184e110d079ee59f78db51f88b5f9bd8f2",
+  "device": "NVIDIA H100"
+ },
+ "records": [
+  {
+   "kind": "single",
+   "d": 10,
+   "time": 0.002829624922014773,
+   "log_bound": -5.065726048677522,
+   "converged": true,
+   "order": "603944b97925",
+   "kernels": 433.0,
+   "busy": 0.0009385062000000002,
+   "config": "legacy",
+   "features": null
+  },
+  {
+   "kind": "single",
+   "d": 30,
+   "time": 0.004595826030708849,
+   "log_bound": -6.571784483364228,
+   "converged": true,
+   "order": "833269517526",
+   "kernels": 925.0,
+   "busy": 0.0024673814000000004,
+   "config": "legacy",
+   "features": null
+  },
+  {
+   "kind": "single",
+   "d": 100,
+   "time": 0.00992075097747147,
+   "log_bound": -8.156677794645763,
+   "converged": true,
+   "order": "135b0ca72339",
+   "kernels": 2483.0,
+   "busy": 0.0079275816,
+   "config": "legacy",
+   "features": null
+  },
+  {
+   "kind": "single",
+   "d": 300,
+   "time": 0.031937198946252465,
+   "log_bound": -9.58848201308194,
+   "converged": true,
+   "order": "b0a3f9a87d6d",
+   "kernels": 7118.0,
+   "busy": 0.0285564758,
+   "config": "legacy",
+   "features": null
+  },
+  {
+   "kind": "single",
+   "d": 1000,
+   "time": 0.12763701297808439,
+   "log_bound": -11.158453397505903,
+   "converged": true,
+   "order": "ff48114ac81e",
+   "kernels": 22425.0,
+   "busy": 0.11800479720000001,
+   "config": "legacy",
+   "features": null
+  },
+  {
+   "kind": "batch",
+   "d": 10,
+   "B": 1000,
+   "time": 0.0025518389884382486,
+   "converged": 1.0,
+   "config": "legacy",
+   "features": null
+  },
+  {
+   "kind": "batch",
+   "d": 50,
+   "B": 1000,
+   "time": 0.017544036032631993,
+   "converged": 1.0,
+   "config": "legacy",
+   "features": null
+  },
+  {
+   "kind": "single",
+   "d": 10,
+   "time": 0.002950739930383861,
+   "log_bound": -5.065726048677522,
+   "converged": true,
+   "order": "603944b97925",
+   "kernels": 433.0,
+   "busy": 0.0009370960000000001,
+   "config": "old",
+   "features": []
+  },
+  {
+   "kind": "single",
+   "d": 30,
+   "time": 0.004655317054130137,
+   "log_bound": -6.571784483364228,
+   "converged": true,
+   "order": "833269517526",
+   "kernels": 925.0,
+   "busy": 0.0024973622,
+   "config": "old",
+   "features": []
+  },
+  {
+   "kind": "single",
+   "d": 100,
+   "time": 0.010041540022939444,
+   "log_bound": -8.156677794645763,
+   "converged": true,
+   "order": "135b0ca72339",
+   "kernels": 2483.0,
+   "busy": 0.0079270808,
+   "config": "old",
+   "features": []
+  },
+  {
+   "kind": "single",
+   "d": 300,
+   "time": 0.03185977600514889,
+   "log_bound": -9.58848201308194,
+   "converged": true,
+   "order": "b0a3f9a87d6d",
+   "kernels": 7118.0,
+   "busy": 0.0284930464,
+   "config": "old",
+   "features": []
+  },
+  {
+   "kind": "single",
+   "d": 1000,
+   "time": 0.12886335293296725,
+   "log_bound": -11.158453397505903,
+   "converged": true,
+   "order": "ff48114ac81e",
+   "kernels": 22425.0,
+   "busy": 0.1179479194,
+   "config": "old",
+   "features": []
+  },
+  {
+   "kind": "batch",
+   "d": 10,
+   "B": 1000,
+   "time": 0.0025922940112650394,
+   "converged": 1.0,
+   "config": "old",
+   "features": []
+  },
+  {
+   "kind": "batch",
+   "d": 50,
+   "B": 1000,
+   "time": 0.01784006494563073,
+   "converged": 1.0,
+   "config": "old",
+   "features": []
+  },
+  {
+   "kind": "single",
+   "d": 10,
+   "time": 0.003010871005244553,
+   "log_bound": -5.065726048677522,
+   "converged": true,
+   "order": "603944b97925",
+   "kernels": 433.0,
+   "busy": 0.0009147934,
+   "config": "+reorder",
+   "features": [
+    "reorder"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 30,
+   "time": 0.004310407908633351,
+   "log_bound": -6.571784483364228,
+   "converged": true,
+   "order": "833269517526",
+   "kernels": 895.0,
+   "busy": 0.002347226,
+   "config": "+reorder",
+   "features": [
+    "reorder"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 100,
+   "time": 0.009444097988307476,
+   "log_bound": -8.156677794645763,
+   "converged": true,
+   "order": "135b0ca72339",
+   "kernels": 2483.0,
+   "busy": 0.0075035006,
+   "config": "+reorder",
+   "features": [
+    "reorder"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 300,
+   "time": 0.028822379070334136,
+   "log_bound": -9.588482013081943,
+   "converged": true,
+   "order": "b0a3f9a87d6d",
+   "kernels": 7202.0,
+   "busy": 0.0258380508,
+   "config": "+reorder",
+   "features": [
+    "reorder"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 1000,
+   "time": 0.10273239109665155,
+   "log_bound": -11.158453397505902,
+   "converged": true,
+   "order": "ff48114ac81e",
+   "kernels": 23424.0,
+   "busy": 0.09385893580000002,
+   "config": "+reorder",
+   "features": [
+    "reorder"
+   ]
+  },
+  {
+   "kind": "batch",
+   "d": 10,
+   "B": 1000,
+   "time": 0.0025387409841641784,
+   "converged": 1.0,
+   "config": "+reorder",
+   "features": [
+    "reorder"
+   ]
+  },
+  {
+   "kind": "batch",
+   "d": 50,
+   "B": 1000,
+   "time": 0.013946226914413273,
+   "converged": 1.0,
+   "config": "+reorder",
+   "features": [
+    "reorder"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 10,
+   "time": 0.002782873925752938,
+   "log_bound": -5.065726048677524,
+   "converged": true,
+   "order": "603944b97925",
+   "kernels": 273.0,
+   "busy": 0.0006762340000000001,
+   "config": "+kernel",
+   "features": [
+    "reorder",
+    "kernel"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 30,
+   "time": 0.0034813969396054745,
+   "log_bound": -6.571784483364227,
+   "converged": true,
+   "order": "833269517526",
+   "kernels": 415.0,
+   "busy": 0.0016024228,
+   "config": "+kernel",
+   "features": [
+    "reorder",
+    "kernel"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 100,
+   "time": 0.008030161028727889,
+   "log_bound": -8.156677794645763,
+   "converged": true,
+   "order": "135b0ca72339",
+   "kernels": 999.0,
+   "busy": 0.005507331200000001,
+   "config": "+kernel",
+   "features": [
+    "reorder",
+    "kernel"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 300,
+   "time": 0.021237104083411396,
+   "log_bound": -9.588482013081938,
+   "converged": true,
+   "order": "b0a3f9a87d6d",
+   "kernels": 1906.0,
+   "busy": 0.0178323184,
+   "config": "+kernel",
+   "features": [
+    "reorder",
+    "kernel"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 1000,
+   "time": 0.07850114989560097,
+   "log_bound": -11.158453397505902,
+   "converged": true,
+   "order": "ff48114ac81e",
+   "kernels": 5748.0,
+   "busy": 0.0701788502,
+   "config": "+kernel",
+   "features": [
+    "reorder",
+    "kernel"
+   ]
+  },
+  {
+   "kind": "batch",
+   "d": 10,
+   "B": 1000,
+   "time": 0.002179119037464261,
+   "converged": 1.0,
+   "config": "+kernel",
+   "features": [
+    "reorder",
+    "kernel"
+   ]
+  },
+  {
+   "kind": "batch",
+   "d": 50,
+   "B": 1000,
+   "time": 0.013042164966464043,
+   "converged": 1.0,
+   "config": "+kernel",
+   "features": [
+    "reorder",
+    "kernel"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 10,
+   "time": 0.0026305849896743894,
+   "log_bound": -5.065726048677524,
+   "converged": true,
+   "order": "603944b97925",
+   "kernels": 273.0,
+   "busy": 0.0006748934000000001,
+   "config": "+schur",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 30,
+   "time": 0.0035390460398048162,
+   "log_bound": -6.571784483364227,
+   "converged": true,
+   "order": "833269517526",
+   "kernels": 415.0,
+   "busy": 0.0015994888000000003,
+   "config": "+schur",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 100,
+   "time": 0.004794625914655626,
+   "log_bound": -8.156677794645761,
+   "converged": true,
+   "order": "135b0ca72339",
+   "kernels": 790.0,
+   "busy": 0.0027355736,
+   "config": "+schur",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 300,
+   "time": 0.00991886097472161,
+   "log_bound": -9.588482013081936,
+   "converged": true,
+   "order": "b0a3f9a87d6d",
+   "kernels": 1674.0,
+   "busy": 0.0071176548000000004,
+   "config": "+schur",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 1000,
+   "time": 0.033684954047203064,
+   "log_bound": -11.158453397505902,
+   "converged": true,
+   "order": "ff48114ac81e",
+   "kernels": 4644.0,
+   "busy": 0.025949099800000004,
+   "config": "+schur",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur"
+   ]
+  },
+  {
+   "kind": "batch",
+   "d": 10,
+   "B": 1000,
+   "time": 0.0022833870025351644,
+   "converged": 1.0,
+   "config": "+schur",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur"
+   ]
+  },
+  {
+   "kind": "batch",
+   "d": 50,
+   "B": 1000,
+   "time": 0.01286507910117507,
+   "converged": 1.0,
+   "config": "+schur",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 10,
+   "time": 0.002246325952000916,
+   "log_bound": -5.065726048677524,
+   "converged": true,
+   "order": "603944b97925",
+   "kernels": 233.0,
+   "busy": 0.0006013908,
+   "config": "+pilot",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 30,
+   "time": 0.0030883169965818524,
+   "log_bound": -6.571784483364227,
+   "converged": true,
+   "order": "833269517526",
+   "kernels": 285.0,
+   "busy": 0.0013398906,
+   "config": "+pilot",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 100,
+   "time": 0.004139248980209231,
+   "log_bound": -8.156677794645761,
+   "converged": true,
+   "order": "135b0ca72339",
+   "kernels": 350.0,
+   "busy": 0.0020104116000000003,
+   "config": "+pilot",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 300,
+   "time": 0.007920575910247862,
+   "log_bound": -9.588482013081936,
+   "converged": true,
+   "order": "b0a3f9a87d6d",
+   "kernels": 674.0,
+   "busy": 0.0050257658,
+   "config": "+pilot",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 1000,
+   "time": 0.02705416700337082,
+   "log_bound": -11.158453397505902,
+   "converged": true,
+   "order": "ff48114ac81e",
+   "kernels": 1046.0,
+   "busy": 0.0190388234,
+   "config": "+pilot",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot"
+   ]
+  },
+  {
+   "kind": "batch",
+   "d": 10,
+   "B": 1000,
+   "time": 0.0022762060398235917,
+   "converged": 1.0,
+   "config": "+pilot",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot"
+   ]
+  },
+  {
+   "kind": "batch",
+   "d": 50,
+   "B": 1000,
+   "time": 0.013699828996323049,
+   "converged": 1.0,
+   "config": "+pilot",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 10,
+   "time": 0.002281444030813873,
+   "log_bound": -5.065726048677524,
+   "converged": true,
+   "order": "603944b97925",
+   "kernels": 218.0,
+   "busy": 0.0005860814,
+   "config": "+linesearch",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot",
+    "linesearch"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 30,
+   "time": 0.003027403960004449,
+   "log_bound": -6.571784483364227,
+   "converged": true,
+   "order": "833269517526",
+   "kernels": 266.0,
+   "busy": 0.001320364,
+   "config": "+linesearch",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot",
+    "linesearch"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 100,
+   "time": 0.003807235974818468,
+   "log_bound": -8.156677794645761,
+   "converged": true,
+   "order": "135b0ca72339",
+   "kernels": 320.0,
+   "busy": 0.0019813388000000003,
+   "config": "+linesearch",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot",
+    "linesearch"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 300,
+   "time": 0.007730835000984371,
+   "log_bound": -9.588482013081936,
+   "converged": true,
+   "order": "b0a3f9a87d6d",
+   "kernels": 647.0,
+   "busy": 0.005021289,
+   "config": "+linesearch",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot",
+    "linesearch"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 1000,
+   "time": 0.027846458018757403,
+   "log_bound": -11.158453397505902,
+   "converged": true,
+   "order": "ff48114ac81e",
+   "kernels": 1011.0,
+   "busy": 0.018961346,
+   "config": "+linesearch",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot",
+    "linesearch"
+   ]
+  },
+  {
+   "kind": "batch",
+   "d": 10,
+   "B": 1000,
+   "time": 0.0014679828891530633,
+   "converged": 1.0,
+   "config": "+linesearch",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot",
+    "linesearch"
+   ]
+  },
+  {
+   "kind": "batch",
+   "d": 50,
+   "B": 1000,
+   "time": 0.012653743964619935,
+   "converged": 1.0,
+   "config": "+linesearch",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot",
+    "linesearch"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 10,
+   "time": 0.00225478399079293,
+   "log_bound": -5.065726048677524,
+   "converged": true,
+   "order": "603944b97925",
+   "kernels": 222.0,
+   "busy": 0.0005962154000000001,
+   "config": "current",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 30,
+   "time": 0.002972727990709245,
+   "log_bound": -6.571784483364227,
+   "converged": true,
+   "order": "833269517526",
+   "kernels": 273.0,
+   "busy": 0.0013296964000000001,
+   "config": "current",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 100,
+   "time": 0.0038165240548551083,
+   "log_bound": -8.156677794645761,
+   "converged": true,
+   "order": "135b0ca72339",
+   "kernels": 329.0,
+   "busy": 0.0020001906,
+   "config": "current",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 300,
+   "time": 0.007191063952632248,
+   "log_bound": -9.588482013081936,
+   "converged": true,
+   "order": "b0a3f9a87d6d",
+   "kernels": 658.0,
+   "busy": 0.0049889522000000006,
+   "config": "current",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 1000,
+   "time": 0.021706853061914444,
+   "log_bound": -11.158453397505902,
+   "converged": true,
+   "order": "ff48114ac81e",
+   "kernels": 1021.0,
+   "busy": 0.0188688716,
+   "config": "current",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "batch",
+   "d": 10,
+   "B": 1000,
+   "time": 0.001493643969297409,
+   "converged": 1.0,
+   "config": "current",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "batch",
+   "d": 50,
+   "B": 1000,
+   "time": 0.012625184026546776,
+   "converged": 1.0,
+   "config": "current",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 10,
+   "time": 0.002824223949573934,
+   "log_bound": -5.065726048677522,
+   "converged": true,
+   "order": "603944b97925",
+   "kernels": 382.0,
+   "busy": 0.0008473015999999999,
+   "config": "no kernel",
+   "features": [
+    "reorder",
+    "schur",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 30,
+   "time": 0.0038677059346809983,
+   "log_bound": -6.571784483364228,
+   "converged": true,
+   "order": "833269517526",
+   "kernels": 753.0,
+   "busy": 0.0021176582,
+   "config": "no kernel",
+   "features": [
+    "reorder",
+    "schur",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 100,
+   "time": 0.0067420839332044125,
+   "log_bound": -8.156677794645763,
+   "converged": true,
+   "order": "135b0ca72339",
+   "kernels": 2029.0,
+   "busy": 0.0046521538,
+   "config": "no kernel",
+   "features": [
+    "reorder",
+    "schur",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 300,
+   "time": 0.016457561985589564,
+   "log_bound": -9.588482013081943,
+   "converged": true,
+   "order": "b0a3f9a87d6d",
+   "kernels": 5954.0,
+   "busy": 0.013376009,
+   "config": "no kernel",
+   "features": [
+    "reorder",
+    "schur",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 1000,
+   "time": 0.0480419680243358,
+   "log_bound": -11.158453397505902,
+   "converged": true,
+   "order": "ff48114ac81e",
+   "kernels": 18697.0,
+   "busy": 0.0444909736,
+   "config": "no kernel",
+   "features": [
+    "reorder",
+    "schur",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 10,
+   "time": 0.0027025319868698716,
+   "log_bound": -5.065726048677522,
+   "converged": true,
+   "order": "603944b97925",
+   "kernels": 382.0,
+   "busy": 0.0008691162,
+   "config": "no kernel, no reorder",
+   "features": [
+    "schur",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 30,
+   "time": 0.003948268014937639,
+   "log_bound": -6.571784483364228,
+   "converged": true,
+   "order": "833269517526",
+   "kernels": 783.0,
+   "busy": 0.0022549592,
+   "config": "no kernel, no reorder",
+   "features": [
+    "schur",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 100,
+   "time": 0.007236000034026802,
+   "log_bound": -8.156677794645763,
+   "converged": true,
+   "order": "135b0ca72339",
+   "kernels": 2029.0,
+   "busy": 0.005053436400000001,
+   "config": "no kernel, no reorder",
+   "features": [
+    "schur",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 300,
+   "time": 0.018404021975584328,
+   "log_bound": -9.58848201308194,
+   "converged": true,
+   "order": "b0a3f9a87d6d",
+   "kernels": 5654.0,
+   "busy": 0.015508437199999999,
+   "config": "no kernel, no reorder",
+   "features": [
+    "schur",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 1000,
+   "time": 0.07294112502131611,
+   "log_bound": -11.1584533975059,
+   "converged": true,
+   "order": "ff48114ac81e",
+   "kernels": 17698.0,
+   "busy": 0.06815012340000001,
+   "config": "no kernel, no reorder",
+   "features": [
+    "schur",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 10,
+   "time": 0.002393892966210842,
+   "log_bound": -5.065726048677524,
+   "converged": true,
+   "order": "603944b97925",
+   "kernels": 222.0,
+   "busy": 0.0005951966000000001,
+   "config": "no schur",
+   "features": [
+    "reorder",
+    "kernel",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 30,
+   "time": 0.0031160590006038547,
+   "log_bound": -6.571784483364227,
+   "converged": true,
+   "order": "833269517526",
+   "kernels": 273.0,
+   "busy": 0.0013296078,
+   "config": "no schur",
+   "features": [
+    "reorder",
+    "kernel",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 100,
+   "time": 0.006047645001672208,
+   "log_bound": -8.156677794645763,
+   "converged": true,
+   "order": "135b0ca72339",
+   "kernels": 322.0,
+   "busy": 0.00425431,
+   "config": "no schur",
+   "features": [
+    "reorder",
+    "kernel",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 300,
+   "time": 0.018727603019215167,
+   "log_bound": -9.588482013081938,
+   "converged": true,
+   "order": "b0a3f9a87d6d",
+   "kernels": 890.0,
+   "busy": 0.0157297772,
+   "config": "no schur",
+   "features": [
+    "reorder",
+    "kernel",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 1000,
+   "time": 0.06728253292385489,
+   "log_bound": -11.158453397505902,
+   "converged": true,
+   "order": "ff48114ac81e",
+   "kernels": 2125.0,
+   "busy": 0.0631296376,
+   "config": "no schur",
+   "features": [
+    "reorder",
+    "kernel",
+    "pilot",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 10,
+   "time": 0.0025674180360510945,
+   "log_bound": -5.065726048677524,
+   "converged": true,
+   "order": "603944b97925",
+   "kernels": 262.0,
+   "busy": 0.0006755684,
+   "config": "no pilot",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 30,
+   "time": 0.0037982709472998977,
+   "log_bound": -6.571784483364227,
+   "converged": true,
+   "order": "833269517526",
+   "kernels": 403.0,
+   "busy": 0.0015987932,
+   "config": "no pilot",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 100,
+   "time": 0.004734874004498124,
+   "log_bound": -8.156677794645761,
+   "converged": true,
+   "order": "135b0ca72339",
+   "kernels": 769.0,
+   "busy": 0.0027388292,
+   "config": "no pilot",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 300,
+   "time": 0.009446298005059361,
+   "log_bound": -9.588482013081936,
+   "converged": true,
+   "order": "b0a3f9a87d6d",
+   "kernels": 1658.0,
+   "busy": 0.0071190632,
+   "config": "no pilot",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 1000,
+   "time": 0.029416633071377873,
+   "log_bound": -11.158453397505902,
+   "converged": true,
+   "order": "ff48114ac81e",
+   "kernels": 4619.0,
+   "busy": 0.025861519,
+   "config": "no pilot",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "linesearch",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 10,
+   "time": 0.0023956180084496737,
+   "log_bound": -5.065726048677524,
+   "converged": true,
+   "order": "603944b97925",
+   "kernels": 237.0,
+   "busy": 0.0006142816,
+   "config": "no linesearch",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 30,
+   "time": 0.0032380910124629736,
+   "log_bound": -6.571784483364227,
+   "converged": true,
+   "order": "833269517526",
+   "kernels": 292.0,
+   "busy": 0.0013569012,
+   "config": "no linesearch",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 100,
+   "time": 0.003975689993239939,
+   "log_bound": -8.156677794645761,
+   "converged": true,
+   "order": "135b0ca72339",
+   "kernels": 359.0,
+   "busy": 0.0020352876000000004,
+   "config": "no linesearch",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 300,
+   "time": 0.007276516989804804,
+   "log_bound": -9.588482013081936,
+   "converged": true,
+   "order": "b0a3f9a87d6d",
+   "kernels": 685.0,
+   "busy": 0.0050213390000000005,
+   "config": "no linesearch",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot",
+    "checks"
+   ]
+  },
+  {
+   "kind": "single",
+   "d": 1000,
+   "time": 0.021932211937382817,
+   "log_bound": -11.158453397505902,
+   "converged": true,
+   "order": "ff48114ac81e",
+   "kernels": 1056.0,
+   "busy": 0.0189027496,
+   "config": "no linesearch",
+   "features": [
+    "reorder",
+    "kernel",
+    "schur",
+    "pilot",
+    "checks"
+   ]
+  }
+ ]
+}

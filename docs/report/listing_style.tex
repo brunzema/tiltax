@@ -1,0 +1,102 @@
+% ================================================================ code listings (tiltax)
+% Paste into the preamble. Needs xcolor, listings, tcolorbox (most), newfloat, caption, graphicx; load cleveref after
+% this block and uncomment the \crefname line at the end. pdfLaTeX or LuaLaTeX; no shell escape (arXiv-safe, unlike
+% minted). Independent of the body font: Inconsolata pairs with Computer Modern (jmlr2e), Times and Libertinus.
+%
+%   \txcode{name}               name.py, and name.out under a dashed rule if it exists          (full width)
+%   \txcodenum{name}            the same with line numbers in the margin (only if the text cites lines)
+%   \txside[ratio]{name}        code | output side by side                                    (before/after)
+%   \txfigure[ratio]{name}{fig} code (and output) | the figure it produced; plotting code not shown
+%   \txcode[firstline=5]{name}  any listings option in the first optional argument
+%
+% Files are read from \txdir. Every listing is a complete script that was run as printed (listings/run_listings.sh).
+\usepackage[varqu,scaled=0.95]{zi4}           % Inconsolata: straight quotes, slashed zero
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{listings}
+\tcbuselibrary{most}                          % tcolorbox itself comes with dsme.cls
+\usepackage{newfloat}
+\usepackage{caption}
+
+% ---- palette: muted, distinct in grayscale print, readable on the tint
+\definecolor{tx-bg}{HTML}{F3F5F8}             % code background
+\definecolor{tx-bg-out}{HTML}{F3F5F8}         % output background (set e.g. EDF0F4 for a darker output panel)
+\definecolor{tx-rule}{HTML}{C9D1DB}           % output separator, optional frame
+\definecolor{tx-text}{HTML}{1F2328}           % identifiers and operators
+\definecolor{tx-kw}{HTML}{0A4A94}             % keywords: def, return, for, import, True (bold)
+\definecolor{tx-builtin}{HTML}{2E6B73}        % builtins: print, float, zip (regular weight)
+\definecolor{tx-str}{HTML}{8A3B12}            % strings
+\definecolor{tx-com}{HTML}{6A737D}            % comments
+\definecolor{tx-api}{HTML}{6B2BA3}            % tiltax: the classes and their shared methods
+\definecolor{tx-jax}{HTML}{B33F00}            % JAX transformations: jit, vmap, grad (bold)
+\definecolor{tx-out}{HTML}{3F4752}            % printed output
+\definecolor{tx-lineno}{HTML}{9AA3AE}         % line numbers
+
+\newcommand{\txsize}{\small}                  % 10pt code in 11pt text; side-by-side variants use \footnotesize
+
+% ---- highlighting
+\lstdefinestyle{tx-base}{%
+  basicstyle=\ttfamily\txsize\color{tx-text}, columns=fullflexible, keepspaces=true, showstringspaces=false,
+  upquote=true, tabsize=4, aboveskip=0pt, belowskip=0pt, xleftmargin=0pt, framesep=0pt,
+  extendedchars=true, inputencoding=utf8,
+  literate={±}{{\ensuremath{\pm}}}1 {×}{{\ensuremath{\times}}}1 {≤}{{\ensuremath{\le}}}1 {≥}{{\ensuremath{\ge}}}1
+           {ψ}{{\ensuremath{\psi}}}1 {α}{{\ensuremath{\alpha}}}1 {–}{{--}}1}
+\lstdefinestyle{tx}{style=tx-base, language=[3]Python,
+  keywordstyle=\color{tx-kw}\bfseries,
+  keywordstyle=[2]\color{tx-builtin},          % builtins are keywords of class 2: own colour, not bold
+  deletekeywords=[2]{abs,all,any,max,min,pow,round,sum},   % mostly array methods here: x.all(), x.max()
+  commentstyle=\color{tx-com},
+  stringstyle=\color{tx-str},
+  morestring=[s]{f"}{"}, morestring=[s]{f'}{'},
+  % tiltax: every public class and the methods they share (extend when the API grows)
+  emph=[1]{TruncatedMVN,TruncatedMVT,LinearTruncatedMVN,LinearTruncatedMVT,PolytopeTruncatedMVN,OrderTruncatedMVN,
+    EllipsoidTruncatedMVN,TruncatedNormalScaleMixture,UnifiedSkewNormal,UnifiedSkewT,TruncatedMixture,TruncatedUnion,
+    create,outside,sample,log_normalizer,expectation,weighted_sample,log_prob,astype,
+    mvn_box_log_prob,mvt_box_log_prob,truncated_normal,normal_box_log_prob},
+  emphstyle=[1]\color{tx-api},
+  % JAX transformations: the composability the paper is about
+  emph=[2]{jit,vmap,grad,value_and_grad,jacfwd,jacrev,hessian,pmap,shard_map},
+  emphstyle=[2]\color{tx-jax}\bfseries}
+\lstdefinestyle{tx-out}{style=tx-base, language={}, basicstyle=\ttfamily\txsize\color{tx-out}}
+\lstdefinestyle{tx-numbered}{numbers=left, numberstyle=\scriptsize\ttfamily\color{tx-lineno}, numbersep=14pt}
+
+% ---- the box: a light tint, no frame; the output sits under a dashed rule in the same box
+\tcbset{tx/.style={enhanced, colback=tx-bg, colbacklower=tx-bg-out, colframe=tx-bg, boxrule=0pt, arc=2pt,
+    left=7pt, right=7pt, top=5pt, bottom=5pt, middle=4pt, boxsep=0pt,
+    before skip=8pt plus 2pt minus 1pt, after skip=8pt plus 2pt minus 1pt,
+    segmentation style={tx-rule, dash pattern=on 2pt off 1.5pt, line width=0.5pt}},
+  tx framed/.style={boxrule=0.4pt, colframe=tx-rule},
+  tx side/.style={sidebyside, sidebyside align=top seam, sidebyside gap=14pt, lefthand ratio=#1},
+  tx side/.default=0.62,
+  tx flush/.style={before skip=0pt, after skip=0pt}}   % inside floats and minipages
+
+\newcommand{\txdir}{listings/}
+\newcommand{\txin}[2]{\lstinputlisting[style=tx,#1]{\txdir#2.py}}
+\newcommand{\txout}[1]{\lstinputlisting[style=tx-out]{\txdir#1.out}}
+% \txcode[lst options][tcolorbox options]{name}
+\NewDocumentCommand{\txcode}{O{} O{} m}{%
+  \IfFileExists{\txdir#3.out}%
+    {\begin{tcolorbox}[tx,#2]\txin{#1}{#3}\tcblower\txout{#3}\end{tcolorbox}}%
+    {\begin{tcolorbox}[tx,#2]\txin{#1}{#3}\end{tcolorbox}}}
+\NewDocumentCommand{\txcodenum}{O{} O{} m}{\txcode[style=tx-numbered,#1][#2]{#3}}
+% \txside[ratio][tcolorbox options]{name}: code | output
+\NewDocumentCommand{\txside}{O{0.62} O{} m}{{\renewcommand{\txsize}{\footnotesize}%
+  \begin{tcolorbox}[tx,tx side=#1,#2]\txin{}{#3}\tcblower\txout{#3}\end{tcolorbox}}}
+% \txfigure[ratio]{name}{figure file}: code over output | the figure, outside the tint, scaled to the height of the
+% box (at most the remaining width). A strip of panels fits best; the plotting script is not shown.
+\newsavebox{\txcodebox}
+% \txfigure[ratio][lst options]{name}{figure file}, e.g. [0.72][style=tx-numbered] for line numbers in the margin.
+\NewDocumentCommand{\txfigure}{O{0.7} O{} m m}{{\renewcommand{\txsize}{\footnotesize}%
+  \sbox{\txcodebox}{\begin{minipage}[t]{#1\linewidth}\vspace{0pt}\txcode[#2][tx flush]{#3}\end{minipage}}%
+  \noindent\usebox{\txcodebox}\hfill
+  \begin{minipage}[t]{\dimexpr0.97\linewidth-#1\linewidth\relax}\vspace{0pt}\centering
+    \includegraphics[width=\linewidth, height=\dimexpr\ht\txcodebox+\dp\txcodebox\relax, keepaspectratio]{#4}%
+  \end{minipage}}}
+
+% ---- the float: "Listing N." below, styled like figure captions
+\DeclareFloatingEnvironment[fileext=lol, name=Listing, placement=tbp]{codelisting}
+\captionsetup[codelisting]{position=below, skip=6pt}  % font, label colour and separator as for figures (dsme.cls)
+% \crefname{codelisting}{Listing}{Listings}     % after \usepackage{cleveref}
+
+% \txcodesmall{name}: \txcode at \footnotesize, for appendices
+\newcommand{\txcodesmall}[1]{{\renewcommand{\txsize}{\footnotesize}\txcode{#1}}}

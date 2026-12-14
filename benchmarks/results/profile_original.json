@@ -1,0 +1,55 @@
+{
+ "environment": {
+  "date": "2026-10-22T09:20:48+00:00",
+  "python": "3.12.9",
+  "numpy": "2.5.4",
+  "cpu": "Intel(R) Xeon(R) Platinum 8468",
+  "cpu_count": 96,
+  "jax": "0.11.2",
+  "scipy": "1.18.1",
+  "device": "cpu",
+  "platform": "cpu"
+ },
+ "meta": {},
+ "records": [
+  {
+   "method": "original",
+   "d": 10,
+   "n": 100000,
+   "total": 0.145288312,
+   "colperm": 0.0013256610000000001,
+   "tilting_solve": 0.002036623,
+   "mvnrnd": 0.126253893,
+   "trandn": 0.06647109600000001,
+   "lnNormalProb": 0.048491736,
+   "mvnrnd_other": 0.059782797,
+   "accept_and_other": 0.015672135000000004
+  },
+  {
+   "method": "original",
+   "d": 100,
+   "n": 100000,
+   "total": 2.007501688,
+   "colperm": 0.012182157,
+   "tilting_solve": 0.009169399,
+   "mvnrnd": 1.773386876,
+   "trandn": 0.7702552060000001,
+   "lnNormalProb": 0.844079444,
+   "mvnrnd_other": 1.00313167,
+   "accept_and_other": 0.21276325600000012
+  },
+  {
+   "method": "original",
+   "d": 1000,
+   "n": 100000,
+   "total": 60.953162423,
+   "colperm": 0.547558031,
+   "tilting_solve": 9.02576086,
+   "mvnrnd": 48.97304974,
+   "trandn": 10.671727548,
+   "lnNormalProb": 11.310248280000001,
+   "mvnrnd_other": 38.301322192,
+   "accept_and_other": 2.406793792000002
+  }
+ ]
+}

@@ -1,0 +1,4 @@
+ell = 0.1   log p(y) = -24.993   slope +6.120
+ell = 0.3   log p(y) = -18.984   slope +3.681
+ell = 1.0   log p(y) = -20.372   slope -8.904
+ell = 3.0   log p(y) = -27.681   slope +0.110

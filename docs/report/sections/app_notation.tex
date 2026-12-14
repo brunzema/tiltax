@@ -1,0 +1,158 @@
+% =====================================================================================================================
+\section{Notation}\label{sec:notation}
+% =====================================================================================================================
+
+Bold lower-case letters are vectors and bold capitals are matrices. Italic capitals such as $X$, $Z$, $T$, $U$, $V$ and $R$ are random variables. Each symbol below has one meaning throughout. The few that are reused locally are marked with the section in which they hold.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.62\linewidth}
+  >{\raggedright\arraybackslash}p{0.14\linewidth}@{}}
+\caption{Symbols, their meaning and where they are defined.}\label{tab:notation}\\
+\toprule
+Symbol & Meaning & Defined in\\
+\midrule
+\endfirsthead
+\toprule
+Symbol & Meaning & Defined in\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{3}{@{}l}{\emph{Distributions and functions}}\\
+$\Normal(\vm,\mSigma)$ & normal law with mean $\vm$ and covariance $\mSigma$ & \cref{sec:background}\\
+$\phi$, $\Phi$, $\Phic$ & standard normal density, distribution function and upper tail $\Phic(x)=\Phi(-x)$ &
+  \cref{sec:background}\\
+$\phi_{\mSigma}$, $\phi_d$ & density of $\Normal(\vzero,\mSigma)$; standard normal density in $\R^d$ &
+  \cref{sec:background,sec:proposal}\\
+$\Phi_m(\va;\mGamma)$ & $\Prob(V\le\va)$ for $V\sim\Normal(\vzero,\mGamma)$ in $\R^m$ & \cref{sec:sun}\\
+$\Zm(a,b)$ & interval mass $\Phi(b)-\Phi(a)$ & \cref{sec:background}\\
+$\TN(a,b)$, $T$ & standard normal truncated to $[a,b]$, and a variable with that law & \cref{sec:background}\\
+$t_\nu(\vm,\mSigma)$, $\nu$ & multivariate Student-$t$ law and its degrees of freedom & \cref{sec:t}\\
+$\Prob$, $\E$, $\Var$, $\Cov$ & probability, expectation, variance, covariance & \\
+$\ind$, $\ind_{\gB}$ & indicator, indicator of a set & \\
+$\Lambda(y)$ & inverse of $\log\Phi$, $\Lambda(y)=\Phi^{-1}(e^y)$ & \cref{sec:univariate}\\
+$\mathcal U(0,1)$ & uniform law on $(0,1)$ & \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{The problem}}\\
+$d$ & dimension & \cref{sec:background}\\
+$X$, $\vx$ & random vector in $\R^d$ and a point & \cref{sec:background}\\
+$\vm$, $\mSigma$ & mean and covariance of $X$ & \cref{sec:background}\\
+$\vl$, $\vu$ & lower and upper bounds, $l_i<u_i$ & \cref{sec:background}\\
+$P$ & probability of the set, the normalizer of the truncated law & \cref{eq:target}\\
+$f$ & density of the truncated law & \cref{eq:target}\\
+$\vtheta$ & parameters $(\vm,\mSigma,\vl,\vu)$ with respect to which $P$ is differentiated & \cref{sec:grad}\\
+$\gB$, $\gP$, $\gE$, $\gC$ & box, polytope, ellipsoid; feasible set of the walk (also the order-constrained set) &
+  \cref{sec:proposal,sec:order-constraints,sec:polytope,sec:ellipsoid}\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Minimax tilting}}\\
+$\pi$ & permutation of the variables (the variable order) & \cref{sec:proposal}\\
+$\mL$, $\mD$, $\mC$ & lower Cholesky factor of $\mSigma_{\pi\pi}$, its diagonal, and $\mC=\mD^{-1}\mL-\mI$ &
+  \cref{eq:scaled}\\
+$\vell$, $\vups$ & scaled bounds $\mD^{-1}(\vl_\pi-\vm_\pi)$, $\mD^{-1}(\vu_\pi-\vm_\pi)$ & \cref{eq:scaled}\\
+$\vz$, $Z$ & coordinates of the walk, $X_\pi=\vm_\pi+\mL\vz$, and a proposal & \cref{sec:proposal}\\
+$c_k(\vz)$ & $\sum_{j<k}C_{kj}z_j$, the shift of the $k$th interval & \cref{eq:scaled}\\
+$\vmu$, $\vmu^*$ & tilting parameter and minimax tilt, $\mu_d=0$ & \cref{eq:tilted-bounds,eq:minimax}\\
+$\tilde\ell_k$, $\tilde\upsilon_k$ & tilted conditional interval of $z_k$ & \cref{eq:tilted-bounds}\\
+$T_k$ & tilted univariate draw, $z_k=\mu_k+T_k$ & \cref{eq:proposal}\\
+$g(\vz;\vmu)$ & density of the tilted proposal & \cref{sec:proposal}\\
+$\psi(\vz;\vmu)$ & log likelihood ratio of target to proposal & \cref{eq:psi}\\
+$\vx^*$, $\psi^*$ & saddle point and the bound $\psi^*=\psi(\vx^*;\vmu^*)$, $e^{\psi^*}\ge P$ (\code{log\_bound}) &
+  \cref{eq:bound}\\
+$\alpha$ & acceptance rate $P\,e^{-\psi^*}$ & \cref{eq:acceptance,eq:bound}\\
+$M$ & the accept--reject bound on $\psi$ & \cref{eq:acceptance}\\
+$\omega_k$ & log mass $\log\Zm(\tilde\ell_k,\tilde\upsilon_k)$ of the $k$th tilted interval & \cref{sec:method-derivatives}\\
+$p_k$, $\vp$ & mean $\E[T_k]$ of the $k$th tilted interval, and $\vp=(p_1,\dots,p_d)^\top$ & \cref{eq:grad}\\
+$\vzeta$ & unknown of the Newton solve, $(\vx_{1:d-1},\vmu_{1:d-1})$ & \cref{sec:newton}\\
+$\vg$, $\vs$ & gradient $\nabla\psi(\vzeta)$ and Newton step & \cref{sec:newton}\\
+$\bar\vz$ & path of conditional means of the reordering, the warm start & \cref{eq:warm}\\
+$\mH$, $\mQ$ & Hessian of $\psi$; $\mQ=\diag(q_k)$, $q_k=\Var[T_k]-1$ (local to \cref{sec:method-derivatives}) &
+  \cref{sec:method-derivatives}\\
+$\mH/\mH_{\mu\mu}$ & Schur complement of the $\vmu\vmu$ block, solved in the Newton step & \cref{sec:newton}\\
+$J$ & a count, local to its section: transpositions per round of the order search (\cref{sec:order}), finite
+  pieces of an endpoint (\cref{rem:smoothed}), problems in a batch (\cref{sec:scaling}), alternatives of a
+  multinomial probit (\cref{sec:further-app-models}) & \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{The general sequential sampler (local to \cref{sec:theorem} and the corollaries)}}\\
+$\bar d$ & number of coordinates of a walk, $d$ or $d+1$ & \cref{sec:theorem}\\
+$\gamma$, $\gamma_k$ & unnormalized target of a walk and its univariate factors; $\gamma^{(k)}$ the target of walk
+  $k$ & \cref{eq:thm-target}\\
+$g_k$, $G_k$ & density of step $k$ and its mass on an interval & \cref{eq:thm-walk}\\
+$\lambda_k$, $\upsilon_k$ & endpoints of the $k$th section of a walk & \cref{eq:thm-walk}\\
+$\gW$ & set of points the walk can reach & \cref{def:walk}\\
+$\Theta$, $\Delta$, $\bar\Delta$ & concave part and remainder of the log weight, and a bound on the remainder &
+  \cref{thm:walk}\\
+$\Psi$ & concave majorant of $\psi$ & \cref{eq:thm-majorant}\\
+(H1)--(H3) & exact steps, coverage, bound & \cref{def:walk}\\
+(B1)--(B3) & hypotheses of \cref{thm:walk} & \cref{thm:walk}\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Estimation and sampling}}\\
+$n$ & number of requested exact draws & \cref{sec:background}\\
+$N$ & number of points of a probability or expectation estimate (in \cref{sec:app-truncated-mixture},
+  the number of observations and of candidates) & \cref{sec:qmc}\\
+$\hat P$, $\hat P_s$ & estimate of $P$, and the estimate from lattice shift $s$ & \cref{eq:qmc}\\
+$S$, $\vdelta_s$ & number of lattice shifts ($S=12$) and shift $s$ & \cref{eq:qmc}\\
+$\vgamma$, $\vv$ & Richtmyer lattice generator, $\gamma_k$ the square root of the $k$th prime; a point of the unit cube
+  & \cref{eq:qmc}\\
+$U$, $V$ & uniform variables of the acceptance test and of the walk & \cref{alg:reject}\\
+$B$, $b$ & proposals per round, block size of the walk & \cref{sec:background}\\
+$w$ & normalized weight $e^{\psi-\psi^*}\le1$ of a proposal & \cref{eq:snis}\\
+$h$ & test function of an expectation & \cref{sec:expectation}\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Polytopes and order constraints}}\\
+$\mA$, $m$ & constraint matrix and its number of rows & \cref{sec:linear}\\
+$\mG$, $\mS$ & gain $\mSigma\mA^\top(\mA\mSigma\mA^\top)^{-1}$; factor of the conditional covariance & \cref{sec:linear}\\
+$\mV$, $\vlambda$ & eigenvectors and eigenvalues & \cref{sec:linear,sec:ellipsoid}\\
+$\vxi$ & standard normal noise of the lift (\cref{sec:linear}); SUN location (\cref{sec:sun}); knot values of a
+  constrained GP (\cref{sec:apps-papers}) & \\
+$E_c$ & the event that the constraints hold & \cref{sec:shape}\\
+$a\prec b$, $E$ & order relation and the graph of relations & \cref{sec:order-constraints}\\
+$\vl'$, $\vu'$ & bounds propagated along the relations & \cref{eq:propagated}\\
+$\lambda_k$, $\upsilon_k$ & for polytopes and order constraints, maxima and minima of affine functions &
+  \cref{eq:order-interval,cor:polytope}\\
+$\tau$ & smoothing temperature & \cref{rem:smoothed}\\
+$\psi_\tau$, $\psi_\tau^*$ & smoothed log likelihood ratio and its bound & \cref{rem:smoothed}\\
+$\mB$, $\vw$ & basis of a polytope walk and its coordinates $\vw=\mB\vx$ & \cref{sec:polytope}\\
+$\gP_k$ & projection of $\gP$ onto $(w_1,\dots,w_k)$ & \cref{sec:polytope}\\
+$\alpha_S$, $\beta$ & acceptance rate of the tilted rows, and pass rate of the rows checked by rejection &
+  \cref{sec:polytope}\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Further classes}}\\
+$K$, $k$ & number of mixture components or union pieces, and their index & \cref{sec:mixture,sec:union}\\
+$w_k$, $\tilde w_k$ & mixture weights, and the weights $w_kP_k/P$ of the truncated components & \cref{eq:mixture}\\
+$P_k$, $\psi_k^*$, $\alpha_k$ & probability, bound and acceptance rate of component or piece $k$ &
+  \cref{cor:mixture,cor:union}\\
+$q_k$ & proposal probability of component $k$ (local to \cref{sec:mixture,sec:further-app-mixture}) &
+  \cref{eq:mixture-q}\\
+$c(\vx)$ & number of union pieces that contain $\vx$ & \cref{cor:union}\\
+$R$, $r$ & radial variable of the $t$ ($R\sim\chi_\nu$) or of a scale mixture, and its value & \cref{sec:t,sec:scale}\\
+$\eta$ & scalar tilt of the radial variable (also of the slash) & \cref{sec:t,sec:scale}\\
+$S$, $W$ & scale and variance mixing variables of a scale mixture, $W=S^{-2}$ (local to \cref{sec:scale}) & \\
+$\rho(v;\eta)$ & log likelihood ratio of the radial variable & \cref{eq:psi-radial}\\
+$\lambda,\chi,\varpi$ & GIG parameters; $\kappa=-2\lambda-1$, $\omega=\chi\varpi$ & \cref{sec:scale}\\
+$\mathcal K(\kappa,\omega)$ & normalizer of the GIG radial density & \cref{sec:further-app-scale}\\
+$\mOmega$, $\mDelta$, $\vgamma$, $\mGamma$ & SUN scale, skewness, selection offset and selection covariance &
+  \cref{sec:sun}\\
+$\mF$ & SUN coefficient matrix $\mDelta^\top\bm\omega\,\mOmega^{-1}$ & \cref{eq:sun-density}\\
+$\vc$, $r$, $\mA$ & centre, radius and matrix of an ellipsoid (local to \cref{sec:ellipsoid}) & \cref{sec:ellipsoid}\\
+$\vdelta$, $Q(\vy)$ & offset of the whitened ellipsoid problem and its quadratic form (local to
+  \cref{sec:ellipsoid}) & \cref{eq:ell-reduction}\\
+$b_k$, $h_k$ & budget and half-width of the ellipsoid walk & \cref{eq:ell-budget}\\
+$\vartheta$ & radial twist of the ellipsoid walk & \cref{cor:ellipsoid}\\
+$\tilde\mu_k$ & mean of the $k$th step of the twisted ellipsoid walk & \cref{eq:ell-proposal}\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Applications}}\\
+$\mK$ & kernel matrix of a GP & \cref{sec:applications}\\
+$\vy$ & labels or observations & \cref{sec:applications}\\
+$\ell$ & lengthscale of a GP kernel (in \cref{sec:app-truncated-mixture}, $\ell(\vtheta)$ is a log-likelihood) &
+  \cref{sec:usage,sec:gpc}\\
+$\veta$ & measurement noise & \cref{sec:apps-chance}\\
+$\delta$ & risk level of a chance constraint & \cref{sec:chance}\\
+$\rho_i$, $\mathcal I$ & risk of row $i$ of a chance constraint; index set of the first exit & \cref{sec:chance}\\
+$\mathsf O$, $\mathsf C$ & index sets of observed and censored values & \cref{eq:censored}\\
+$\Ls$ & likelihood & \cref{eq:tobit}\\
+$\mA_y$, $\mA_i$ & difference matrices of a multinomial-probit choice and of the probability of the maximum &
+  \cref{sec:models}\\
+$\mT$ & difference transform of a constrained-GP basis & \cref{sec:apps-papers}\\
+$\vbeta$, $\sigma_0^2$ & probit coefficients and their prior variance & \cref{sec:probit}\\
+\end{longtable}}

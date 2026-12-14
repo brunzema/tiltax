@@ -1,0 +1,125 @@
+% =====================================================================================================================
+\section{Using tiltax}\label{sec:usage}
+% =====================================================================================================================
+
+There is one constructor per class and the same methods on every prepared problem. Every distribution in \tiltax has the same life cycle (\cref{fig:method}). A \code{create} class method runs
+the one-off $O(d^3)$ setup, which chooses the variable order and computes the Cholesky factor and the minimax tilt
+(\cref{alg:setup}), and returns an immutable pytree. The polytope classes also run an elimination on the host (\cref{sec:polytope}). The methods \code{sample}, \code{log\_normalizer},
+\code{expectation}, \code{weighted\_sample} and \code{log\_prob} are pure functions of this pytree and of a random key
+(\cref{tab:methods}). All shapes are static. Hence \code{create} and every method run under \code{jit} and \code{vmap}. The probability and density methods also run under \code{grad}, and \code{sample} is not differentiable (\cref{tab:methods}). \code{jax.vmap(TruncatedMVN.create)} prepares a batch of problems as one pytree with a leading batch axis (\cref{lst:batch}). Invalid input raises outside of tracing and gives NaN under it. \code{sample} returns
+exact draws, and NaN where it could not (\cref{sec:failures}).
+
+\begin{table}[tb]
+\caption{One interface: the methods every distribution has. Arguments after \code{key} have defaults, except
+\code{n} of \code{sample}.}\label{tab:methods}
+\centering\footnotesize
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Call & Returns\\
+\midrule
+\code{Class.create(loc, cov, ...)} & the prepared problem, a pytree; once per problem, $O(d^3)$\\
+\code{t.sample(key, n)} & $n$ exact iid draws, shape $(n,d)$; not differentiable (\cref{alg:reject})\\
+\code{t.log\_normalizer(key, n)} & $\log\hat P$ and its relative standard error; differentiable (\cref{sec:qmc,sec:grad})\\
+\code{t.expectation(key, f, n)} & $\hat{\E}[f(X)]$ and its standard error, without accept--reject (\cref{sec:expectation})\\
+\code{t.weighted\_sample(key, n)} & proposals and log weights, for custom estimators\\
+\code{t.log\_prob(x, log\_p)} & the log density at \code{x}, given one estimate of $\log P$ (\cref{sec:density})\\
+\code{t.astype(dtype)} & a cast copy, e.g.\ float64 setup and float32 sampling (\cref{sec:precision})\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Code written for a box therefore runs unchanged for a polytope, an order polytope or the complement of a box, with a different constructor (\cref{lst:tour,tab:classes}). \Cref{fig:gallery} shows the scope of the library with
+one two-dimensional example per class, each with exact draws from the same interface. Options such as \code{tol},
+\code{max\_iter}, \code{pilot}, \code{ordering} and \code{backend} are documented in the online reference.
+
+\emph{Knowing beforehand what a problem will cost.} The setup returns the bound $\psi^*$ (\code{log\_bound}), a
+\code{converged} flag and an estimate $\hat\alpha$ of the acceptance rate from a short pilot (\cref{sec:rounds}), all
+before any draw is requested. An exact draw costs $1/\alpha$ proposals on average, so $\hat\alpha$ says whether sampling
+is feasible. On a GPU, acceptance rates down to about $10^{-5}$ remain practical (\cref{sec:papers,sec:limitations}).
+The probability estimate needs no accepted draws, but its relative error still scales like $\sqrt{(1/\alpha-1)/N}$
+for $N$ points (\cref{sec:qmc}), and the error bar itself is uncertain by about 20\% (\cref{sec:limitations}). \code{create(..., pilot=0)} skips the pilot when only \code{log\_normalizer} is needed. When the acceptance rate is
+too small, \code{sample} runs out of rounds and leaves the unfilled rows NaN, and a setup that did not converge gives
+NaN draws as well. The remedies are a better order (\code{ordering="search"}, \cref{sec:order}), a float64 setup, or
+one of the alternatives in \cref{sec:limitations}. Under \code{vmap}, a batch runs until its slowest problem is done,
+so a batch that mixes easy and hard problems pays for the hardest one, and the round size must be static
+(\cref{lst:batch}). On GPUs we recommend the float32 recipe of \cref{sec:precision}, setup in float64 and sampling in
+float32 after \code{astype}. ``Float32'' in the speed results means this.
+
+\begin{figure}[t]
+\centering
+\benchfigure[\textwidth]{gallery}{One two-dimensional example per class of tiltax, with 1000 exact draws each.}
+\caption{The classes of \tiltax in two dimensions, each with 1000 exact draws (blue), the set (grey; for the
+complement, the region outside the box) and contours of the untruncated density. Top: one correlated normal truncated
+to a box, linear rows, an order relation, a polytope, a union and the outside of a box. Bottom: an ellipsoid, and a
+Student-$t_2$, a normal mixture, a slash scale mixture and a skew-normal, each cut by a box or one-sided
+bounds.}\label{fig:gallery}
+\end{figure}
+
+\begin{codelisting}[tbp]
+\txfigure[0.74]{tour}{\txdir tour.pdf}
+\caption{The same three calls on four distributions: a box (\code{TruncatedMVN}), a hexagon given by three two-sided
+rows (\code{PolytopeTruncatedMVN}), $x_0\le x_1$ within $[-2,1]^2$ (\code{OrderTruncatedMVN}) and the complement of
+$[-1,1]^2$ (\code{TruncatedUnion.outside}). Right, from top to bottom: the 1000 draws of each, with the density of the
+untruncated normal.}\label{lst:tour}
+\end{codelisting}
+
+\begin{table}[tbp]
+\caption{Which class: the set or distribution, the arguments of \code{create} that define it, and the section that
+treats it.}\label{tab:classes}
+\centering\footnotesize
+\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}lll@{}}
+\toprule
+Set or distribution & Class & Defined by & Sec.\\
+\midrule
+box $\vl\le X\le\vu$, normal or $t$ & \code{TruncatedMVN}, \code{TruncatedMVT} & \code{lower, upper} (\code{df}) &
+  \ref{sec:tilting}, \ref{sec:t}\\
+$\vl\le\mA X\le\vu$, rows beyond $d$ by rejection & \code{LinearTruncatedMVN}, \code{...MVT} & \code{A, lower, upper}
+  & \ref{sec:linear}\\
+polytope, walked on its sections & \code{PolytopeTruncatedMVN} & \code{A, lower, upper, basis} & \ref{sec:polytope}\\
+order relations $x_a\le x_b$ and bounds & \code{OrderTruncatedMVN} & \code{relations, lower, upper} &
+  \ref{sec:order-constraints}\\
+union of boxes or polytopes; complement & \code{TruncatedUnion.create}, \code{.outside} & \code{lower, upper, A} &
+  \ref{sec:union}\\
+mixture of normals or $t$ in a box & \code{TruncatedMixture} & \code{weights, locs, covs} & \ref{sec:mixture}\\
+NIG, generalized hyperbolic, slash & \code{TruncatedNormalScaleMixture} & \code{lower, upper, mixing} &
+  \ref{sec:scale}\\
+unified skew-normal and skew-$t$ & \code{UnifiedSkewNormal}, \code{UnifiedSkewT} & \code{Delta, gamma, Gamma} &
+  \ref{sec:sun}\\
+ellipsoid $(X-\vc)^\top\mA(X-\vc)\le r^2$ & \code{EllipsoidTruncatedMVN} & \code{center, radius, A} &
+  \ref{sec:ellipsoid}\\
+\midrule
+box probability in one call; univariate tails & \code{mvn\_box\_log\_prob}, \code{truncated\_normal} & functions & \\
+probit, censoring, copulas; predecessor API & \code{tiltax.models}, \code{tiltax.compat} & modules &
+  \ref{sec:models}\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\emph{Composing with \code{jit}, \code{vmap} and \code{grad}.} The transformations compose because nothing in
+\tiltax hides a Python loop or a data-dependent shape. \Cref{lst:compose} computes the evidence of GP classification
+with a probit likelihood, $p(\vy\mid\ell)=\Prob\{y_i(f_i+\varepsilon_i)>0\ \forall i\}$, a 40-dimensional orthant
+probability, with the error bar of \cref{sec:qmc} and its derivative with respect to the log lengthscale. The three
+decorators in lines 8--10 differentiate through \code{mvn\_box\_log\_prob} and the setup inside it (with the order
+and the tilt held fixed, \cref{sec:grad}), vectorize over lengthscales and compile the result. Line 14 fixes the key, so that the four values use common random numbers, and
+line 18 evaluates four problems in one call. Every listing in this report is a complete script, run as printed on a
+CPU with JAX \bench{env-jax}. The text under the dashed rule is its unedited output.
+
+\begin{codelisting}[t]
+\txfigure[0.71][style=tx-numbered]{compose}{\txdir compose.pdf}
+\caption{GP-classification evidence and its gradient under \code{jit}, \code{vmap} and \code{value\_and\_grad}, for
+four lengthscales in one call. Right, top: the labels and the predictive probability $p(y_*=1\mid\vy)$ at
+$\ell=0.54$, the largest evidence on a grid of 61 lengthscales (one 41-dimensional orthant probability per test point,
+vmapped). Bottom: the log evidence on that grid, with the four values and slopes of the listing as
+tangents.}\label{lst:compose}
+\end{codelisting}
+
+\emph{Many problems at once.} GP workloads often consist of many problems of one shape, and \code{vmap} handles them as one.
+\Cref{lst:batch} prepares a thousand problems with different means in one call, then samples and integrates all of
+them with vmapped methods. \Cref{fig:batch} measures the throughput of such batches.
+
+\begin{codelisting}[tb]
+\txcodesmall{batch}
+\caption{A thousand problems in one call: \code{vmap} over \code{create} gives one pytree with a leading batch axis,
+which the vmapped methods consume. Under \code{vmap} the round size of \code{sample} must be static, so it is
+$n$.}\label{lst:batch}
+\end{codelisting}

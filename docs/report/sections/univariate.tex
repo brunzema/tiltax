@@ -1,0 +1,81 @@
+% =====================================================================================================================
+\section{Exact Fixed-Cost Univariate Sampling}\label{sec:univariate}
+% =====================================================================================================================
+
+Each proposal \eqref{eq:proposal}
+requires $d$ draws from univariate truncated normals whose intervals vary from proposal to proposal and can lie
+anywhere, including far in the tails. The usual accept--reject samplers for them
+\citep{robert1995simulation,chopin2011fast}, including those of Botev's code and of the predecessor
+(\cref{sec:method-icdf}), run a random number of iterations per element. Under SIMD or GPU execution a vectorized
+loop runs until its slowest element finishes. Each element also consumes a random number of uniforms, so a proposal
+is no longer a function of a fixed point in the unit cube, and QMC cannot be used. \tiltax replaces these loops by a
+single inverse-CDF evaluation that stays accurate in the far tails.
+
+\subsection{Log-Space Inverse CDF}\label{sec:icdf}
+
+\tiltax draws every univariate truncated normal with one inverse-CDF evaluation (\cref{alg:icdf}). Let
+\begin{equation}\label{eq:lambda}
+  \Lambda(y)=\Phi^{-1}(e^y),\qquad y\le0,
+\end{equation}
+be the inverse of $\log\Phi$ (\cref{sec:ndtri}). For an interval $[a,b]$ and a uniform $v\in(0,1)$, three cases are
+handled.
+
+\emph{Reflection.} If $b<0$, then $\TN(a,b)\overset{d}{=}-\TN(-b,-a)$, so the interval is reflected and the result
+negated. Afterwards either $0\le a<b$ (tail case) or $a<0<b$ (central case).
+
+\emph{Tail case.} For $a\ge0$ the conditional distribution function is
+$F(x)=(\Phic(a)-\Phic(x))/(\Phic(a)-\Phic(b))$. Solving $F(x)=v$ gives
+$\Phic(x)=\Phic(a)\,[1-v(1-\Phic(b)/\Phic(a))]$, or in logarithms
+\begin{equation}\label{eq:tail}
+  \log\Phic(x)=\log\Phic(a)+\log1p\big(-v\,e^{\kappa}\big),\qquad
+  \kappa=\log\big(1-\Phic(b)/\Phic(a)\big)=\mathrm{log1mexp}\big(\log\Phic(b)-\log\Phic(a)\big),
+\end{equation}
+with $\mathrm{log1mexp}(t)=\log(1-e^t)$ evaluated as $\log(-\mathrm{expm1}(t))$ for $t>-\log2$ and as
+$\log1p(-e^t)$ otherwise \citep{maechler2012accurately}. Since $\Phic(x)=\Phi(-x)$, the draw is
+$x=-\Lambda(\log\Phic(x))$, and $\log\Phic(a)=\log\Phi(-a)$ is finite for every finite $a$. The computation involves
+only ratios of tail probabilities, so its relative precision does not depend on how far the interval lies in the
+tail. The interval's log mass, which enters $\psi$, is $\log\Phic(a)+\kappa$.
+
+\emph{Central case.} For $a<0<b$ the mass
+$\Zm(a,b)=\tfrac12\big[\mathrm{erf}(-a/\sqrt2)+\mathrm{erf}(b/\sqrt2)\big]$ is a sum of two non-negative terms, so it
+is computed without cancellation. The target lower- and upper-tail probabilities of the draw are
+\begin{equation}\label{eq:central}
+  p=\Phi(a)+v\Zm(a,b),\qquad q=\Phic(b)+(1-v)\Zm(a,b)=1-p.
+\end{equation}
+\tiltax inverts from the side that keeps relative precision: $x=\Lambda(\log p)$ if $p<\frac12$, and
+$x=-\Lambda(\log q)$ otherwise. Computing $q$ directly instead of as $1-p$ avoids cancellation in the upper half.
+
+Both cases are evaluated for every element and selected with \code{where}, so the cost per draw is fixed and the code
+has no data-dependent control flow. The result is clipped to $[a,b]$ to guard against rounding.
+
+\begin{algorithm}[t]
+\caption{Inverse-CDF sampler $\mathcal Q(a,b,v)$ for $\TN(a,b)$}\label{alg:icdf}
+\begin{algorithmic}[1]
+\Require interval $a<b$, uniform $v\in(0,1)$ \Comment{elementwise}
+\State $(a',b',\sigma)\gets(-b,-a,-1)$ \textbf{if} $b<0$ \textbf{else} $(a,b,1)$
+\State $\lambda_a\gets\log\Phi(-a')$; $\lambda_b\gets\log\Phi(-b')$
+\State $\kappa\gets\mathrm{log1mexp}(\lambda_b-\lambda_a)$
+\State $x_{\mathrm{t}}\gets-\Lambda\big(\lambda_a+\log1p(-v e^{\kappa})\big)$, $\omega_{\mathrm t}\gets\lambda_a+\kappa$
+\State $\Zm\gets\frac12[\mathrm{erf}(-a'/\sqrt2)+\mathrm{erf}(b'/\sqrt2)]$
+\State $p\gets\Phi(a')+v\Zm$, $q\gets\Phi(-b')+(1-v)\Zm$
+\State $x_{\mathrm c}\gets\Lambda(\log p)$ \textbf{if} $p<\frac12$ \textbf{else} $-\Lambda(\log q)$;
+  $\omega_{\mathrm c}\gets\log\Zm$
+\State $(x,\omega)\gets(x_{\mathrm t},\omega_{\mathrm t})$ \textbf{if} $a'\ge0$ \textbf{else}
+  $(x_{\mathrm c},\omega_{\mathrm c})$ \Comment{\code{where}}
+\Ensure $\mathrm{clip}(\sigma x,a,b)$ and $\log\Zm(a,b)=\omega$
+\end{algorithmic}
+\end{algorithm}
+
+\emph{Accuracy and reach.} $\Lambda$ evaluates the Cephes rational approximations of $\Phi^{-1}$
+\citep{moshier1989methods} directly in terms of $y=\log p$, so it stays accurate where $\Phi(x)$ underflows
+(\cref{sec:ndtri}). The reach of the sampler is limited only by the resolution of the uniforms. In the tail case that
+limit is relative to the interval, so precision does not degrade with its location: on $[25,\infty)$, float32 draws
+extend to $25.63$ and float64 draws to $26.40$ (\cref{sec:reach}). \code{jax.random.truncated\_normal}, which inverts
+$\Phi$ in probability space, returns an endpoint or \code{inf} a few standard deviations out (\cref{lst:tails}). On
+intervals much narrower than one standard deviation, the formulas above would place the draws on a coarse grid, and a
+linearization of the log density about the midpoint replaces them (\cref{sec:narrow}).
+
+\emph{Consequences for the multivariate sampler.} With \cref{alg:icdf}, the tilted proposal \eqref{eq:proposal} is a
+deterministic map from exactly $d$ uniforms, plus one for the acceptance test. Rounds of $B$ proposals are therefore dense $(d,B)$ arrays, the same map serves the QMC estimator \eqref{eq:qmc},
+and a problem sampled inside a \code{vmap}ped batch gives the same draws as when sampled alone with the same key (to
+$10^{-10}$).

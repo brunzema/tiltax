@@ -1,0 +1,831 @@
+{
+ "environment": {
+  "date": "2026-10-28T00:49:09+00:00",
+  "python": "3.12.14",
+  "numpy": "2.5.4",
+  "cpu": "Intel(R) Xeon(R) Platinum 8468",
+  "cpu_count": 96,
+  "jax": "0.11.2",
+  "scipy": "1.18.1",
+  "device": "NVIDIA H100",
+  "platform": "gpu"
+ },
+ "meta": {
+  "n": 10000,
+  "device": "NVIDIA H100"
+ },
+ "records": [
+  {
+   "problem": "orthant d=10",
+   "d": 10,
+   "alpha": 0.7594012973510138,
+   "pilot": 0,
+   "alpha_hat": NaN,
+   "total": 0.004397402983158827,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "orthant d=10",
+   "d": 10,
+   "alpha": 0.7594012973510138,
+   "pilot": 64,
+   "alpha_hat": 0.7784380745225266,
+   "total": 0.004444587975740433,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "orthant d=10",
+   "d": 10,
+   "alpha": 0.7594012973510138,
+   "pilot": 256,
+   "alpha_hat": 0.7626896638736369,
+   "total": 0.004746470018289983,
+   "rounds": 2,
+   "default": true
+  },
+  {
+   "problem": "orthant d=10",
+   "d": 10,
+   "alpha": 0.7594012973510138,
+   "pilot": 1024,
+   "alpha_hat": 0.7618709384940376,
+   "total": 0.004646949004381895,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "orthant d=10",
+   "d": 10,
+   "alpha": 0.7594012973510138,
+   "pilot": 4096,
+   "alpha_hat": 0.7591695292253818,
+   "total": 0.004489657934755087,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "orthant d=10",
+   "d": 10,
+   "alpha": 0.7594012973510138,
+   "pilot": "oracle",
+   "total": 0.003488442860543728,
+   "batch": 16461
+  },
+  {
+   "problem": "orthant d=50",
+   "d": 50,
+   "alpha": 0.5044966982024763,
+   "pilot": 0,
+   "alpha_hat": NaN,
+   "total": 0.007474157027900219,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "orthant d=50",
+   "d": 50,
+   "alpha": 0.5044966982024763,
+   "pilot": 64,
+   "alpha_hat": 0.5357277007711327,
+   "total": 0.007080228067934513,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "orthant d=50",
+   "d": 50,
+   "alpha": 0.5044966982024763,
+   "pilot": 256,
+   "alpha_hat": 0.5135633420880497,
+   "total": 0.007246308960020542,
+   "rounds": 2,
+   "default": true
+  },
+  {
+   "problem": "orthant d=50",
+   "d": 50,
+   "alpha": 0.5044966982024763,
+   "pilot": 1024,
+   "alpha_hat": 0.5026549215109759,
+   "total": 0.007170254015363753,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "orthant d=50",
+   "d": 50,
+   "alpha": 0.5044966982024763,
+   "pilot": 4096,
+   "alpha_hat": 0.5064769918765211,
+   "total": 0.00739332300145179,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "orthant d=50",
+   "d": 50,
+   "alpha": 0.5044966982024763,
+   "pilot": "oracle",
+   "total": 0.005438013933598995,
+   "batch": 24778
+  },
+  {
+   "problem": "orthant d=100",
+   "d": 100,
+   "alpha": 0.429228165952895,
+   "pilot": 0,
+   "alpha_hat": NaN,
+   "total": 0.009363519959151745,
+   "rounds": 3,
+   "default": false
+  },
+  {
+   "problem": "orthant d=100",
+   "d": 100,
+   "alpha": 0.429228165952895,
+   "pilot": 64,
+   "alpha_hat": 0.4521501227903311,
+   "total": 0.00921567005570978,
+   "rounds": 3,
+   "default": false
+  },
+  {
+   "problem": "orthant d=100",
+   "d": 100,
+   "alpha": 0.429228165952895,
+   "pilot": 256,
+   "alpha_hat": 0.4398985872301844,
+   "total": 0.009426593082025647,
+   "rounds": 3,
+   "default": true
+  },
+  {
+   "problem": "orthant d=100",
+   "d": 100,
+   "alpha": 0.429228165952895,
+   "pilot": 1024,
+   "alpha_hat": 0.42811137615764727,
+   "total": 0.009333694004453719,
+   "rounds": 3,
+   "default": false
+  },
+  {
+   "problem": "orthant d=100",
+   "d": 100,
+   "alpha": 0.429228165952895,
+   "pilot": 4096,
+   "alpha_hat": 0.43118632559611036,
+   "total": 0.009258102043531835,
+   "rounds": 3,
+   "default": false
+  },
+  {
+   "problem": "orthant d=100",
+   "d": 100,
+   "alpha": 0.429228165952895,
+   "pilot": "oracle",
+   "total": 0.005786356050521135,
+   "batch": 29123
+  },
+  {
+   "problem": "orthant d=200",
+   "d": 200,
+   "alpha": 0.3727323657413417,
+   "pilot": 0,
+   "alpha_hat": NaN,
+   "total": 0.016101919929496944,
+   "rounds": 3,
+   "default": false
+  },
+  {
+   "problem": "orthant d=200",
+   "d": 200,
+   "alpha": 0.3727323657413417,
+   "pilot": 64,
+   "alpha_hat": 0.3858170704589416,
+   "total": 0.014497547992505133,
+   "rounds": 3,
+   "default": false
+  },
+  {
+   "problem": "orthant d=200",
+   "d": 200,
+   "alpha": 0.3727323657413417,
+   "pilot": 256,
+   "alpha_hat": 0.38641791332432035,
+   "total": 0.016469519934616983,
+   "rounds": 3,
+   "default": true
+  },
+  {
+   "problem": "orthant d=200",
+   "d": 200,
+   "alpha": 0.3727323657413417,
+   "pilot": 1024,
+   "alpha_hat": 0.37047990751789783,
+   "total": 0.015936241019517183,
+   "rounds": 3,
+   "default": false
+  },
+  {
+   "problem": "orthant d=200",
+   "d": 200,
+   "alpha": 0.3727323657413417,
+   "pilot": 4096,
+   "alpha_hat": 0.3741368149349646,
+   "total": 0.014554814086295664,
+   "rounds": 3,
+   "default": false
+  },
+  {
+   "problem": "orthant d=200",
+   "d": 200,
+   "alpha": 0.3727323657413417,
+   "pilot": "oracle",
+   "total": 0.007844140054658055,
+   "batch": 33537
+  },
+  {
+   "problem": "random d=10 seed=0",
+   "d": 10,
+   "alpha": 0.9145056805404144,
+   "pilot": 0,
+   "alpha_hat": NaN,
+   "total": 0.004262809059582651,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "random d=10 seed=0",
+   "d": 10,
+   "alpha": 0.9145056805404144,
+   "pilot": 64,
+   "alpha_hat": 0.9066585752570631,
+   "total": 0.00440479104872793,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "random d=10 seed=0",
+   "d": 10,
+   "alpha": 0.9145056805404144,
+   "pilot": 256,
+   "alpha_hat": 0.9176911703543539,
+   "total": 0.004397129057906568,
+   "rounds": 2,
+   "default": true
+  },
+  {
+   "problem": "random d=10 seed=0",
+   "d": 10,
+   "alpha": 0.9145056805404144,
+   "pilot": 1024,
+   "alpha_hat": 0.9153557438046449,
+   "total": 0.004385513952001929,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "random d=10 seed=0",
+   "d": 10,
+   "alpha": 0.9145056805404144,
+   "pilot": 4096,
+   "alpha_hat": 0.9142943388083371,
+   "total": 0.004431991023011506,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "random d=10 seed=0",
+   "d": 10,
+   "alpha": 0.9145056805404144,
+   "pilot": "oracle",
+   "total": 0.0033589089289307594,
+   "batch": 13669
+  },
+  {
+   "problem": "random d=10 seed=1",
+   "d": 10,
+   "alpha": 0.9141940969171798,
+   "pilot": 0,
+   "alpha_hat": NaN,
+   "total": 0.0041251410730183125,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "random d=10 seed=1",
+   "d": 10,
+   "alpha": 0.9141940969171798,
+   "pilot": 64,
+   "alpha_hat": 0.9171734967998619,
+   "total": 0.004461198928765953,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "random d=10 seed=1",
+   "d": 10,
+   "alpha": 0.9141940969171798,
+   "pilot": 256,
+   "alpha_hat": 0.9167205561593226,
+   "total": 0.004203625954687595,
+   "rounds": 2,
+   "default": true
+  },
+  {
+   "problem": "random d=10 seed=1",
+   "d": 10,
+   "alpha": 0.9141940969171798,
+   "pilot": 1024,
+   "alpha_hat": 0.9144025780740376,
+   "total": 0.00421756599098444,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "random d=10 seed=1",
+   "d": 10,
+   "alpha": 0.9141940969171798,
+   "pilot": 4096,
+   "alpha_hat": 0.9148060923307623,
+   "total": 0.0042076560202986,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "random d=10 seed=1",
+   "d": 10,
+   "alpha": 0.9141940969171798,
+   "pilot": "oracle",
+   "total": 0.0032754020066931844,
+   "batch": 13674
+  },
+  {
+   "problem": "random d=50 seed=0",
+   "d": 50,
+   "alpha": 0.536846679720456,
+   "pilot": 0,
+   "alpha_hat": NaN,
+   "total": 0.006260958034545183,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "random d=50 seed=0",
+   "d": 50,
+   "alpha": 0.536846679720456,
+   "pilot": 64,
+   "alpha_hat": 0.5200417842292457,
+   "total": 0.0064893580274656415,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "random d=50 seed=0",
+   "d": 50,
+   "alpha": 0.536846679720456,
+   "pilot": 256,
+   "alpha_hat": 0.5374415646638571,
+   "total": 0.00633187300991267,
+   "rounds": 2,
+   "default": true
+  },
+  {
+   "problem": "random d=50 seed=0",
+   "d": 50,
+   "alpha": 0.536846679720456,
+   "pilot": 1024,
+   "alpha_hat": 0.538525042734133,
+   "total": 0.006285852985456586,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "random d=50 seed=0",
+   "d": 50,
+   "alpha": 0.536846679720456,
+   "pilot": 4096,
+   "alpha_hat": 0.5337593946654843,
+   "total": 0.00630684697534889,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "random d=50 seed=0",
+   "d": 50,
+   "alpha": 0.536846679720456,
+   "pilot": "oracle",
+   "total": 0.004791977000422776,
+   "batch": 23285
+  },
+  {
+   "problem": "random d=50 seed=1",
+   "d": 50,
+   "alpha": 0.5243973011134203,
+   "pilot": 0,
+   "alpha_hat": NaN,
+   "total": 0.0063428840367123485,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "random d=50 seed=1",
+   "d": 50,
+   "alpha": 0.5243973011134203,
+   "pilot": 64,
+   "alpha_hat": 0.5172719996921038,
+   "total": 0.006404364015907049,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "random d=50 seed=1",
+   "d": 50,
+   "alpha": 0.5243973011134203,
+   "pilot": 256,
+   "alpha_hat": 0.5197489052178121,
+   "total": 0.006405421998351812,
+   "rounds": 2,
+   "default": true
+  },
+  {
+   "problem": "random d=50 seed=1",
+   "d": 50,
+   "alpha": 0.5243973011134203,
+   "pilot": 1024,
+   "alpha_hat": 0.5195774928305766,
+   "total": 0.006400473997928202,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "random d=50 seed=1",
+   "d": 50,
+   "alpha": 0.5243973011134203,
+   "pilot": 4096,
+   "alpha_hat": 0.5227627355145225,
+   "total": 0.0063953789649531245,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "random d=50 seed=1",
+   "d": 50,
+   "alpha": 0.5243973011134203,
+   "pilot": "oracle",
+   "total": 0.00467653211671859,
+   "batch": 23837
+  },
+  {
+   "problem": "random d=100 seed=0",
+   "d": 100,
+   "alpha": 0.3035269477928753,
+   "pilot": 0,
+   "alpha_hat": NaN,
+   "total": 0.010226572980172932,
+   "rounds": 4,
+   "default": false
+  },
+  {
+   "problem": "random d=100 seed=0",
+   "d": 100,
+   "alpha": 0.3035269477928753,
+   "pilot": 64,
+   "alpha_hat": 0.3124465399021211,
+   "total": 0.006428744061850011,
+   "rounds": 1,
+   "default": false
+  },
+  {
+   "problem": "random d=100 seed=0",
+   "d": 100,
+   "alpha": 0.3035269477928753,
+   "pilot": 256,
+   "alpha_hat": 0.3031725078246109,
+   "total": 0.006421928061172366,
+   "rounds": 1,
+   "default": true
+  },
+  {
+   "problem": "random d=100 seed=0",
+   "d": 100,
+   "alpha": 0.3035269477928753,
+   "pilot": 1024,
+   "alpha_hat": 0.2996540491038556,
+   "total": 0.006392579060047865,
+   "rounds": 1,
+   "default": false
+  },
+  {
+   "problem": "random d=100 seed=0",
+   "d": 100,
+   "alpha": 0.3035269477928753,
+   "pilot": 4096,
+   "alpha_hat": 0.30361192170867407,
+   "total": 0.0064437249675393105,
+   "rounds": 1,
+   "default": false
+  },
+  {
+   "problem": "random d=100 seed=0",
+   "d": 100,
+   "alpha": 0.3035269477928753,
+   "pilot": "oracle",
+   "total": 0.0051625631749629974,
+   "batch": 41183
+  },
+  {
+   "problem": "random d=100 seed=1",
+   "d": 100,
+   "alpha": 0.26739883290119076,
+   "pilot": 0,
+   "alpha_hat": NaN,
+   "total": 0.010347862029448152,
+   "rounds": 4,
+   "default": false
+  },
+  {
+   "problem": "random d=100 seed=1",
+   "d": 100,
+   "alpha": 0.26739883290119076,
+   "pilot": 64,
+   "alpha_hat": 0.2703923688235063,
+   "total": 0.006353612057864666,
+   "rounds": 1,
+   "default": false
+  },
+  {
+   "problem": "random d=100 seed=1",
+   "d": 100,
+   "alpha": 0.26739883290119076,
+   "pilot": 256,
+   "alpha_hat": 0.2628849039873698,
+   "total": 0.006375594064593315,
+   "rounds": 1,
+   "default": true
+  },
+  {
+   "problem": "random d=100 seed=1",
+   "d": 100,
+   "alpha": 0.26739883290119076,
+   "pilot": 1024,
+   "alpha_hat": 0.26376151201742265,
+   "total": 0.006317633902654052,
+   "rounds": 1,
+   "default": false
+  },
+  {
+   "problem": "random d=100 seed=1",
+   "d": 100,
+   "alpha": 0.26739883290119076,
+   "pilot": 4096,
+   "alpha_hat": 0.26885956477778095,
+   "total": 0.006341485073789954,
+   "rounds": 1,
+   "default": false
+  },
+  {
+   "problem": "random d=100 seed=1",
+   "d": 100,
+   "alpha": 0.26739883290119076,
+   "pilot": "oracle",
+   "total": 0.005318024079315364,
+   "batch": 46747
+  },
+  {
+   "problem": "random d=200 seed=0",
+   "d": 200,
+   "alpha": 0.08037613612681323,
+   "pilot": 0,
+   "alpha_hat": NaN,
+   "total": 0.040611349046230316,
+   "rounds": 13,
+   "default": false
+  },
+  {
+   "problem": "random d=200 seed=0",
+   "d": 200,
+   "alpha": 0.08037613612681323,
+   "pilot": 64,
+   "alpha_hat": 0.08012742696696944,
+   "total": 0.011584428953938186,
+   "rounds": 1,
+   "default": false
+  },
+  {
+   "problem": "random d=200 seed=0",
+   "d": 200,
+   "alpha": 0.08037613612681323,
+   "pilot": 256,
+   "alpha_hat": 0.08049976834124163,
+   "total": 0.01156489399727434,
+   "rounds": 1,
+   "default": true
+  },
+  {
+   "problem": "random d=200 seed=0",
+   "d": 200,
+   "alpha": 0.08037613612681323,
+   "pilot": 1024,
+   "alpha_hat": 0.07968659398658307,
+   "total": 0.011345011065714061,
+   "rounds": 1,
+   "default": false
+  },
+  {
+   "problem": "random d=200 seed=0",
+   "d": 200,
+   "alpha": 0.08037613612681323,
+   "pilot": 4096,
+   "alpha_hat": 0.08018085672299444,
+   "total": 0.01143779803533107,
+   "rounds": 1,
+   "default": false
+  },
+  {
+   "problem": "random d=200 seed=0",
+   "d": 200,
+   "alpha": 0.08037613612681323,
+   "pilot": "oracle",
+   "total": 0.010003743111155927,
+   "batch": 155519
+  },
+  {
+   "problem": "random d=200 seed=1",
+   "d": 200,
+   "alpha": 0.0927781889991403,
+   "pilot": 0,
+   "alpha_hat": NaN,
+   "total": 0.0359310939675197,
+   "rounds": 11,
+   "default": false
+  },
+  {
+   "problem": "random d=200 seed=1",
+   "d": 200,
+   "alpha": 0.0927781889991403,
+   "pilot": 64,
+   "alpha_hat": 0.0902803231274593,
+   "total": 0.011442759074270725,
+   "rounds": 1,
+   "default": false
+  },
+  {
+   "problem": "random d=200 seed=1",
+   "d": 200,
+   "alpha": 0.0927781889991403,
+   "pilot": 256,
+   "alpha_hat": 0.09085556236976502,
+   "total": 0.011416059918701649,
+   "rounds": 1,
+   "default": true
+  },
+  {
+   "problem": "random d=200 seed=1",
+   "d": 200,
+   "alpha": 0.0927781889991403,
+   "pilot": 1024,
+   "alpha_hat": 0.0927646834599659,
+   "total": 0.011426598997786641,
+   "rounds": 1,
+   "default": false
+  },
+  {
+   "problem": "random d=200 seed=1",
+   "d": 200,
+   "alpha": 0.0927781889991403,
+   "pilot": 4096,
+   "alpha_hat": 0.09244253355257874,
+   "total": 0.011492111021652818,
+   "rounds": 1,
+   "default": false
+  },
+  {
+   "problem": "random d=200 seed=1",
+   "d": 200,
+   "alpha": 0.0927781889991403,
+   "pilot": "oracle",
+   "total": 0.009145096060819924,
+   "batch": 134730
+  },
+  {
+   "problem": "matern d=100",
+   "d": 100,
+   "alpha": 0.50857946356002,
+   "pilot": 0,
+   "alpha_hat": NaN,
+   "total": 0.008027674979530275,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "matern d=100",
+   "d": 100,
+   "alpha": 0.50857946356002,
+   "pilot": 64,
+   "alpha_hat": 0.58579628252288,
+   "total": 0.008197590941563249,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "matern d=100",
+   "d": 100,
+   "alpha": 0.50857946356002,
+   "pilot": 256,
+   "alpha_hat": 0.5194524360872042,
+   "total": 0.007964012096635997,
+   "rounds": 2,
+   "default": true
+  },
+  {
+   "problem": "matern d=100",
+   "d": 100,
+   "alpha": 0.50857946356002,
+   "pilot": 1024,
+   "alpha_hat": 0.5196035135257193,
+   "total": 0.007939981995150447,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "matern d=100",
+   "d": 100,
+   "alpha": 0.50857946356002,
+   "pilot": 4096,
+   "alpha_hat": 0.5103958659518257,
+   "total": 0.008437728974968195,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "matern d=100",
+   "d": 100,
+   "alpha": 0.50857946356002,
+   "pilot": "oracle",
+   "total": 0.005364564014598727,
+   "batch": 24579
+  },
+  {
+   "problem": "matern d=250",
+   "d": 250,
+   "alpha": 0.5058962121969192,
+   "pilot": 0,
+   "alpha_hat": NaN,
+   "total": 0.013953489949926734,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "matern d=250",
+   "d": 250,
+   "alpha": 0.5058962121969192,
+   "pilot": 64,
+   "alpha_hat": 0.5536831731153281,
+   "total": 0.014442133018746972,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "matern d=250",
+   "d": 250,
+   "alpha": 0.5058962121969192,
+   "pilot": 256,
+   "alpha_hat": 0.5098288853717072,
+   "total": 0.014543029014021158,
+   "rounds": 2,
+   "default": true
+  },
+  {
+   "problem": "matern d=250",
+   "d": 250,
+   "alpha": 0.5058962121969192,
+   "pilot": 1024,
+   "alpha_hat": 0.5203771293341967,
+   "total": 0.014604183961637318,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "matern d=250",
+   "d": 250,
+   "alpha": 0.5058962121969192,
+   "pilot": 4096,
+   "alpha_hat": 0.5113963968177657,
+   "total": 0.014699634979479015,
+   "rounds": 2,
+   "default": false
+  },
+  {
+   "problem": "matern d=250",
+   "d": 250,
+   "alpha": 0.5058962121969192,
+   "pilot": "oracle",
+   "total": 0.008859507041051984,
+   "batch": 24709
+  }
+ ]
+}

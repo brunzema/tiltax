@@ -1,0 +1,326 @@
+\section{Further Applications}\label{sec:apps-further}
+
+This appendix applies \tiltax to six further problems whose exact solution is a TMVN or one of its probabilities. All
+runtimes include the setup.
+
+\subsection{Exact Bayesian Probit Regression}\label{sec:probit}
+
+Consider $y_i\mid\vbeta\sim\mathrm{Bernoulli}(\Phi(\vx_i^\top\vbeta))$, $i=1,\dots,n_{\mathrm{obs}}$, with prior
+$\vbeta\sim\Normal(\vzero,\sigma_0^2\mI_p)$, and let $s_i=2y_i-1$. The posterior is a unified skew-normal
+\citep{durante2019conjugate} (\cref{sec:sun}), the $\vbeta$-marginal of
+\begin{equation}
+  (\vbeta,\veps)\sim\Normal\big(\vzero,\diag(\sigma_0^2\mI_p,\mI_{n_{\mathrm{obs}}})\big)\ \text{ given }\
+  \mA\binom{\vbeta}{\veps}>\vzero,\qquad \mA=\big[\diag(\vs)\mX,\ \mI_{n_{\mathrm{obs}}}\big].
+\end{equation}
+\Cref{sec:linear} turns it into exact iid posterior draws from an $n_{\mathrm{obs}}$-dimensional TMVN, whatever $p$
+is, and the normalizer is the marginal likelihood $p(\vy)$ (\cref{lst:probit,lst:skew}, with the constraint builders in \cref{sec:models}). \citet{botev2017normal} gave this application.
+
+\emph{Efficiency.} \Cref{fig:probit} compares \tiltax on the GPU, with \bench{probit-samples} exact draws per data set,
+against \bench{probit-chains} parallel Albert--Chib chains \citep{albert1993bayesian} of \bench{probit-iters}
+iterations each (\bench{probit-burnin} discarded) on the same GPU. In effective samples per second, \tiltax is
+\bench{probit-ratio-median-min}--\bench{probit-ratio-median-max} times faster than Gibbs for the median coordinate and
+\bench{probit-ratio-worst-min}--\bench{probit-ratio-worst-max} times faster for the slowest-mixing one, even at
+acceptance rates down to $\bench{probit-acc-min}$, where the sampler needs up to \bench{probit-rounds-max} rounds of
+proposals. Every run returned only accepted, exact draws.
+
+\emph{No convergence diagnostics.} In three of the four data sets, the iid and Gibbs posterior means agree to within
+\bench{probit-maxz-others-min}--\bench{probit-maxz-others-max} standard errors at most, as expected for the maximum over
+many coordinates. For $n_{\mathrm{obs}}\times p=200\times400$ they differ by up to \bench{probit-200x400-maxz}
+standard errors. The iid draws are exact and need no burn-in, so we attribute the difference to Gibbs chains that have
+not forgotten their start at zero after \bench{probit-iters} iterations. The Gibbs effective sample sizes assume
+stationarity and are optimistic for this configuration.
+
+\emph{Acceptance rates.} Probit posteriors can be hard for minimax tilting, in particular for nearly separable data.
+\Cref{tab:probit} lists the acceptance rates for the four data sets (AR(1)-correlated features, ten active
+coefficients, $\sigma_0^2=25$). They range from $4.7\times10^{-5}$ to $1.9\times10^{-2}$. The sampler stays exact, but
+a draw costs $1/\alpha$ walks. GPU parallelism and the adaptive round size of \cref{sec:rounds} keep this workable: at
+$\alpha=4.7\times10^{-5}$, $10^4$ draws need about $2\times10^8$ proposals in $d=100$.
+
+\begin{table}[tbp]
+\caption{Probit posteriors as TMVNs ($\sigma_0^2=25$; $10^5$ QMC points): acceptance rate, log marginal likelihood
+and the relative standard error of the estimate of $p(\vy)$.}\label{tab:probit}
+\centering\footnotesize
+\begin{tabular}{@{}rrcccc@{}}
+\toprule
+$n_{\mathrm{obs}}$ & $p$ & TMVN dim. & $\alpha$ & $\log p(\vy)$ & rel.\ s.e.\ of $p(\vy)$\\
+\midrule
+50 & 20 & 50 & $5.7\times10^{-3}$ & $-22.45$ & 0.011\\
+100 & 50 & 100 & $4.7\times10^{-5}$ & $-48.69$ & 0.043\\
+100 & 200 & 100 & $1.9\times10^{-2}$ & $-66.69$ & 0.002\\
+200 & 400 & 200 & $5.3\times10^{-4}$ & $-124.40$ & 0.003\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\benchfigure[\textwidth]{probit}{Probit regression: exact iid draws vs.\ Albert--Chib Gibbs.}
+\caption{Bayesian probit regression on the GPU. (a) Effective samples per second of \tiltax (exact iid draws;
+acceptance rates above the bars) and of the Albert--Chib Gibbs sampler, for the median and the slowest-mixing
+coordinate. The Gibbs values assume stationarity, which does not hold for $n=200$, $p=400$ after 20\,000 iterations.
+(b) Autocorrelation of the slowest-mixing Gibbs coordinate.}
+\label{fig:probit}
+\end{figure*}
+
+\subsection{State Estimation under Hard State Constraints}\label{sec:state-estimation}
+
+Physical systems often have hard state constraints that a Kalman filter or smoother ignores. Consider a lightly damped
+mass on a spring (natural frequency 0.5\,Hz, damping ratio 0.1), driven by white-noise forces and moving between hard
+end stops at $p=\pm1$, like a vibration isolator or the proof mass of an inertial sensor. Its state $\vx_t=(p_t,v_t)$,
+sampled every $0.05$\,s for $T=100$ steps, follows the exact discretization $\vx_{t+1}=\mF\vx_t+\vw_t$,
+$\vw_t\sim\Normal(\vzero,\mSigma_w)$, started in its stationary law. The force intensity sets the stationary standard
+deviation of the position to $1/1.645$, so the 90\% band of the unconstrained prior is the travel between the stops.
+The positions are measured at every fourth step with standard deviation $0.25$, and the velocities are never measured. The
+trajectory $X\in\R^{200}$ has a Gaussian prior and a Gaussian likelihood, so without the stops its posterior is the
+Gaussian $\Normal(\vm,\mSigma)$ of the Rauch--Tung--Striebel smoother \citep{rauch1965maximum}, computed here in batch
+form. With the stops, the posterior is that Gaussian conditioned on $-\vone\le\mA X\le\vone$, where $\mA$ selects the
+100 positions: $d=200$ and $m=100$ rows in \cref{sec:linear}. \tiltax prepares and samples the posteriors of all
+replicates in one \code{jit(vmap(...))} call, in float32 after a float64 setup.
+
+\emph{Truths and estimators.} In the well-specified case, the true trajectories are drawn exactly from the constrained
+prior, so the exact posterior is calibrated by construction. In the misspecified case, they come from a physical
+simulation of the same oscillator with impacts at the stops (coefficient of restitution 0.5, 20 substeps per step).
+Conditioning a Gaussian on the stops makes paths bend away from them, whereas impacts make the mass bounce off them, so
+it spends more time at the stops than the model expects. Five estimators are compared with the exact posterior, all
+batched over the replicates:
+the Kalman smoother, which ignores the stops;
+projection \citep{simon2002kalman}, which projects the filtered and then the smoothed means onto the rail in the metric
+of the inverse covariance and keeps the covariance;
+truncation \citep{simon2010constrained}, which truncates the filtered Gaussian to the rail, matches its moments, and
+treats the smoothed marginals the same way;
+the constrained posterior mode, that is, full-information moving-horizon estimation (MAP / MHE)
+\citep{rao2003constrained}, a quadratic program solved exactly by a primal-dual active-set method (it agrees with
+SciPy's bounded-variable least squares to \bench{se-mhe-bvls}), with intervals from the Laplace approximation
+$\Normal(\vx_{\mathrm{MAP}},\mSigma)$ limited to the rail;
+and a particle smoother: a fully adapted auxiliary particle filter \citep{pitt1999filtering}, whose proposal is the
+transition conditioned on the measurement and truncated to the rail, followed by backward simulation
+\citep{godsill2004monte}. The particle smoother is consistent for the exact posterior. It runs with the fewest
+particles (in multiples of 64) that take at least as long as \tiltax, \bench{se-pfeq-particles}, and at least eight
+times as long, \bench{se-pfeight-particles}.
+
+\emph{Metrics.} Bayesian calibration holds conditionally on the data, so the times near the stops are selected by the
+data alone: those where the mean of the Kalman smoother lies beyond $\pm0.8$. Selecting on the true position would make
+even the exact posterior look miscalibrated. The metrics are the RMSE of the posterior mean and the coverage of 90\%
+intervals at these times, and, for the joint event that the mass stays within 0.1 of a stop for at least three
+consecutive steps, which only trajectory draws can answer, the calibration (mean predicted probability minus observed
+frequency) and the Brier score. Projection and truncation give no joint trajectories, so they have no joint-event
+metrics. Uncertainties are 95\% cluster-bootstrap intervals over the \bench{se-replicates} replicates, paired for
+ratios to the exact posterior's metric.
+
+\emph{Well-specified truth} (\cref{fig:state-estimation}). \bench{se-ws-fraction-near}\% of the time points are
+selected, and the event occurs in \bench{se-ws-event-rate}\% of the replicates. Near the stops, the exact posterior has
+the lowest position RMSE, \bench{se-ws-exact-rmsepnear}, and covers \bench{se-ws-exact-covpnear} of the true positions
+(95\% interval \bench{se-ws-exact-covpnear-lo} to \bench{se-ws-exact-covpnear-hi}). The RMSE is
+\bench{se-ws-kalman-rmsepnear-pct}\% higher for the Kalman smoother, \bench{se-ws-proj-rmsepnear-pct}\% for projection,
+\bench{se-ws-mhe-rmsepnear-pct}\% for MAP / MHE and \bench{se-ws-trunc-rmsepnear-pct}\% for truncation, whose intervals
+cover only \bench{se-ws-trunc-covpnear}. The Gaussian estimators overpredict the joint event by
+\bench{se-ws-kalman-calibration} (Kalman smoother) and \bench{se-ws-mhe-calibration} (MAP / MHE), while the exact
+posterior is calibrated ($\bench{se-ws-exact-calibration}$, 95\% interval $\bench{se-ws-exact-calibration-lo}$ to
+$\bench{se-ws-exact-calibration-hi}$). Their Brier scores are \bench{se-ws-kalman-brier-ratio} and \bench{se-ws-mhe-brier-ratio} times the exact posterior's. The particle smoother comes close at equal time (position
+RMSE \bench{se-ws-pfeq-rmsepnear-pct}\% higher, Brier score \bench{se-ws-pfeq-brier-ratio} times), but its intervals
+cover \bench{se-ws-pfeq-covpnear}, and \bench{se-ws-pfeight-covpnear} with eight times the time.
+
+\emph{Truth with impacts.} \bench{se-imp-fraction-near}\% of the time points are selected, and the event occurs in
+\bench{se-imp-event-rate}\% of the replicates. The exact posterior still has the lowest position RMSE near the stops,
+\bench{se-imp-exact-rmsepnear}, against \bench{se-imp-kalman-rmsepnear-pct}\% more for the Kalman smoother and
+\bench{se-imp-mhe-rmsepnear-pct}\% more for MAP / MHE. It is now exact for the wrong model: its intervals cover
+\bench{se-imp-exact-covpnear} of the true positions near the stops, and it underpredicts the joint event (calibration
+$\bench{se-imp-exact-calibration}$), because its paths bend away from the stops where the simulated mass lingers. The
+particle smoother targets the same posterior and shares this error ($\bench{se-imp-pfeight-calibration}$ with eight
+times the time). The Gaussian estimators' overprediction of the event under the model offsets the model error
+(calibration $\bench{se-imp-kalman-calibration}$ and $\bench{se-imp-mhe-calibration}$), so their Brier scores are
+\bench{se-imp-kalman-brier-ratio} and \bench{se-imp-mhe-brier-ratio} times the exact posterior's. The exact posterior
+removes the error of the approximations and keeps that of the model.
+
+\emph{Time.} For all \bench{se-replicates} replicates (median of three calls of the batched computation after a
+warm-up call), \tiltax prepared and sampled the posteriors (\bench{se-samples} draws each, lowest acceptance rate
+\bench{se-min-acceptance}) in \bench{se-wall-ms}\,ms, after \bench{se-exact-compile}\,s of compilation. The Kalman
+smoother took \bench{se-kalman-wall-ms}\,ms, projection \bench{se-proj-wall-ms}\,ms, MAP / MHE
+\bench{se-mhe-wall-ms}\,ms, truncation \bench{se-trunc-wall-ms}\,ms, and the particle smoother
+\bench{se-pfeq-wall-ms}\,ms with \bench{se-pfeq-particles} particles and \bench{se-pfeight-wall}\,s with
+\bench{se-pfeight-particles}. The NumPy predecessor \citep{brunzema2021sampler}, applied to the equivalent
+box-constrained problem on the CPU, takes \bench{se-original}\,s per replicate, or about \bench{se-original-all}\,s for
+all of them in a loop.
+
+\begin{figure*}[t]
+\centering
+\benchfigure[\textwidth]{state_estimation}{Constrained state estimation: exact posterior vs.\ estimators from control.}
+\caption{State estimation for a sprung mass between end stops at $\pm1$ (grey). (a, b) For each truth, the replicate
+with the most data-selected times near a stop: the Kalman smoother and the exact constrained posterior (mean and 90\%
+band; thin lines: five exact sample paths). (c) Position RMSE, (d) coverage of 90\% intervals and (e) calibration of
+the joint event at data-selected times near the stops, with 95\% cluster-bootstrap intervals (filled: truth from the
+constrained prior; open: truth with impacts; dashed: nominal value).}\label{fig:state-estimation}
+\end{figure*}
+
+\subsection{Basket Credit Risk}\label{sec:credit}
+
+In the Gaussian copula of portfolio credit risk \citep{li2000default}, obligor $i$ has a latent variable
+$X_i=\va_i^\top Z+b_i\varepsilon_i$, with systematic factors $Z\sim\Normal(\vzero,\mI_d)$, an independent idiosyncratic
+term $\varepsilon_i$ and $b_i^2=1-\|\va_i\|^2$, and defaults by the horizon when $X_i<c_i=\Phi^{-1}(p_i)$. Vasicek's
+model \citep{vasicek2002loan}, the basis of the Basel capital rules \citep{gordy2003risk}, is the case $d=1$. The joint default of a basket $\mathcal S$ of names is the orthant $\{X_{\mathcal S}<\vc_{\mathcal S}\}$. The event ``at least $k$ of the $m$ names default'', that of a $k$-th-to-default swap, is a union of $\binom mk$ orthants. The $t$ copula replaces $X$ by $\sqrt{\nu/W}\,X$ with $W\sim\chi^2_\nu$. Practice avoids these probabilities. Basket and CDO pricing
+conditions on one to three factors and convolves the conditionally independent defaults
+\citep{andersen2003all,hull2004valuation,laurent2005basket}, and simulation estimates rare events by importance
+sampling of the factors \citep{glasserman2005importance,glasserman2008fast,bassamboo2008portfolio,chan2010efficient}.
+Plain Monte Carlo returns zero for every path in the deep tail \citep{joshi2004rapid,chen2008fast}, sensitivities are
+``hundreds of times'' less accurate than prices \citep{andersen2003all}, and sampling default times given that they
+occur ``does not seem feasible'' in the Gaussian copula \citep{chen2008fast}.
+
+\emph{Portfolios.} We use the deterministic 21-factor portfolio of \citet{glasserman2008fast}, after
+\citet{glasserman2005importance}: \bench{cr-obligors} obligors with $p_k=0.01(1+\sin(16\pi k/1000))$, each loading on
+a market factor, one of ten industry factors and one of ten region factors, with four loading sets from strong to weak
+dependence (cases A to D, idiosyncratic $b=\bench{cr-A-b}$ to $\bench{cr-D-b}$). For baskets of names in distinct
+regions, nested quadrature gives exact references. A dense correlation matrix without factor structure, as estimated
+from data, completes the set. Its reference is \tiltax with $4\cdot2^{20}$ points, which Glasserman and Li's estimator
+with $2^{22}$ points confirms to \bench{cr-dense-check}. For the $t$ copula we use the one-factor portfolio of
+\citet{bassamboo2008portfolio}, also used by \citet{chan2010efficient,chan2012improved}, with a latent correlation of
+only \bench{cr-bjz-corr}, so that all dependence comes from the common shock $W$.
+
+\emph{What \tiltax computes.} Joint default, joint survival and any named pattern of defaults in a basket are boxes of
+$|\mathcal S|$ dimensions, for any correlation matrix, with a relative error bar and gradients with respect to the
+default probabilities and the correlations. ``At least $k$ of $m$'' is also the disjoint union of $\binom mk$ boxes:
+for $\mathcal T=\{t_1<\dots<t_k\}$, the names in $\mathcal T$ default, the names before $t_k$ outside $\mathcal T$
+survive, and the later ones are free, so that $t_k$ is the $k$-th default in index order. \code{TruncatedUnion}
+(\cref{sec:union}) estimates it with gradients and without the Karp--Luby weight \citep{karp1989monte}. The cost grows
+with $\binom mk$ (up to \bench{cr-k-pieces-max} boxes for $m=10$), which fits basket default swaps of five to ten
+names. Exact draws of $(Z,X_{\mathcal S})$ given the basket's default, a truncated normal in $d+|\mathcal S|$
+dimensions with $Z$ free, give the factors, and through them the loss of the rest of the portfolio, which defaults
+independently given $Z$. For the $t$ copula, \code{TruncatedMVT} (\cref{sec:t}) draws
+$T=\sqrt{\nu/W}(Z,X_{\mathcal S})$ exactly. Since the event depends on $T$ alone, $W$ given $T$ is
+$\chi^2_{\nu+q}/(1+T^\top\mR^{-1}T/\nu)$, with $\mR$ the correlation matrix of $(Z,X_{\mathcal S})$ and
+$q=d+|\mathcal S|$.
+
+\emph{Accuracy.} The strongest baseline is Glasserman and Li's shift of the factors to the mode of the zero-variance
+density, with the conditional default probabilities in closed form instead of their exponential twist and with the
+randomized lattice that \tiltax uses. We call it the shifted estimator. We also run their estimator as published,
+SciPy's Genz algorithm \citep{genz1992numerical} and plain Monte Carlo. All run in float64 and include their setup.
+SciPy and the quadrature references run on the CPU, the others on the GPU. On the GPU, the time of an estimate hardly
+depends on its budget (\cref{fig:credit}a, b): \bench{cr-tiltax-time-min}--\bench{cr-tiltax-time-max}\,ms for \tiltax
+with $2^{10}$ to $2^{16}$ points and \bench{cr-glqmc-time-min}--\bench{cr-glqmc-time-max}\,ms for the shifted
+estimators with $2^{12}$ to $2^{18}$ draws. We therefore compare each method at its largest budget, where \tiltax is
+still the fastest.
+
+For the joint default of a ten-name basket, the shifted estimator then comes close to \tiltax under weak dependence
+(case D, $P=\bench{cr-D-p}$: errors \bench{cr-D-glqmc} and \bench{cr-D-tiltax}). It is \bench{cr-B-glqmc-ratio} times
+less accurate in case B ($P=\bench{cr-B-p}$), \bench{cr-A-glqmc-ratio} times under strong dependence (case A),
+\bench{cr-C-glqmc-ratio} times in the deep tail of case C ($P=\bench{cr-C-p}$), and \bench{cr-dense-glqmc-ratio} times
+for the dense correlation, where a factor model needs as many factors as names. Glasserman and Li's estimator as
+published is \bench{cr-gl-ratio-min} to \bench{cr-gl-ratio-max} times less accurate than tiltax. SciPy's Genz
+algorithm with $\bench{cr-genz-n}$ points takes \bench{cr-genz-time-min}--\bench{cr-genz-time-max}\,ms. It is more
+accurate than \tiltax in case A (\bench{cr-A-genz} against \bench{cr-A-tiltax}), \bench{cr-genz-bd-min} to
+\bench{cr-genz-bd-max} times less accurate in cases B to D and \bench{cr-dense-genz-ratio} times on the dense
+correlation, and it returns no error estimate. Plain Monte Carlo with $\bench{cr-naive-n}$ draws
+(\bench{cr-naive-time}\,ms) is off by \bench{cr-B-naive} in case B and sees no joint default in cases C and D or for
+the dense correlation.
+
+For at least $k$ of ten names in case B, from $P=\bench{cr-k-pmax}$ ($k=1$) to $\bench{cr-k-pmin}$ ($k=9$), the
+disjoint union with \bench{cr-k-points} points per box has errors of \bench{cr-kB-tiltax-min} to
+\bench{cr-kB-tiltax-max} (\cref{fig:credit}c). Against the shifted estimator with $\bench{cr-k-gl-top}$ draws
+(\bench{cr-k2-glqmc-time}--\bench{cr-k8-glqmc-time}\,ms), \tiltax with \bench{cr-k2-points} points per box
+(\bench{cr-k2-time}--\bench{cr-k5-time}\,ms) is more accurate for small $k$, where the event has many dominating points
+that a single shift cannot cover \citep{glasserman2008fast}: \bench{cr-k2-ratio} times more accurate for $k=2$
+(\bench{cr-k2-pieces} boxes) and \bench{cr-k5-ratio} times for $k=5$ (\bench{cr-k5-pieces} boxes). For $k=8$, close
+to the joint default, the shift covers the event and is \bench{cr-k8-ratio} times more accurate than \tiltax
+(\bench{cr-k8-glqmc} against \bench{cr-k8-tiltax}), at more than ten times its time. The overlapping union with the
+Karp--Luby weight is \bench{cr-kl-ratio-min} to \bench{cr-kl-ratio-max} times less accurate than the disjoint one.
+Gradients of $\log P(N\ge k)$ with respect to the ten default thresholds and the correlation (\cref{sec:method-grad})
+have relative errors of \bench{cr-grad-tiltax-min} to \bench{cr-grad-tiltax-max} through \tiltax and
+\bench{cr-grad-glqmc-min} to \bench{cr-grad-glqmc-max} through the shifted estimator.
+
+\emph{A stress scenario.} In case B, the default of a ten-name basket ($P=\bench{cr-sc-p}$) moves the market factor to
+\bench{cr-sc-zmean} (standard deviation \bench{cr-sc-zsd}) and the expected loss of the other \bench{cr-rest}
+obligors from \bench{cr-sc-mean-uncond} to \bench{cr-sc-mean-cond} units. Given the event, their loss exceeds its own
+unconditional $99.9\%$ quantile with probability \bench{cr-sc-tail} (\cref{fig:credit}d). \tiltax draws the factors
+given the default exactly, with acceptance rate \bench{cr-sc-acc}. \num{1024} scenarios with their losses take
+\bench{cr-sc-time}\,ms, where rejection from the unconditional model would take about \bench{cr-sc-naive}\,s per
+scenario. Glasserman and Li's shift used as a weighted sample keeps an effective sample size of \bench{cr-sc-ess}\%
+here, and its time also hardly depends on the number of scenarios
+(\bench{cr-sc-gl-time-min}--\bench{cr-sc-gl-time-max}\,ms for up to $\bench{cr-sc-gl-nmax}$, against at most
+\bench{cr-sc-time-max}\,ms for \tiltax's $\bench{cr-sc-nmax}$). The exact draws need no weights, so every downstream
+use of a scenario, such as revaluing a book, is plain Monte Carlo.
+
+\emph{The $t$ copula.} With $\nu=4$ in the same portfolio, the basket's default becomes \bench{cr-sct-ratio} times as
+likely ($P=\bench{cr-sct-p}$), the common shock given the event has mean \bench{cr-sct-w} instead of $\nu=4$, and the
+rest of the portfolio loses \bench{cr-sct-mean-cond} units in expectation. In the portfolio of
+\citet{bassamboo2008portfolio}, the joint default of ten names is $\bench{cr-t4-10-p}$ for $\nu=4$, against
+$\bench{cr-t4-10-gauss}$ under a Gaussian copula with the same correlation. \code{TruncatedMVT} estimates such
+probabilities with errors near \bench{cr-t4-10-tiltax} at $2^{16}$ points, \bench{cr-t-ratio-min} to
+\bench{cr-t-ratio-max} times smaller than an importance sampler that shifts the factor and twists $W$ exponentially
+toward small values, in the manner of \citet{bassamboo2008portfolio}, with $2^{18}$ draws, which takes several times
+longer. SciPy's Genz--Bretz algorithm is off by \bench{cr-t-genz-min} to \bench{cr-t-genz-max}\% at $10^5$ points.
+With one factor and $\nu=\bench{cr-tk-nu}$, that importance sampler comes within a factor of \bench{cr-tk-ratio} of
+\tiltax for ``at least \bench{cr-tk-k} of 10'' (errors \bench{cr-tk-ist} with $\bench{cr-tk-ist-n}$ draws in
+\bench{cr-tk-ist-time}\,ms, against \bench{cr-tk-tiltax} with \bench{cr-tk-points} points per box in
+\bench{cr-tk-time}\,ms). The loss tail of a whole portfolio, and everything built on it, is a union of too many orthants for this approach. Conditioning on the factors and importance sampling remain the methods there. In credit risk, \tiltax therefore fits baskets: small sets of names with any correlation, rare joint events, their sensitivities and the scenarios given them.
+
+\begin{figure*}[t]
+\centering
+\benchfigure[\textwidth]{credit_risk}{Basket credit risk: accuracy, k-th-to-default and a stress scenario.}
+\caption{Basket credit risk in the 21-factor portfolio of \citet{glasserman2008fast}. (a), (b) Median relative error
+of the joint default probability of ten names against the time per estimate (10 seeds per budget), in case B and for a
+dense correlation without factor structure; an error of one means no defaults in any draw. (c) $P(N\ge k)$ for the
+same ten names in cases A (solid) and B (dashed), against exact curves from nested quadrature; triangles on the axis
+mark no hits. (d) The loss distribution of the other \bench{cr-rest} obligors, unconditionally (dashed) and given the
+basket's default (solid), under the Gaussian and the $t_4$ copula, from exact draws.}\label{fig:credit}
+\end{figure*}
+
+\subsection{Batch Max-Value Entropy Search}\label{sec:batch-mes}\label{sec:apps-mes}
+
+Information-theoretic acquisition functions for Bayesian optimization condition a GP on a quantity that describes the
+optimum, which restricts Gaussian vectors by linear inequalities. The published methods approximate the resulting truncated Gaussians. Max-value entropy search (MES) \citep{wang2017max} scores a query by the mutual information between
+its value and the maximum $f^\star$ of the GP, with the conditioning on $f^\star$ approximated by truncating the queried
+value at $f^\star$. For one query this is a univariate truncated normal with a closed-form entropy. For a batch
+$\vf_q=(f(\vx_1),\dots,f(\vx_q))\sim\Normal(\vm_q,\mSigma_q)$, it restricts $\vf_q$ to the box $(-\infty,f^\star]^q$.
+With $P=\Prob(\vf_q\le f^\star\vone)$ and $\vr=\vf_q-\vm_q$, the noise-free entropy is
+\begin{equation}\label{eq:tn-entropy}
+  H[\vf_q\mid f^\star]=\log P+\tfrac12\log\det(2\pi\mSigma_q)
+  +\tfrac12\,\E\big[\vr^\top\mSigma_q^{-1}\vr\,\big|\,\vf_q\le f^\star\vone\big].
+\end{equation}
+The first term is the log-probability that \tiltax estimates with its relative error, and the expectation is an average
+over exact samples. With observation noise, $\vy=\vf_q+\veps$, the gain also averages $\log\Prob(\vf_q\le
+f^\star\vone\mid\vy)$ over draws of $\vy$: one more box problem of dimension $q$ per draw, all with the same
+covariance. Averaged over $n_\star$ samples of $f^\star$, with 64 draws of $\vy$ for each, a candidate batch costs
+$65n_\star$ box problems of dimension $q$, all of one shape. GIBBON \citep{moss2021gibbon} approximates this entropy in
+closed form. For one query, observation noise only adds a one-dimensional convolution that quadrature handles, as for
+JES \citep{hvarfner2022joint}, so the comparison starts at $q=2$.
+
+\emph{On one GP.} We use a GP with a squared-exponential kernel (lengthscale $0.25$) conditioned on seven noisy evaluations of a test
+function on $[0,2]$, with queries observed under its noise (variance $0.05^2$),
+64 candidates and \bench{mes-fstars} samples of $f^\star$ (maxima of exact posterior draws on a dense grid) shared by
+both criteria. Our implementation of GIBBON matches BoTorch's \code{qLowerBoundMaxValueEntropy} to $4\times10^{-5}$,
+and for one noise-free query the exact estimate matches the closed form of MES to \bench{mes-q1-diff} (values up to
+\bench{mes-q1-max}). On \bench{mes-batches} random batches, the rank correlation between GIBBON and the exact gain falls
+from \bench{mes-q2-spearman} at $q=2$ to \bench{mes-q4-spearman} at $q=4$ and \bench{mes-q8-spearman} at $q=8$, and the
+batch that GIBBON ranks first carries \bench{mes-q8-gibbonbest} nats at $q=8$, against \bench{mes-q8-best} for the best
+one (\cref{fig:batch-mes}). In greedy batch construction, both criteria pick the same first \bench{mes-greedy-same}
+points, and their batches of three carry \bench{mes-greedy-next-exact} and \bench{mes-greedy-next-gibbon} nats. From
+the fourth point on, GIBBON's additions contribute almost no information, so its batch of \bench{mes-qmax} carries
+\bench{mes-greedy-gibbon} nats against \bench{mes-greedy-exact} for the exact greedy batch. Both batches are scored on
+256 samples of $f^\star$ independent of the 64 used for selection. The exact criterion costs \bench{mes-q8-time}\,s on
+the GPU for the \bench{mes-batches} batches of eight (\bench{mes-boxes} box problems), against
+\bench{mes-q8-time-gibbon}\,ms for GIBBON.
+
+\emph{On random problems.} On \bench{mess-d1-problems} one-dimensional and \bench{mess-d2-problems} two-dimensional
+problems, each with an objective drawn from a GP prior, 4 to 12 noisy observations and 64 or 100 candidates, we build
+greedy batches with both criteria on 64 samples of $f^\star$ and score them by the exact criterion on 256 independent
+samples. The two criteria pick the same first point in \bench{mess-d1-same-first} of the
+one-dimensional and \bench{mess-d2-same-first} of the two-dimensional problems. At $q=2$ the two batches carry the
+same information in the median. At $q=\bench{mess-qmax}$, GIBBON's batch carries less information than the exact one in
+\bench{mess-qmax-less} of the \bench{mess-problems} problems. In the remaining one its gain is
+\bench{mess-qmax-ahead-ratio} times the exact one's, within \bench{mess-qmax-ahead-z} standard errors. In the median,
+it carries \bench{mess-d1-q8-median} of the exact batch's information in 1-d and \bench{mess-d2-q8-median} in 2-d
+(ranges \bench{mess-d1-q8-min}--\bench{mess-d1-q8-max} and \bench{mess-d2-q8-min}--\bench{mess-d2-q8-max}), and the
+difference exceeds two standard errors of the paired difference in \bench{mess-d1-q8-better} and
+\bench{mess-d2-q8-better} of the ten problems. GIBBON's log-determinant rewards points that are decorrelated from the
+batch, such as those near the observed minimum, whose values say little about $f^\star$. The exact criterion places more points around the likely maximizers (\cref{fig:batch-mes}c). Building both batches takes up to
+\bench{mess-time}\,s per problem on the GPU. Both criteria are scored under the same truncation approximation of MES.
+Whether the better-informed batches lower the regret of a full Bayesian-optimization run is not tested here.
+
+\begin{figure*}[t]
+\centering
+\benchfigure[\textwidth]{batch_mes}{Batch MES: exact information gain against GIBBON.}
+\caption{Batch max-value entropy search on one GP. (a) GIBBON against the exact information
+gain for \bench{mes-batches} random batches of each size. (b) Greedy batches built with each criterion on
+\bench{mes-fstars} samples of $f^\star$, both scored by the exact gain on 256 independent samples (standard error
+\bench{mes-greedy-se-min}--\bench{mes-greedy-se-max} nats). (c) The two greedy batches of \bench{mes-qmax} on the
+GP.}\label{fig:batch-mes}
+\end{figure*}

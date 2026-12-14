@@ -1,0 +1,41 @@
+cff-version: 1.2.0
+message: "If you use tiltax, please cite it as below, together with Botev (2017), whose method it implements."
+title: "tiltax: Exact samples, probabilities and gradients for truncated multivariate normal and Student-t distributions in JAX"
+type: software
+authors:
+  - family-names: Brunzema
+    given-names: Paul
+    email: paul.brunzema@dsme.rwth-aachen.de
+    affiliation: "Institute for Data Science in Mechanical Engineering (DSME), RWTH Aachen University"
+version: 0.1.0
+date-released: 2026-12-14
+license: MIT
+repository-code: "https://github.com/brunzema/tiltax"
+url: "https://brunzema.github.io/tiltax"
+abstract: >-
+  tiltax draws exact iid samples from multivariate normal and Student-t distributions truncated to a box, to linear or
+  order constraints, to a polytope or an ellipsoid, to unions of boxes or polytopes and to the outside of a box, and
+  from truncated mixtures, normal scale mixtures and skew-normal distributions. It estimates their probabilities with
+  error bars, expectations and gradients, by Botev's minimax tilting method. It is written in JAX with static shapes,
+  so everything runs under jit, vmap and grad, on CPUs and GPUs.
+keywords:
+  - truncated multivariate normal
+  - truncated multivariate Student-t
+  - minimax tilting
+  - exact sampling
+  - orthant probability
+  - JAX
+  - GPU
+references:
+  - type: article
+    authors:
+      - family-names: Botev
+        given-names: Zdravko I.
+    title: "The normal law under linear restrictions: simulation and estimation via minimax tilting"
+    journal: "Journal of the Royal Statistical Society Series B: Statistical Methodology"
+    volume: 79
+    issue: 1
+    start: 125
+    end: 148
+    year: 2017
+    doi: 10.1111/rssb.12162

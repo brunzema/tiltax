@@ -1,0 +1,1156 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minimax Tilting, Visually</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Mona+Sans:wdth,wght@75..125,300..850&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<style>
+/* Layout: a notebook of five steps; each step pairs a narrow text column with a live figure, problem controls pinned on top. */
+:root {
+  --bg: #ffffff;
+  --surface: #f6f8fa;
+  --fg: #24292f;
+  --muted: #57606a;
+  --rule: #d0d7de;
+  --dot: #b6bec7;
+  --dot-off: #d8dee4;
+  --a0: #cfe2fb;
+  --a1: #8cbcf5;
+  --a2: #3d8bef;
+  --a3: #0969da;
+  --a4: #0a4fa8;
+  --reject: #8c959f;
+  --code-bg: #f6f8fa;
+  --f-display: "Mona Sans", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --f-body: "Source Serif 4", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1117; --surface: #151b23; --fg: #e6edf3; --muted: #9198a1; --rule: #30363d; --dot: #545d68;
+    --dot-off: #262c36; --a0: #0c3a73; --a1: #1660c2; --a2: #2f81f7; --a3: #58a6ff; --a4: #a5ccff;
+    --reject: #6e7681; --code-bg: #151b23; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1117; --surface: #151b23; --fg: #e6edf3; --muted: #9198a1; --rule: #30363d; --dot: #545d68;
+  --dot-off: #262c36; --a0: #0c3a73; --a1: #1660c2; --a2: #2f81f7; --a3: #58a6ff; --a4: #a5ccff;
+  --reject: #6e7681; --code-bg: #151b23; color-scheme: dark;
+}
+
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 1.0625rem; line-height: 1.6;
+  -webkit-text-size-adjust: 100%; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10;
+  background: var(--bg); }
+.inner { max-width: 76rem; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3, .label, .bar, button, .stat b, figcaption .key { font-family: var(--f-display); }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+p { margin: 0; }
+a { color: var(--a3); text-underline-offset: 0.18em; }
+:focus-visible { outline: 2px solid var(--a3); outline-offset: 2px; }
+.num, .mono, code, pre, table.newton { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.label { font-size: 0.75rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+
+/* hero */
+header.hero .inner { padding-block: clamp(2.5rem, 6vw, 5rem) 2rem; display: grid; grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem 4rem; align-items: end; }
+.hero .lead { display: grid; gap: 1.5rem; min-width: 0; }
+@media (min-width: 1000px) { header.hero .inner { grid-template-columns: minmax(0, 1fr) 19rem; }
+  .hero .stats { grid-template-columns: minmax(0, 1fr); margin-top: 0; } }
+.hero h1 { font-size: clamp(2.5rem, 6.4vw, 4.75rem); line-height: 0.98; font-weight: 760; font-stretch: 118%;
+  letter-spacing: -0.02em; max-width: 14ch; }
+.hero h1 .thin { font-weight: 320; font-stretch: 100%; display: block; }
+.hero .lede { max-width: 60ch; font-size: 1.18rem; color: var(--fg); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem 2.5rem; max-width: 52rem;
+  margin-top: 0.5rem; }
+.stat { display: grid; gap: 0.15rem; align-content: start; border-top: 2px solid var(--rule); padding-top: 0.6rem; }
+.stat.hi { border-top-color: var(--a3); }
+.stat b { font-size: clamp(1.9rem, 4vw, 2.6rem); font-weight: 680; font-stretch: 110%; line-height: 1.05;
+  font-variant-numeric: tabular-nums; }
+.stat.hi b { color: var(--a3); }
+.stat span { color: var(--muted); font-size: 0.95rem; }
+.hero .note { color: var(--muted); font-size: 0.95rem; max-width: 60ch; }
+
+/* problem bar */
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  border-block: 1px solid var(--rule); font-size: 0.9rem; }
+.bar .inner { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.4rem; padding-block: 0.55rem; }
+.bar .grp { display: flex; align-items: center; gap: 0.45rem; flex-wrap: nowrap; }
+.bar .tag { font-weight: 650; }
+.bar input[type="number"] { width: 4.3rem; font: inherit; font-family: var(--f-mono); font-size: 0.85rem;
+  padding: 0.2rem 0.3rem; background: var(--surface); color: var(--fg); border: 1px solid var(--rule); border-radius: 3px; }
+.bar input[type="range"] { width: 9rem; accent-color: var(--a3); }
+.bar output { font-family: var(--f-mono); font-size: 0.85rem; min-width: 3.4rem; }
+button { font-size: 0.85rem; font-weight: 600; padding: 0.35rem 0.75rem; border: 1px solid var(--rule); border-radius: 3px;
+  background: var(--surface); color: var(--fg); cursor: pointer; }
+button:hover { border-color: var(--a2); }
+button.primary { background: var(--a3); border-color: var(--a3); color: var(--bg); }
+
+/* steps */
+main .inner { display: grid; gap: clamp(3.5rem, 8vw, 6.5rem); padding-block: 3rem 4rem; }
+.step { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: 1.5rem 3.5rem; align-items: start; }
+.step > .text { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+.step > .figs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; min-width: 0; }
+.step h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); font-weight: 700; font-stretch: 108%; line-height: 1.1; }
+.step .no { font-family: var(--f-display); font-weight: 300; font-stretch: 75%; font-size: 3.2rem; line-height: 1;
+  color: var(--a3); }
+.tx-d { overflow-x: auto; overflow-y: hidden; padding: 0.35rem 0; font-size: 1.05rem; }
+.tx-d math { display: block; }
+.no-katex .tx, .no-katex .tx-d { font-family: var(--f-mono); font-size: 0.85em; }
+figure { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-width: 0; }
+figure > *, .step > .text > *, .step > .figs > *, ul.gets li > * { min-width: 0; }
+canvas { display: block; width: 100%; max-width: 100%; background: var(--surface); }
+canvas.drag { touch-action: auto; }
+.sq { aspect-ratio: 1 / 1; max-width: 40rem; }
+.wide { aspect-ratio: 16 / 9; }
+.tall { aspect-ratio: 16 / 11; }
+@media (max-width: 560px) { .wide { aspect-ratio: 4 / 3; } .tall { aspect-ratio: 1 / 1; } }
+.twin { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.twin > div { display: grid; gap: 0.3rem; min-width: 0; }
+figcaption { color: var(--muted); font-size: 0.95rem; line-height: 1.5; max-width: 62ch; }
+figcaption .key { color: var(--fg); font-weight: 600; font-size: 0.85rem; }
+.readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr)); gap: 0.6rem 1.5rem;
+  margin: 0; padding: 0; }
+.readout div { display: grid; gap: 0.05rem; border-left: 2px solid var(--rule); padding-left: 0.6rem; }
+.readout div.hi { border-left-color: var(--a3); }
+.readout dt { font-family: var(--f-display); font-size: 0.78rem; color: var(--muted); }
+.readout dd { margin: 0; font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-size: 0.98rem; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; font-size: 0.9rem; }
+.controls label { font-family: var(--f-display); font-weight: 600; }
+.controls input[type="range"] { flex: 1 1 12rem; min-width: 0; accent-color: var(--a3); }
+.controls output { font-family: var(--f-mono); min-width: 4.5rem; }
+.scroll { overflow-x: auto; }
+table.newton { border-collapse: collapse; font-size: 0.82rem; min-width: 30rem; width: 100%; }
+table.newton th, table.newton td { text-align: right; padding: 0.25rem 0.6rem; border-bottom: 1px solid var(--rule);
+  white-space: nowrap; }
+table.newton th { font-family: var(--f-display); font-weight: 600; color: var(--muted); font-size: 0.78rem; }
+table.newton tr.on td { color: var(--a3); font-weight: 600; }
+ul.gets { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.6rem; }
+ul.gets li { display: grid; gap: 0.4rem; }
+ul.gets h3 { font-size: 1.1rem; font-weight: 680; }
+.live { font-family: var(--f-mono); font-size: 0.86rem; background: var(--surface); padding: 0.55rem 0.7rem;
+  border-left: 2px solid var(--a3); line-height: 1.55; overflow-x: auto; }
+pre { margin: 0; background: var(--code-bg); padding: 0.9rem 1rem; overflow-x: auto; font-size: 0.82rem;
+  line-height: 1.55; border-left: 2px solid var(--a3); }
+pre .c { color: var(--muted); }
+footer .inner { padding-block: 2rem 3rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.92rem;
+  display: grid; gap: 0.5rem; }
+@media (max-width: 900px) {
+  .step { grid-template-columns: minmax(0, 1fr); }
+  .step > .text { max-width: 40rem; }
+}
+@media (max-width: 560px) {
+  .twin { grid-template-columns: 1fr; }
+  .bar .inner { gap: 0.35rem 0.9rem; }
+  .bar input[type="range"] { width: 7rem; }
+  .bar input[type="number"] { width: 3.6rem; }
+  .bar .grp { gap: 0.3rem; }
+  .bar .hide-s { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+
+<header class="hero">
+  <div class="inner">
+    <div class="lead">
+    <div class="label">tiltax &middot; the sampler, step by step</div>
+    <h1>Minimax tilting<span class="thin">visually</span></h1>
+    <p class="lede">tiltax draws exact samples from a multivariate normal restricted to a box, even when the box holds a
+      millionth of the probability or far less. The method is Botev's minimax tilting (2017). This page builds it up in
+      two dimensions, where every piece can be drawn and moved.</p>
+    <p class="note">These numbers are for the box in step 1. Drag the box or its corners, or change the
+      numbers in the bar below, and every figure and number on the page follows.</p>
+    </div>
+    <div class="stats" aria-live="polite">
+      <div class="stat"><b id="hero-naive">&nbsp;</b><span>draws land in the box with naive rejection</span></div>
+      <div class="stat hi"><b id="hero-tilt">&nbsp;</b><span>of minimax-tilted proposals are accepted</span></div>
+      <div class="stat"><b>exact</b><span>both samplers give exact, independent draws</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="bar" role="group" aria-label="The problem">
+  <div class="inner">
+    <span class="label hide-s">Problem</span>
+    <div class="grp"><label class="tag" for="rho">&rho;</label>
+      <input type="range" id="rho" min="-0.95" max="0.95" step="0.01" value="-0.6">
+      <output id="rho-out" for="rho">&minus;0.60</output></div>
+    <button type="button" id="reset">Reset</button>
+    <div class="grp"><span class="tag">X<sub>1</sub> &isin;</span>
+      <input type="number" id="l1" step="0.1" aria-label="lower bound of X1">
+      <input type="number" id="u1" step="0.1" aria-label="upper bound of X1"></div>
+    <div class="grp"><span class="tag">X<sub>2</sub> &isin;</span>
+      <input type="number" id="l2" step="0.1" aria-label="lower bound of X2">
+      <input type="number" id="u2" step="0.1" aria-label="upper bound of X2"></div>
+  </div>
+</div>
+
+<main>
+  <div class="inner">
+
+    <!-- 1 ------------------------------------------------------------------------------------------------------ -->
+    <section class="step" id="problem" aria-labelledby="h-problem">
+      <div class="text">
+        <div class="no" aria-hidden="true">1</div>
+        <h2 id="h-problem">The problem</h2>
+        <p>Take <span class="tx">X\sim\mathcal N(\mathbf 0,\Sigma)</span> with unit variances and correlation
+          <span class="tx">\rho</span>, and keep it only when it lands in the box
+          <span class="tx">\mathbf l\le X\le\mathbf u</span>. That is the truncated normal, with density</p>
+        <div class="tx-d">f(\mathbf x)=\frac{\phi_\Sigma(\mathbf x)\,\mathbb 1\{\mathbf l\le\mathbf x\le\mathbf u\}}{P},\qquad P=\mathbb P(\mathbf l\le X\le\mathbf u).</div>
+        <p>The obvious sampler draws <span class="tx">X</span> and discards it unless it lands in the box. It is exact,
+          and it keeps a fraction <span class="tx">P</span> of its draws. Out in the tail <span class="tx">P</span> is
+          tiny, and in <span class="tx">d</span> dimensions it usually shrinks exponentially with
+          <span class="tx">d</span>.</p>
+      </div>
+      <div class="figs">
+        <figure>
+          <canvas id="cvA" class="sq drag" role="img" aria-label="The correlated normal, the box and naive draws"></canvas>
+          <dl class="readout">
+            <div><dt>P(l &le; X &le; u)</dt><dd id="rA-P">&nbsp;</dd></div>
+            <div><dt>naive rejection keeps</dt><dd id="rA-rate">&nbsp;</dd></div>
+            <div><dt>draws in the box, of the 3,000 shown</dt><dd id="rA-in">&nbsp;</dd></div>
+          </dl>
+          <figcaption><span class="key">Gray dots</span> show the density of <span class="tx">X</span>,
+            <span class="key">blue dots</span> the truncated density, scaled to its own peak: it piles up against the
+            side of the box nearest the mean. The small dots are 3,000 draws of <span class="tx">X</span>. Drag the box
+            or a corner.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 2 ------------------------------------------------------------------------------------------------------ -->
+    <section class="step" id="sequential" aria-labelledby="h-seq">
+      <div class="text">
+        <div class="no" aria-hidden="true">2</div>
+        <h2 id="h-seq">One coordinate at a time</h2>
+        <p>Write <span class="tx">X_\pi=L\mathbf z</span> with <span class="tx">\mathbf z\sim\mathcal N(\mathbf 0,I)</span>,
+          where <span class="tx">LL^\top=\Sigma_{\pi\pi}</span> is the lower Cholesky factor in the variable order
+          <span class="tx">\pi</span> (step 5). Row <span class="tx">k</span> of the box then bounds
+          <span class="tx">z_k</span> given the coordinates before it. In scaled coordinates,</p>
+        <div class="tx-d">\ell_k-c_k(\mathbf z)\le z_k\le\upsilon_k-c_k(\mathbf z),\qquad c_k(\mathbf z)=\sum_{j\lt k}C_{kj}z_j,</div>
+        <p>with <span class="tx">\boldsymbol\ell=D^{-1}\mathbf l_\pi</span>, <span class="tx">\boldsymbol\upsilon=D^{-1}\mathbf u_\pi</span>,
+          <span class="tx">C=D^{-1}L-I</span> and <span class="tx">D</span> the diagonal of <span class="tx">L</span>.
+          In two dimensions <span class="tx">z_1</span> gets a fixed interval and <span class="tx">z_2</span> one that
+          slides with <span class="tx">z_1</span>: the box becomes a slanted strip.</p>
+        <p>Draw each <span class="tx">z_k</span> from the standard normal truncated to its interval and every draw lands
+          in the box. The draws do not follow the target, though. Each carries the weight
+          <span class="tx">\prod_k\mathcal Z(\ell_k-c_k,\upsilon_k-c_k)</span>, the product of the interval masses, and
+          the mean weight is <span class="tx">P</span>. This is Genz's separation-of-variables estimator (the GHK
+          simulator in econometrics): an importance sampler, unbiased for <span class="tx">P</span>, with no exact
+          draws yet.</p>
+      </div>
+      <div class="figs">
+        <figure>
+          <div class="twin">
+            <div><span class="label">The box in x</span>
+              <canvas id="cvBx" class="sq drag" role="img" aria-label="Sequential draws in the original coordinates"></canvas></div>
+            <div><span class="label" id="zlabel">The same set in z</span>
+              <canvas id="cvBz" class="sq" role="img" aria-label="Sequential draws in whitened coordinates"></canvas></div>
+          </div>
+          <dl class="readout">
+            <div><dt>largest / smallest weight among the draws</dt><dd id="rB-ratio">&nbsp;</dd></div>
+            <div><dt>relative variance of the weight</dt><dd id="rB-rv">&nbsp;</dd></div>
+            <div><dt>order &pi; (greedy)</dt><dd id="rB-order">&nbsp;</dd></div>
+          </dl>
+          <figcaption>1,500 sequential draws, each shaded by its weight (darkest is heaviest). Right: the same draws in
+            <span class="tx">\mathbf z</span>, where the density is round and the box is the strip between the dashed
+            lines <span class="tx">z_1=\ell_1,\upsilon_1</span> and the slanted bounds on <span class="tx">z_2</span>.
+            The weight depends on <span class="tx">z_1</span> only, because <span class="tx">z_2</span> comes from its
+            exact conditional.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 3 ------------------------------------------------------------------------------------------------------ -->
+    <section class="step" id="tilt" aria-labelledby="h-tilt">
+      <div class="text">
+        <div class="no" aria-hidden="true">3</div>
+        <h2 id="h-tilt">Tilt the proposal</h2>
+        <p>Shift each coordinate's proposal by <span class="tx">\mu_k</span>: draw <span class="tx">z_k=\mu_k+T_k</span>
+          with <span class="tx">T_k\sim\mathcal{TN}(\tilde\ell_k,\tilde\upsilon_k)</span> on the shifted interval</p>
+        <div class="tx-d">\tilde\ell_k=\ell_k-c_k(\mathbf z)-\mu_k,\qquad\tilde\upsilon_k=\upsilon_k-c_k(\mathbf z)-\mu_k.</div>
+        <p>The log weight, target over proposal, becomes</p>
+        <div class="tx-d">\psi(\mathbf z;\boldsymbol\mu)=\sum_{k=1}^d\Big[\log\mathcal Z(\tilde\ell_k,\tilde\upsilon_k)+\tfrac12\mu_k^2-\mu_kz_k\Big].</div>
+        <p>For every <span class="tx">\boldsymbol\mu</span>, <span class="tx">P=\mathbb E_g[e^{\psi(Z;\boldsymbol\mu)}]</span>,
+          and <span class="tx">\boldsymbol\mu=\mathbf 0</span> gives Genz back. The last coordinate enters
+          <span class="tx">\psi</span> only through <span class="tx">-\mu_dz_d</span>, so <span class="tx">\mu_d=0</span>
+          and <span class="tx">2(d-1)</span> unknowns remain. In two dimensions the tilt is one number,
+          <span class="tx">\mu_1</span>.</p>
+        <p>The figure shows everything along <span class="tx">z_1</span>: the proposal density
+          <span class="tx">g(z_1;\mu_1)\propto\phi(z_1-\mu_1)</span> on <span class="tx">[\ell_1,\upsilon_1]</span>, and
+          the target's marginal <span class="tx">\phi(z_1)\,\mathcal Z(\ell_2-C_{21}z_1,\upsilon_2-C_{21}z_1)</span>,
+          whose area is <span class="tx">P</span>. Their ratio is <span class="tx">e^{\psi}</span>.</p>
+      </div>
+      <div class="figs">
+        <figure>
+          <div class="controls">
+            <label for="mu">Tilt &mu;<sub>1</sub></label>
+            <input type="range" id="mu" min="-4" max="2" step="0.001" value="0">
+            <output id="mu-out" for="mu">&nbsp;</output>
+            <button type="button" id="mu-zero">Genz: &mu;<sub>1</sub> = 0</button>
+            <button type="button" id="mu-star">Minimax: &mu;<sub>1</sub>*</button>
+          </div>
+          <canvas id="cvC" class="tall" role="img" aria-label="Proposal and scaled target along z1"></canvas>
+          <dl class="readout">
+            <div><dt>bound M(&mu;) = max of &psi; over the box</dt><dd id="rC-M">&nbsp;</dd></div>
+            <div class="hi"><dt>acceptance rate &alpha; = P e<sup>&minus;M</sup></dt><dd id="rC-a">&nbsp;</dd></div>
+            <div><dt>relative variance of the weight</dt><dd id="rC-rv">&nbsp;</dd></div>
+          </dl>
+          <figcaption><span class="key">Line:</span> the proposal <span class="tx">g</span>.
+            <span class="key">Filled:</span> the target scaled by <span class="tx">e^{-M(\mu)}</span>, where
+            <span class="tx">M(\mu)</span> is the largest log weight on the box. It touches the line where the weight
+            is largest, never crosses it, and its area is the acceptance rate <span class="tx">\alpha</span>.
+            <span class="key">Bottom:</span> the chance <span class="tx">e^{\psi-M}</span> that a proposal at
+            <span class="tx">z_1</span> is kept. Slide the tilt to line the two curves up.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 4 ------------------------------------------------------------------------------------------------------ -->
+    <section class="step" id="minimax" aria-labelledby="h-mm">
+      <div class="text">
+        <div class="no" aria-hidden="true">4</div>
+        <h2 id="h-mm">Minimax: the smallest bound</h2>
+        <p>A bound <span class="tx">\psi(\mathbf z;\boldsymbol\mu)\le M</span> on the box makes the weighted sampler
+          exact. Draw <span class="tx">Z\sim g</span> and <span class="tx">U\sim\mathcal U(0,1)</span>, and keep
+          <span class="tx">Z</span> if <span class="tx">\log U\lt\psi(Z;\boldsymbol\mu)-M</span>. Kept draws have density
+          proportional to <span class="tx">g\,e^{\psi-M}</span>, which is the target, and</p>
+        <div class="tx-d">\alpha=\mathbb E_g\big[e^{\psi(Z;\boldsymbol\mu)-M}\big]=P\,e^{-M}.</div>
+        <p>So choose the tilt with the smallest bound:</p>
+        <div class="tx-d">\boldsymbol\mu^*=\operatorname*{arg\,min}_{\boldsymbol\mu}\;\max_{\mathbf x\in\mathcal C}\;\psi(\mathbf x;\boldsymbol\mu).</div>
+        <p>The answer is a saddle point <span class="tx">(\mathbf x^*,\boldsymbol\mu^*)</span> of
+          <span class="tx">\psi</span>, which is concave in <span class="tx">\mathbf x</span> and convex in
+          <span class="tx">\boldsymbol\mu</span>. With <span class="tx">P_k</span> the mean of
+          <span class="tx">T_k</span>, the stationarity conditions are</p>
+        <div class="tx-d">\nabla_{\mathbf x}\psi=C^\top\mathbf p-\boldsymbol\mu=\mathbf 0,\qquad\nabla_{\boldsymbol\mu}\psi=\boldsymbol\mu-\mathbf x+\mathbf p=\mathbf 0.</div>
+        <p>So <span class="tx">x^*_k=\mu^*_k+P_k</span>: <span class="tx">\mathbf x^*</span> is the path of conditional
+          means of the tilted proposal. Because <span class="tx">\psi(\cdot;\boldsymbol\mu^*)</span> is concave, the
+          point where its gradient vanishes is its global maximum, and <span class="tx">\psi^*=\psi(\mathbf x^*;\boldsymbol\mu^*)</span>
+          bounds every weight: <span class="tx">e^{\psi-\psi^*}\le1</span>, and <span class="tx">\alpha=P\,e^{-\psi^*}</span>.</p>
+        <p>tiltax solves the <span class="tx">2(d-1)</span> equations by damped Newton steps on
+          <span class="tx">\tfrac12\|\nabla\psi\|^2</span> with a backtracking line search, starting from the untilted
+          path <span class="tx">(\overline{\mathbf z},\mathbf 0)</span>, which already satisfies the
+          <span class="tx">\boldsymbol\mu</span>-half. It stops when every entry of the gradient is below
+          <span class="tx">10^{-10}</span> (float64).</p>
+      </div>
+      <div class="figs">
+        <figure>
+          <canvas id="cvD" class="wide" role="img" aria-label="Acceptance rate as a function of the tilt"></canvas>
+          <div class="controls">
+            <button type="button" class="primary" id="run-newton">Run Newton from (z&#772;, 0)</button>
+            <span id="newton-note" class="mono" style="font-size:.85rem;color:var(--muted)"></span>
+          </div>
+          <div class="scroll">
+            <table class="newton" aria-label="Newton iterates">
+              <thead><tr><th>step</th><th>x<sub>1</sub></th><th>&mu;<sub>1</sub></th><th>max |&part;&psi;|</th><th>&psi;(x; &mu;)</th></tr></thead>
+              <tbody id="newton-body"></tbody>
+            </table>
+          </div>
+          <figcaption>The acceptance rate <span class="tx">P\,e^{-M(\mu_1)}</span> for every tilt; the vertical line is
+            the slider of step 3. It peaks at <span class="tx">\mu_1^*</span>. The dots are Newton's iterates; the first one is
+            Genz's proposal.</figcaption>
+        </figure>
+        <figure>
+          <canvas id="cvE" class="sq" role="img" aria-label="Accepted and rejected proposals"></canvas>
+          <div class="controls">
+            <button type="button" id="redraw">New proposals</button>
+          </div>
+          <dl class="readout">
+            <div class="hi"><dt>accepted of 1,500 proposals</dt><dd id="rE-acc">&nbsp;</dd></div>
+            <div><dt>expected rate P e<sup>&minus;M</sup></dt><dd id="rE-exp">&nbsp;</dd></div>
+            <div><dt>largest e<sup>&psi;&minus;M</sup> among them</dt><dd id="rE-max">&nbsp;</dd></div>
+            <div><dt>speed-up over naive rejection</dt><dd id="rE-gain">&nbsp;</dd></div>
+          </dl>
+          <figcaption>A close-up of the box, with proposals for the tilt on the slider. <span class="key">Filled</span> dots
+            are accepted, exact draws of the truncated normal; <span class="key">rings</span> are rejected. The cross marks
+            <span class="tx">L\mathbf x^*</span>, where the weight is largest.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 5 ------------------------------------------------------------------------------------------------------ -->
+    <section class="step" id="result" aria-labelledby="h-res">
+      <div class="text">
+        <div class="no" aria-hidden="true">5</div>
+        <h2 id="h-res">What you get</h2>
+        <ul class="gets">
+          <li><h3>Exact, independent draws</h3>
+            <p>Every accepted proposal is an exact draw, independent of the others. One draw costs
+              <span class="tx">1/\alpha</span> proposals on average, and a proposal costs <span class="tx">d</span>
+              inverse-CDF evaluations, which tiltax runs as fixed-shape arrays under <code>jit</code> and
+              <code>vmap</code>.</p></li>
+          <li><h3>The probability, with an error bar</h3>
+            <p>The same proposals estimate <span class="tx">P</span>. The mean weight
+              <span class="tx">\hat P=\frac1N\sum_ie^{\psi(Z_i;\boldsymbol\mu^*)}</span> is unbiased for any tilt, and
+              since <span class="tx">e^{\psi}\le e^{\psi^*}</span>, its relative variance is at most
+              <span class="tx">1/\alpha-1</span>. A problem that is cheap to sample is cheap to integrate, however small
+              <span class="tx">P</span> is. tiltax's <code>log_normalizer</code> uses the same map with 12 randomly
+              shifted lattices (quasi-Monte Carlo).</p>
+            <div class="live" id="live-P">&nbsp;</div></li>
+          <li><h3>The order matters</h3>
+            <p>The variable order changes <span class="tx">C</span>, <span class="tx">\boldsymbol\ell</span>,
+              <span class="tx">\boldsymbol\upsilon</span> and so <span class="tx">\psi^*</span>, while
+              <span class="tx">P</span> stays the same. Hence
+              <span class="tx">\alpha(\pi')/\alpha(\pi)=\exp(\psi^*(\pi)-\psi^*(\pi'))</span>, and
+              <span class="tx">\psi^*</span> ranks orders. tiltax starts from the greedy order of Gibson, Glasbey and
+              Elston, which places first the variable least likely to satisfy its bounds;
+              <code>ordering="search"</code> then tries random transpositions and keeps those that lower
+              <span class="tx">\psi^*</span>.</p>
+            <div class="live" id="live-order">&nbsp;</div></li>
+        </ul>
+      </div>
+      <div class="figs">
+        <figure>
+          <canvas id="cvF" class="wide" role="img" aria-label="Acceptance rate against dimension for three samplers"></canvas>
+          <figcaption><span class="key">Acceptance rate against dimension</span> for the quickstart problem: the orthant
+            <span class="tx">X\ge1</span> of the equicorrelated normal with <span class="tx">\rho=\tfrac12</span>.
+            Naive rejection keeps <span class="tx">P</span>; Genz's proposal with its best bound keeps
+            <span class="tx">P/\bar\Phi(1)</span>; minimax tilting keeps <span class="tx">P\,e^{-\psi^*}</span>: 0.43 at
+            <span class="tx">d=100</span> and 0.32 at <span class="tx">d=500</span>. Harder problems fall faster: random correlated boxes drop
+            from <span class="tx">\alpha=0.91</span> at <span class="tx">d=10</span> to 0.30 at
+            <span class="tx">d=100</span> and 0.09 at <span class="tx">d=200</span>, where
+            <span class="tx">P\approx10^{-60}</span>. The draws stay exact at any <span class="tx">\alpha</span>; only
+            the cost changes.</figcaption>
+        </figure>
+        <figure>
+          <span class="label">The same problem in tiltax</span>
+          <pre><code id="code"></code></pre>
+          <figcaption><code>TruncatedMVN.create</code> runs the setup: the order, the Cholesky factor and the saddle
+            point. The comments show its results for the current box.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer>
+  <div class="inner">
+    <p>Notation follows the <a href="https://github.com/brunzema/tiltax/blob/main/docs/report/tiltax.pdf">tiltax
+      report</a>. Every figure is computed in your browser.</p>
+    <p>Z. I. Botev (2017). The normal law under linear restrictions: simulation and estimation via minimax tilting.
+      <i>Journal of the Royal Statistical Society B</i> 79(1), 125&ndash;148.
+      <a href="https://doi.org/10.1111/rssb.12162">doi:10.1111/rssb.12162</a>
+      &middot; <a href="https://github.com/brunzema/tiltax">github.com/brunzema/tiltax</a></p>
+  </div>
+</footer>
+
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+(() => {
+"use strict";
+// Numerics: log Phi, log mass of an interval, inverse CDF in log space, truncated normal draws.
+const LOG_2PI_HALF = 0.5 * Math.log(2 * Math.PI);
+const SQRT_2PI = Math.sqrt(2 * Math.PI);
+function halfMinus(t) { // Phi(t) - 1/2 for t >= 0, no cancellation
+  if (t === Infinity) return 0.5;
+  if (t < 5) {
+    const t2 = t * t; let term = t, sum = t;
+    for (let n = 1; n < 200; n++) { term *= t2 / (2 * n + 1); sum += term; if (term < 1e-17 * sum) break; }
+    return Math.exp(-0.5 * t2 - LOG_2PI_HALF) * sum;
+  }
+  return 0.5 - Math.exp(logPhiTail(t));
+}
+function logPhiTail(t) { // log Phic(t) for t >= 3, Laplace's continued fraction for the Mills ratio
+  const n = 8 + Math.ceil(900 / (t * t));
+  let r = t;
+  for (let k = n; k >= 1; k--) r = t + k / r;
+  return -0.5 * t * t - LOG_2PI_HALF - Math.log(r);
+}
+function logPhi(x) { // log Phi(x)
+  if (x === -Infinity) return -Infinity;
+  if (x === Infinity) return 0;
+  if (x > 0) return Math.log1p(-Math.exp(logPhi(-x)));
+  const t = -x;
+  if (t < 3) return Math.log(0.5 - halfMinus(t));
+  return logPhiTail(t);
+}
+function log1mexp(x) { return x > -Math.LN2 ? Math.log(-Math.expm1(x)) : Math.log1p(-Math.exp(x)); }
+function logZm(a, b) { // log P(a < Z < b)
+  if (b < 0) { const t = a; a = -b; b = -t; }
+  if (a >= 0) {
+    const la = logPhi(-a), lb = b === Infinity ? -Infinity : logPhi(-b);
+    return la + log1mexp(lb - la);
+  }
+  return Math.log(halfMinus(-a) + halfMinus(b));
+}
+function horner(c, x) { let o = c[0]; for (let i = 1; i < c.length; i++) o = o * x + c[i]; return o; }
+const P0 = [-5.99633501014107895267e1, 9.80010754185999661536e1, -5.66762857469070293439e1, 1.39312609387279679503e1, -1.23916583867381258016e0];
+const Q0 = [1.0, 1.95448858338141759834e0, 4.67627912898881538453e0, 8.63602421390890590575e1, -2.25462687854119370527e2, 2.00260212380060660359e2, -8.20372256168333339912e1, 1.59056225126211695515e1, -1.18331621121330003142e0];
+const P1 = [4.05544892305962419923e0, 3.15251094599893866154e1, 5.71628192246421288162e1, 4.40805073893200834700e1, 1.46849561928858024014e1, 2.18663306850790267539e0, -1.40256079171354495875e-1, -3.50424626827848203418e-2, -8.57456785154685413611e-4];
+const Q1 = [1.0, 1.57799883256466749731e1, 4.53907635128879210584e1, 4.13172038254672030440e1, 1.50425385692907503408e1, 2.50464946208309415979e0, -1.42182922854787788574e-1, -3.80806407691578277194e-2, -9.33259480895457427372e-4];
+const P2 = [3.23774891776946035970e0, 6.91522889068984211695e0, 3.93881025292474443415e0, 1.33303460815807542389e0, 2.01485389549179081538e-1, 1.23716634817820021358e-2, 3.01581553508235416007e-4, 2.65806974686737550832e-6, 6.23974539184983293730e-9];
+const Q2 = [1.0, 6.02427039364742014255e0, 3.67983563856160859403e0, 1.37702099489081330271e0, 2.16236993594496635890e-1, 1.34204006088543189037e-2, 3.28014464682127739104e-4, 2.89247864745380683936e-6, 6.79019408009981274425e-9];
+const LOG_1M_EXP_M2 = Math.log1p(-Math.exp(-2));
+function ndtriExp(y) { // x with log Phi(x) = y (Cephes ndtri in log space)
+  if (y >= 0) return Infinity;
+  if (y === -Infinity) return -Infinity;
+  const small = y <= -2, big = y > LOG_1M_EXP_M2;
+  if (!small && !big) {
+    const w = Math.exp(y) - 0.5, ww = w * w;
+    return SQRT_2PI * (w + w * ww * horner(P0, ww) / horner(Q0, ww));
+  }
+  const lt = big ? Math.log(-Math.expm1(y)) : y;
+  const z = Math.sqrt(-2 * lt), iz = 1 / z;
+  const corr = z >= 8 ? horner(P2, iz) / horner(Q2, iz) : horner(P1, iz) / horner(Q1, iz);
+  const xt = z - Math.log(z) / z - corr * iz;
+  return small ? -xt : xt;
+}
+function tnIcdf(l, u, v) { // draw from N(0,1) truncated to [l, u] with uniform v; returns [x, log mass]
+  const flip = u < 0, a = flip ? -u : l, b = flip ? -l : u;
+  let x, lm;
+  if (a >= 0) {
+    const la = logPhi(-a), lb = b === Infinity ? -Infinity : logPhi(-b), k = log1mexp(lb - la);
+    x = -ndtriExp(la + Math.log1p(-v * Math.exp(k))); lm = la + k;
+  } else {
+    const ha = halfMinus(-a), hb = halfMinus(b), m = ha + hb;
+    const p = (0.5 - ha) + v * m, q = Math.exp(logPhi(-b)) + (1 - v) * m;
+    x = p < 0.5 ? ndtriExp(Math.log(p)) : -ndtriExp(Math.log(q)); lm = Math.log(m);
+  }
+  if (flip) x = -x;
+  return [Math.min(Math.max(x, l), u), lm];
+}
+// The 2D problem: greedy order, Cholesky, scaled bounds, saddle point by damped Newton, bounds M(mu), exact P.
+const INV_SQRT_2PI = 1 / Math.sqrt(2 * Math.PI);
+function dens(a, b) { // [pl, pu, w]: phi(a)/Zm, phi(b)/Zm, log Zm
+  const w = logZm(a, b);
+  return [Math.exp(-0.5 * a * a - w) * INV_SQRT_2PI, Math.exp(-0.5 * b * b - w) * INV_SQRT_2PI, w];
+}
+function meanVar(a, b) { // P = E[T], Delta = Var[T] - 1
+  const [pl, pu] = dens(a, b), P = pl - pu;
+  const ta = isFinite(a) ? a * pl : 0, tb = isFinite(b) ? b * pu : 0;
+  return [P, ta - tb - P * P];
+}
+function setupProblem(rho, l, u, order) {
+  const r = [logZm(l[0], u[0]), logZm(l[1], u[1])];
+  const greedy = r[1] < r[0] ? [1, 0] : [0, 1];
+  const perm = order || greedy;
+  const [ia, ib] = perm, s = Math.sqrt(1 - rho * rho);
+  const ell = [l[ia], l[ib] / s], ups = [u[ia], u[ib] / s], c = rho / s;
+  const pr = { rho, l, u, perm, greedy, s, c, ell, ups };
+  // the two tilted intervals and psi; mu_2 = 0
+  pr.int1 = mu => [ell[0] - mu, ups[0] - mu];
+  pr.int2 = z1 => [ell[1] - c * z1, ups[1] - c * z1];
+  pr.psi = (z1, mu) => { const i1 = pr.int1(mu), i2 = pr.int2(z1); return logZm(i1[0], i1[1]) + 0.5 * mu * mu - mu * z1 + logZm(i2[0], i2[1]); };
+  pr.grad = (x1, mu) => {
+    const i1 = pr.int1(mu), i2 = pr.int2(x1), [P1, D1] = meanVar(i1[0], i1[1]), [P2, D2] = meanVar(i2[0], i2[1]);
+    return { g: [c * P2 - mu, mu - x1 + P1], J: [[c * c * D2, -1], [-1, 1 + D1]], P1, P2, D1, D2 };
+  };
+  // damped Newton from the warm start (zbar_1, 0), Armijo on F = |g|^2 / 2
+  const zbar = meanVar(ell[0], ups[0])[0];
+  let y = [zbar, 0];
+  const merit = y => { const g = pr.grad(y[0], y[1]).g, f = 0.5 * (g[0] * g[0] + g[1] * g[1]); return isNaN(f) ? Infinity : f; };
+  const iters = [];
+  let converged = false;
+  for (let it = 0; it <= 100; it++) {
+    const { g, J } = pr.grad(y[0], y[1]);
+    const f0 = 0.5 * (g[0] * g[0] + g[1] * g[1]);
+    iters.push({ x1: y[0], mu1: y[1], gnorm: Math.max(Math.abs(g[0]), Math.abs(g[1])), psi: pr.psi(y[0], y[1]) });
+    if (Math.abs(g[0]) <= 1e-10 && Math.abs(g[1]) <= 1e-10) { converged = true; break; }
+    if (it === 100) break;
+    const det = J[0][0] * J[1][1] - J[0][1] * J[1][0];
+    let st = [-(J[1][1] * g[0] - J[0][1] * g[1]) / det, -(-J[1][0] * g[0] + J[0][0] * g[1]) / det];
+    if (!isFinite(st[0]) || !isFinite(st[1])) st = [-g[0], -g[1]];
+    let t = 1, f;
+    while (true) { f = merit([y[0] + t * st[0], y[1] + t * st[1]]); if (!(f > (1 - 1e-4 * t) * f0 && t > 1e-8)) break; t *= 0.5; }
+    if (!(f < f0)) break;
+    y = [y[0] + t * st[0], y[1] + t * st[1]];
+  }
+  pr.iters = iters; pr.converged = converged; pr.zbar = zbar;
+  pr.x1 = y[0]; pr.mu = y[1]; pr.psiStar = pr.psi(y[0], y[1]);
+  pr.x2 = pr.grad(y[0], y[1]).P2;
+  // M(mu): the smallest valid bound with tilt mu, max of the concave psi(., mu) over z1 in [ell1, ups1]
+  pr.bound = mu => {
+    const d = z1 => { const i2 = pr.int2(z1); return c * meanVar(i2[0], i2[1])[0] - mu; };
+    let lo = ell[0], hi = ups[0], z;
+    if (d(lo) <= 0) z = lo; else if (d(hi) >= 0) z = hi;
+    else { for (let k = 0; k < 64; k++) { const m = 0.5 * (lo + hi); if (d(m) > 0) lo = m; else hi = m; } z = 0.5 * (lo + hi); }
+    return [pr.psi(z, mu), z];
+  };
+  // log f(z1) = log phi(z1) + log Zm2(z1): the target's z1-marginal times P; log g(z1; mu) the proposal's
+  pr.logTarget = z1 => { const i2 = pr.int2(z1); return -0.5 * z1 * z1 - LOG_2PI_HALF + logZm(i2[0], i2[1]); };
+  pr.logProposal = (z1, mu) => { const i1 = pr.int1(mu); return -0.5 * (z1 - mu) ** 2 - LOG_2PI_HALF - logZm(i1[0], i1[1]); };
+  // E_g[e^(psi - ref)] and E_g[e^(2 (psi - ref))] for tilt mu, by Simpson's rule in z1 over [ell1, ups1]
+  pr.moments = (mu, ref, n = 1200) => {
+    const a = ell[0], h = (ups[0] - a) / n; let s1 = 0, s2 = 0;
+    for (let i = 0; i <= n; i++) {
+      const z1 = a + i * h, wt = i === 0 || i === n ? 1 : i % 2 ? 4 : 2, lf = pr.logTarget(z1) - ref;
+      s1 += wt * Math.exp(lf); s2 += wt * Math.exp(2 * lf - pr.logProposal(z1, mu));
+    }
+    return [s1 * h / 3, s2 * h / 3];
+  };
+  pr.logP = pr.psiStar + Math.log(pr.moments(pr.mu, pr.psiStar)[0]);
+  pr.alpha = Math.exp(pr.logP - pr.psiStar);
+  return pr;
+}
+// ---- state ------------------------------------------------------------------------------------------------------
+const DEFAULT = { rho: -0.6, l: [2.0, 1.5], u: [3.5, 3.0] };
+const S = { rho: DEFAULT.rho, l: DEFAULT.l.slice(), u: DEFAULT.u.slice(), mu: 0, follow: true, seed: 7 };
+const XR = [-3.2, 5.2];            // the x view, both axes
+const LIM = [-3.0, 5.0], MINW = 0.2;
+const NB = 1500, NN = 3000;        // proposals per figure, naive draws
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let PR = null, D = {};             // the problem and everything derived from it
+
+function mulberry32(a) {
+  return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return (((t ^ (t >>> 14)) >>> 0) + 0.5) / 4294967296; };
+}
+let bankB, bankE, bankN;
+function makeBanks() {
+  let r = mulberry32(S.seed * 7919 + 1);
+  bankB = Float64Array.from({ length: 2 * NB }, r);
+  r = mulberry32(S.seed * 104729 + 3);
+  bankE = Float64Array.from({ length: 3 * NB }, r);
+  r = mulberry32(12345);
+  bankN = new Float64Array(2 * NN);
+  for (let i = 0; i < NN; i++) { const a = r(), b = r(), q = Math.sqrt(-2 * Math.log(a));
+    bankN[2 * i] = q * Math.cos(2 * Math.PI * b); bankN[2 * i + 1] = q * Math.sin(2 * Math.PI * b); }
+}
+
+// the tilted sequential proposal from uniforms; mu = 0 is Genz's
+function propose(pr, mu, bank, stride) {
+  const n = NB, out = { z1: new Float64Array(n), z2: new Float64Array(n), psi: new Float64Array(n),
+    x: new Float64Array(2 * n), u: new Float64Array(n) };
+  const i1 = pr.int1(mu);
+  for (let i = 0; i < n; i++) {
+    const [t1, m1] = tnIcdf(i1[0], i1[1], bank[stride * i]);
+    const z1 = mu + t1, i2 = pr.int2(z1);
+    const [z2, m2] = tnIcdf(i2[0], i2[1], bank[stride * i + 1]);
+    out.z1[i] = z1; out.z2[i] = z2; out.psi[i] = m1 + 0.5 * mu * mu - mu * z1 + m2;
+    const xa = z1, xb = pr.rho * z1 + pr.s * z2;
+    out.x[2 * i + pr.perm[0]] = xa; out.x[2 * i + pr.perm[1]] = xb;
+    if (stride > 2) out.u[i] = bank[stride * i + 2];
+  }
+  return out;
+}
+
+function muRange(pr) {
+  const lo = Math.min(0, pr.mu) - 1.5, hi = Math.max(0, pr.mu) + 1.5;
+  return [Math.floor(lo * 4) / 4, Math.ceil(hi * 4) / 4];
+}
+
+function compute() {
+  PR = setupProblem(S.rho, S.l, S.u);
+  const rng = muRange(PR);
+  if (S.follow) S.mu = PR.mu;
+  S.mu = Math.min(rng[1], Math.max(rng[0], S.mu));
+  D.rng = rng;
+  // naive draws
+  let inside = 0; const s = Math.sqrt(1 - S.rho * S.rho);
+  D.naive = new Float64Array(2 * NN);
+  for (let i = 0; i < NN; i++) {
+    const a = bankN[2 * i], b = bankN[2 * i + 1], x = a, y = S.rho * a + s * b;
+    D.naive[2 * i] = x; D.naive[2 * i + 1] = y;
+    if (x >= S.l[0] && x <= S.u[0] && y >= S.l[1] && y <= S.u[1]) inside++;
+  }
+  D.inside = inside;
+  D.P = Math.exp(PR.logP);
+  // Genz
+  D.genz = propose(PR, 0, bankB, 2);
+  D.M0 = PR.bound(0)[0];
+  const m0 = PR.moments(0, PR.logP); D.rv0 = m0[1] / (m0[0] * m0[0]) - 1;
+  // the alpha(mu) curve
+  const K = 241; D.curve = [];
+  for (let k = 0; k < K; k++) { const mu = rng[0] + (rng[1] - rng[0]) * k / (K - 1);
+    D.curve.push([mu, Math.exp(PR.logP - PR.bound(mu)[0])]); }
+  // the two orders
+  D.orders = [setupProblem(S.rho, S.l, S.u, [0, 1]), setupProblem(S.rho, S.l, S.u, [1, 0])];
+  computeTilt();
+}
+function computeTilt() {
+  const [M, zm] = PR.bound(S.mu);
+  D.M = M; D.zm = zm; D.alpha = Math.exp(PR.logP - M);
+  const m = PR.moments(S.mu, PR.logP); D.rv = m[1] / (m[0] * m[0]) - 1;
+  D.prop = propose(PR, S.mu, bankE, 3);
+  let acc = 0, mx = -Infinity, sw = 0, sw2 = 0;
+  D.accept = new Uint8Array(NB);
+  for (let i = 0; i < NB; i++) {
+    const r = D.prop.psi[i] - M; mx = Math.max(mx, r);
+    if (Math.log(D.prop.u[i]) < r) { D.accept[i] = 1; acc++; }
+    const w = Math.exp(r); sw += w; sw2 += w * w;
+  }
+  D.acc = acc; D.maxr = mx;
+  const mean = sw / NB, sd = Math.sqrt(Math.max(0, sw2 / NB - mean * mean) * NB / (NB - 1));
+  D.Phat = Math.exp(M) * mean; D.Pse = Math.exp(M) * sd / Math.sqrt(NB);
+}
+
+// ---- formatting -------------------------------------------------------------------------------------------------
+const SUP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵',
+  '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+function sci(x, sig = 3) {
+  if (!isFinite(x)) return String(x);
+  if (x === 0) return '0';
+  const e = Math.floor(Math.log10(Math.abs(x)));
+  if (e >= -2 && e < 4) return x.toPrecision(sig);
+  let m = (x / Math.pow(10, e)).toFixed(sig - 1);
+  let ee = e; if (Math.abs(parseFloat(m)) >= 10) { m = (parseFloat(m) / 10).toFixed(sig - 1); ee++; }
+  return m + ' × 10' + String(ee).split('').map(c => SUP[c]).join('');
+}
+function minus(s) { return String(s).replace(/-/g, '−'); }
+function f(x, d = 4) { return minus(x.toFixed(d)); }
+function oneIn(p) {
+  const n = 1 / p;
+  if (n < 1000) return '1 in ' + Math.round(n).toLocaleString('en-US');
+  const e = Math.floor(Math.log10(n)), r = Math.round(n / Math.pow(10, e - 2)) * Math.pow(10, e - 2);
+  if (n < 1e9) return '1 in ' + r.toLocaleString('en-US');
+  return '1 in ' + sci(n, 3);
+}
+function pct(a) { return a >= 0.995 && a < 1 ? (100 * a).toFixed(1) + '%' : (100 * a).toPrecision(3) + '%'; }
+const $ = id => document.getElementById(id);
+const set = (id, t) => { const e = $(id); if (e && e.textContent !== t) e.textContent = t; };
+
+// ---- colors -----------------------------------------------------------------------------------------------------
+let COL = {};
+function readColors() {
+  const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim();
+  COL = { bg: g('--bg'), surface: g('--surface'), fg: g('--fg'), muted: g('--muted'), rule: g('--rule'), dot: g('--dot'),
+    off: g('--dot-off'), a: [g('--a0'), g('--a1'), g('--a2'), g('--a3'), g('--a4')], reject: g('--reject'),
+    mono: g('--f-mono'), display: g('--f-display') };
+}
+function rgba(hex, a) {
+  const h = hex.replace('#', ''), n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+// ---- canvas helpers ---------------------------------------------------------------------------------------------
+function prep(cv) {
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = COL.surface; ctx.fillRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+function fitView(w, h, rect, pad) { // equal scale in x and y
+  const s = Math.min((w - 2 * pad) / (rect[1] - rect[0]), (h - 2 * pad) / (rect[3] - rect[2]));
+  const cx = (rect[0] + rect[1]) / 2, cy = (rect[2] + rect[3]) / 2;
+  return { s, px: x => w / 2 + (x - cx) * s, py: y => h / 2 - (y - cy) * s, dx: p => cx + (p - w / 2) / s,
+    dy: p => cy - (p - h / 2) / s, x0: cx - w / 2 / s, x1: cx + w / 2 / s, y0: cy - h / 2 / s, y1: cy + h / 2 / s };
+}
+function dot(ctx, x, y, r) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 2 * Math.PI); }
+function font(ctx, size, kind = 'mono', weight = 400) {
+  ctx.font = `${weight} ${size}px ${kind === 'mono' ? COL.mono : COL.display}`; }
+
+// halftone: the density of N(0, R) on a lattice; inside the box, the truncated density in blue
+function halftone(ctx, v, rho, box, blue) {
+  const p = (v.x1 - v.x0) / 40, R = 0.46 * p * v.s, q = 1 - rho * rho;
+  const m2 = (x, y) => (x * x - 2 * rho * x * y + y * y) / q;
+  const inBox = (x, y) => box && x >= box.l[0] && x <= box.u[0] && y >= box.l[1] && y <= box.u[1];
+  let vmin = Infinity;
+  if (blue) for (let i = Math.ceil(v.x0 / p); i * p <= v.x1; i++) for (let j = Math.ceil(v.y0 / p); j * p <= v.y1; j++)
+    if (inBox(i * p, j * p)) vmin = Math.min(vmin, m2(i * p, j * p));
+  const gray = new Path2D(), blues = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
+  for (let i = Math.ceil(v.x0 / p); i * p <= v.x1; i++) for (let j = Math.ceil(v.y0 / p); j * p <= v.y1; j++) {
+    const x = i * p, y = j * p, m = m2(x, y), X = v.px(x), Y = v.py(y);
+    if (blue && inBox(x, y)) {
+      const rel = Math.exp(-0.5 * (m - vmin)), r = Math.max(0.7, R * Math.sqrt(rel));
+      const k = Math.min(3, Math.floor(4 * Math.pow(rel, 0.7)));
+      blues[k].moveTo(X + r, Y); blues[k].arc(X, Y, r, 0, 2 * Math.PI);
+    } else if (m < 3.1 * 3.1) {
+      const r = Math.max(0.6, R * Math.sqrt(Math.exp(-0.5 * m)));
+      gray.moveTo(X + r, Y); gray.arc(X, Y, r, 0, 2 * Math.PI);
+    }
+  }
+  ctx.fillStyle = COL.dot; ctx.fill(gray);
+  blues.forEach((b, k) => { ctx.fillStyle = COL.a[k + 1]; ctx.fill(b); });
+}
+function axesX(ctx, v, w, h, names = ['x₁', 'x₂']) {
+  ctx.strokeStyle = COL.rule; ctx.lineWidth = 1; ctx.beginPath();
+  ctx.moveTo(v.px(0), 0); ctx.lineTo(v.px(0), h); ctx.moveTo(0, v.py(0)); ctx.lineTo(w, v.py(0)); ctx.stroke();
+  font(ctx, 11); ctx.fillStyle = COL.muted; ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'right'; ctx.fillText(names[0], w - 6, v.py(0) - 5);
+  ctx.textAlign = 'left'; ctx.fillText(names[1], v.px(0) + 5, 13);
+  ctx.textAlign = 'center';
+  for (let t = Math.ceil(v.x0); t <= v.x1; t++) if (t !== 0) {
+    ctx.fillRect(v.px(t) - 0.5, v.py(0) - 2, 1, 4); }
+  for (let t = Math.ceil(v.y0); t <= v.y1; t++) if (t !== 0) ctx.fillRect(v.px(0) - 2, v.py(t) - 0.5, 4, 1);
+}
+function drawBox(ctx, v, hot) {
+  const x0 = v.px(S.l[0]), x1 = v.px(S.u[0]), y0 = v.py(S.u[1]), y1 = v.py(S.l[1]);
+  ctx.strokeStyle = COL.fg; ctx.lineWidth = 1.6; ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+  for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) {
+    ctx.fillStyle = COL.fg; ctx.fillRect(x - 4, y - 4, 8, 8);
+    ctx.strokeStyle = COL.surface; ctx.lineWidth = 1.5; ctx.strokeRect(x - 4, y - 4, 8, 8);
+  }
+}
+const views = new Map();
+function xView(cv, w, h) { const v = fitView(w, h, [XR[0], XR[1], XR[0], XR[1]], 6); views.set(cv, v); return v; }
+
+// ---- figure A: the problem --------------------------------------------------------------------------------------
+function drawA() {
+  const cv = $('cvA'), { ctx, w, h } = prep(cv), v = xView(cv, w, h);
+  axesX(ctx, v, w, h);
+  halftone(ctx, v, S.rho, S, true);
+  const pts = new Path2D(), hit = new Path2D();
+  for (let i = 0; i < NN; i++) {
+    const x = D.naive[2 * i], y = D.naive[2 * i + 1];
+    const inb = x >= S.l[0] && x <= S.u[0] && y >= S.l[1] && y <= S.u[1];
+    (inb ? hit : pts).moveTo(v.px(x) + (inb ? 3 : 1.1), v.py(y));
+    (inb ? hit : pts).arc(v.px(x), v.py(y), inb ? 3 : 1.1, 0, 2 * Math.PI);
+  }
+  ctx.fillStyle = rgba(COL.fg, 0.55); ctx.fill(pts);
+  ctx.fillStyle = COL.a[4]; ctx.fill(hit);
+  drawBox(ctx, v);
+  cv.setAttribute('aria-label', `Correlated normal with rho ${S.rho.toFixed(2)} and the box; P = ${sci(D.P)}`);
+}
+
+// ---- figure B: sequential draws in x and z ----------------------------------------------------------------------
+function zRegion(pr) {
+  const [l1, l2] = pr.ell, [u1, u2] = pr.ups, c = pr.c;
+  return [[l1, l2 - c * l1], [u1, l2 - c * u1], [u1, u2 - c * u1], [l1, u2 - c * l1]];
+}
+function zView(w, h, pr, extra) {
+  let x0 = -3, x1 = 3, y0 = -3, y1 = 3;
+  for (const [x, y] of zRegion(pr).concat(extra || [])) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const px = 0.06 * (x1 - x0), py = 0.06 * (y1 - y0);
+  return fitView(w, h, [x0 - px, x1 + px, y0 - py, y1 + py], 6);
+}
+function weightDots(ctx, v, xs, ys, psi, n) {
+  let mx = -Infinity, mn = Infinity;
+  for (let i = 0; i < n; i++) { mx = Math.max(mx, psi[i]); mn = Math.min(mn, psi[i]); }
+  const bins = 6, paths = Array.from({ length: bins }, () => new Path2D());
+  for (let i = 0; i < n; i++) {
+    const w = Math.exp(psi[i] - mx), k = Math.min(bins - 1, Math.floor(w * bins));
+    paths[k].moveTo(v.px(xs(i)) + 2.1, v.py(ys(i))); paths[k].arc(v.px(xs(i)), v.py(ys(i)), 2.1, 0, 2 * Math.PI);
+  }
+  paths.forEach((p, k) => { ctx.fillStyle = rgba(COL.a[4], 0.12 + 0.88 * (k + 0.5) / bins); ctx.fill(p); });
+  return [mn, mx];
+}
+function drawB() {
+  const g = D.genz;
+  { const cv = $('cvBx'), { ctx, w, h } = prep(cv), v = xView(cv, w, h);
+    axesX(ctx, v, w, h); halftone(ctx, v, S.rho, null, false);
+    D.wr = weightDots(ctx, v, i => g.x[2 * i], i => g.x[2 * i + 1], g.psi, NB);
+    drawBox(ctx, v); }
+  { const cv = $('cvBz'), { ctx, w, h } = prep(cv), v = zView(w, h, PR);
+    // the standard normal in z, the strip, the draws
+    const p = Math.max(v.x1 - v.x0, v.y1 - v.y0) / 40, R = 0.46 * p * v.s, gray = new Path2D();
+    for (let i = Math.ceil(v.x0 / p); i * p <= v.x1; i++) for (let j = Math.ceil(v.y0 / p); j * p <= v.y1; j++) {
+      const x = i * p, y = j * p, m = x * x + y * y; if (m > 3.1 * 3.1) continue;
+      const r = Math.max(0.6, R * Math.exp(-0.25 * m)); gray.moveTo(v.px(x) + r, v.py(y)); gray.arc(v.px(x), v.py(y), r, 0, 2 * Math.PI); }
+    ctx.fillStyle = COL.dot; ctx.fill(gray);
+    axesX(ctx, v, w, h, ['z₁', 'z₂']);
+    const reg = zRegion(PR);
+    ctx.beginPath(); reg.forEach(([x, y], k) => k ? ctx.lineTo(v.px(x), v.py(y)) : ctx.moveTo(v.px(x), v.py(y))); ctx.closePath();
+    ctx.fillStyle = rgba(COL.a[2], 0.12); ctx.fill();
+    ctx.strokeStyle = COL.fg; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = COL.muted; ctx.lineWidth = 1; ctx.beginPath();
+    for (const z of [PR.ell[0], PR.ups[0]]) { ctx.moveTo(v.px(z), 0); ctx.lineTo(v.px(z), h); }
+    ctx.stroke(); ctx.setLineDash([]);
+    weightDots(ctx, v, i => g.z1[i], i => g.z2[i], g.psi, NB);
+    font(ctx, 11); ctx.fillStyle = COL.muted; ctx.textAlign = 'center';
+    ctx.fillText('ℓ₁', v.px(PR.ell[0]), h - 8); ctx.fillText('υ₁', v.px(PR.ups[0]), h - 8);
+  }
+}
+
+// ---- figure C: proposal and target along z1 ---------------------------------------------------------------------
+function drawC() {
+  const cv = $('cvC'), { ctx, w, h } = prep(cv);
+  const L = 46, Rm = 14, T = 16, gap = 30, H1 = Math.round((h - T - gap - 26) * 0.7), H2 = h - T - gap - 26 - H1;
+  const a = PR.ell[0], b = PR.ups[0], pad = 0.12 * (b - a), xa = a - pad, xb = b + pad;
+  const X = z => L + (z - xa) / (xb - xa) * (w - L - Rm);
+  const n = 260, zs = [], gs = [], ts = [], ks = [];
+  for (let i = 0; i <= n; i++) { const z = a + (b - a) * i / n; zs.push(z);
+    const lg = PR.logProposal(z, S.mu), lt = PR.logTarget(z) - D.M;
+    gs.push(Math.exp(lg)); ts.push(Math.exp(lt)); ks.push(Math.min(1, Math.exp(lt - lg))); }
+  const ymax = 1.12 * Math.max(...gs);
+  const Y = y => T + H1 - y / ymax * H1, top2 = T + H1 + gap, Y2 = y => top2 + H2 - y * H2;
+  // grid and axes
+  ctx.strokeStyle = COL.rule; ctx.lineWidth = 1; ctx.beginPath();
+  ctx.moveTo(L, T + H1 + 0.5); ctx.lineTo(w - Rm, T + H1 + 0.5);
+  ctx.moveTo(L, top2 + H2 + 0.5); ctx.lineTo(w - Rm, top2 + H2 + 0.5);
+  ctx.moveTo(L, Y2(1) + 0.5); ctx.lineTo(w - Rm, Y2(1) + 0.5); ctx.stroke();
+  font(ctx, 11); ctx.fillStyle = COL.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.fillText('1', L - 6, Y2(1)); ctx.fillText('0', L - 6, Y2(0));
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  const step = (xb - xa) > 3 ? 1 : (xb - xa) > 1.2 ? 0.5 : 0.25;
+  for (let t = Math.ceil(xa / step) * step; t <= xb; t += step) {
+    ctx.fillRect(X(t) - 0.5, top2 + H2, 1, 4); ctx.fillText(minus(+t.toFixed(2)), X(t), top2 + H2 + 6); }
+  ctx.textAlign = 'right'; ctx.fillText('z₁', w - Rm, top2 + H2 + 6);
+  // interval ends
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = COL.muted; ctx.beginPath();
+  for (const z of [a, b]) { ctx.moveTo(X(z), T - 4); ctx.lineTo(X(z), top2 + H2); } ctx.stroke(); ctx.setLineDash([]);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillStyle = COL.muted;
+  ctx.fillText('ℓ₁', X(a), T - 3); ctx.fillText('υ₁', X(b), T - 3);
+  // filled target
+  ctx.beginPath(); ctx.moveTo(X(a), Y(0)); zs.forEach((z, i) => ctx.lineTo(X(z), Y(ts[i]))); ctx.lineTo(X(b), Y(0)); ctx.closePath();
+  ctx.fillStyle = rgba(COL.a[3], 0.32); ctx.fill();
+  ctx.beginPath(); zs.forEach((z, i) => i ? ctx.lineTo(X(z), Y(ts[i])) : ctx.moveTo(X(z), Y(ts[i])));
+  ctx.strokeStyle = COL.a[3]; ctx.lineWidth = 1.5; ctx.stroke();
+  // proposal line
+  ctx.beginPath(); zs.forEach((z, i) => i ? ctx.lineTo(X(z), Y(gs[i])) : ctx.moveTo(X(z), Y(gs[i])));
+  ctx.strokeStyle = COL.fg; ctx.lineWidth = 2; ctx.stroke();
+  // touch point
+  const zt = D.zm, gt = Math.exp(PR.logProposal(zt, S.mu));
+  ctx.fillStyle = COL.fg; ctx.beginPath(); dot(ctx, X(zt), Y(gt), 4); ctx.fill();
+  ctx.strokeStyle = COL.surface; ctx.lineWidth = 1.5; ctx.stroke();
+  // labels
+  font(ctx, 12, 'display', 600); ctx.textBaseline = 'alphabetic';
+  const iG = Math.round(n * 0.12), iT = Math.round(n * 0.55);
+  const lab = (txt, x, y, col, al) => { ctx.textAlign = al; ctx.fillStyle = col; ctx.fillText(txt, x, y); };
+  const gxi = gs.indexOf(Math.max(...gs));
+  lab('proposal g(z₁; μ₁)', Math.min(w - Rm - 4, Math.max(L + 4, X(zs[gxi]) + 8)), Math.max(T + 14, Y(gs[gxi]) + 2),
+    COL.fg, X(zs[gxi]) > (L + w) / 2 ? 'right' : 'left');
+  const right = X(zs[gxi]) < (L + w) / 2;
+  lab(`filled area = α = ${D.alpha.toFixed(3)}`, right ? w - Rm - 6 : L + 6, T + 34, COL.a[4], right ? 'right' : 'left');
+  // bottom: keep probability
+  ctx.beginPath(); ctx.moveTo(X(a), Y2(0)); zs.forEach((z, i) => ctx.lineTo(X(z), Y2(ks[i]))); ctx.lineTo(X(b), Y2(0)); ctx.closePath();
+  ctx.fillStyle = rgba(COL.a[3], 0.18); ctx.fill();
+  ctx.beginPath(); zs.forEach((z, i) => i ? ctx.lineTo(X(z), Y2(ks[i])) : ctx.moveTo(X(z), Y2(ks[i])));
+  ctx.strokeStyle = COL.a[3]; ctx.lineWidth = 1.5; ctx.stroke();
+  font(ctx, 11); ctx.fillStyle = COL.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+  ctx.fillText('chance of keeping, e^(ψ − M)', L + 2, top2 - 4);
+}
+
+// ---- figure D: alpha against the tilt ---------------------------------------------------------------------------
+function drawD() {
+  const cv = $('cvD'), { ctx, w, h } = prep(cv);
+  const L = 58, Rm = 14, T = 30, B = 34, [m0, m1] = D.rng;
+  const X = m => L + (m - m0) / (m1 - m0) * (w - L - Rm), Y = a => T + (1 - a) * (h - T - B);
+  ctx.strokeStyle = COL.rule; ctx.lineWidth = 1; ctx.beginPath();
+  for (const a of [0, 0.25, 0.5, 0.75, 1]) { ctx.moveTo(L, Y(a) + 0.5); ctx.lineTo(w - Rm, Y(a) + 0.5); } ctx.stroke();
+  font(ctx, 11); ctx.fillStyle = COL.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (const a of [0, 0.25, 0.5, 0.75, 1]) ctx.fillText(String(a), L - 6, Y(a));
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  const st = (m1 - m0) > 5 ? 1 : 0.5;
+  for (let t = Math.ceil(m0 / st) * st; t <= m1 + 1e-9; t += st) { ctx.fillRect(X(t) - 0.5, h - B, 1, 4);
+    ctx.fillText(minus(+t.toFixed(1)), X(t), h - B + 6); }
+  ctx.textAlign = 'right'; ctx.fillText('μ₁', w - Rm, h - B + 18);
+  ctx.save(); ctx.translate(12, T + (h - T - B) / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center';
+  ctx.fillText('acceptance α', 0, 0); ctx.restore();
+  // curve
+  ctx.beginPath(); D.curve.forEach(([m, a], i) => i ? ctx.lineTo(X(m), Y(a)) : ctx.moveTo(X(m), Y(a)));
+  ctx.lineTo(X(m1), Y(0)); ctx.lineTo(X(m0), Y(0)); ctx.closePath(); ctx.fillStyle = rgba(COL.a[3], 0.12); ctx.fill();
+  ctx.beginPath(); D.curve.forEach(([m, a], i) => i ? ctx.lineTo(X(m), Y(a)) : ctx.moveTo(X(m), Y(a)));
+  ctx.strokeStyle = COL.a[3]; ctx.lineWidth = 2; ctx.stroke();
+  // naive level
+  ctx.setLineDash([3, 4]); ctx.strokeStyle = COL.muted; ctx.lineWidth = 1; ctx.beginPath();
+  ctx.moveTo(L, Y(D.P)); ctx.lineTo(w - Rm, Y(D.P)); ctx.stroke(); ctx.setLineDash([]);
+  font(ctx, 11); ctx.fillStyle = COL.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+  ctx.fillText('naive rejection, P = ' + sci(D.P), w - Rm - 2, Y(D.P) - 3);
+  // Newton iterates
+  const it = PR.iters;
+  it.forEach((p, k) => { const a = Math.exp(PR.logP - PR.bound(p.mu1)[0]);
+    ctx.beginPath(); dot(ctx, X(p.mu1), Y(a), k === D.nk ? 5 : 3.5);
+    ctx.fillStyle = k === D.nk ? COL.a[4] : COL.surface; ctx.fill(); ctx.strokeStyle = COL.a[4]; ctx.lineWidth = 1.5; ctx.stroke(); });
+  // markers: Genz at 0, minimax, current
+  const mk = (m, txt, al, yy) => { ctx.fillStyle = COL.fg; ctx.textAlign = al; ctx.textBaseline = 'bottom';
+    font(ctx, 11, 'display', 600); ctx.fillText(txt, X(m) + (al === 'left' ? 6 : al === 'right' ? -6 : 0), yy); };
+  const aStar = PR.alpha, a0 = Math.exp(PR.logP - D.M0);
+  mk(PR.mu, `μ₁* = ${f(PR.mu, 3)}, α = ${aStar.toFixed(3)}`, PR.mu > (m0 + m1) / 2 ? 'right' : 'left', Y(aStar) - 8);
+  mk(0, `Genz, α = ${a0.toFixed(3)}`, 0 > PR.mu ? 'left' : 'right', Y(a0) + 20);
+  ctx.strokeStyle = COL.fg; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(X(S.mu), T); ctx.lineTo(X(S.mu), h - B); ctx.stroke();
+  ctx.beginPath(); dot(ctx, X(S.mu), Y(D.alpha), 4.5); ctx.fillStyle = COL.fg; ctx.fill();
+}
+
+// ---- figure E: accept and reject --------------------------------------------------------------------------------
+function drawE() {
+  const cv = $('cvE'), { ctx, w, h } = prep(cv);
+  const cx = (S.l[0] + S.u[0]) / 2, cy = (S.l[1] + S.u[1]) / 2, sp = 0.8 * Math.max(S.u[0] - S.l[0], S.u[1] - S.l[1]) + 0.3;
+  const v = fitView(w, h, [cx - sp, cx + sp, cy - sp, cy + sp], 6);
+  axesX(ctx, v, w, h); halftone(ctx, v, S.rho, null, false);
+  const rej = new Path2D(), acc = new Path2D(), x = D.prop.x;
+  for (let i = 0; i < NB; i++) { const X = v.px(x[2 * i]), Y = v.py(x[2 * i + 1]);
+    if (D.accept[i]) { acc.moveTo(X + 2.2, Y); acc.arc(X, Y, 2.2, 0, 2 * Math.PI); }
+    else { rej.moveTo(X + 2.6, Y); rej.arc(X, Y, 2.6, 0, 2 * Math.PI); } }
+  ctx.strokeStyle = COL.reject; ctx.lineWidth = 1; ctx.stroke(rej);
+  ctx.fillStyle = rgba(COL.a[4], 0.8); ctx.fill(acc);
+  drawBox(ctx, v);
+  // L x*
+  const xs = [0, 0], za = PR.x1, zb = PR.rho * PR.x1 + PR.s * PR.x2;
+  xs[PR.perm[0]] = za; xs[PR.perm[1]] = zb;
+  const X = v.px(xs[0]), Y = v.py(xs[1]);
+  ctx.strokeStyle = COL.surface; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(X - 7, Y - 7); ctx.lineTo(X + 7, Y + 7);
+  ctx.moveTo(X - 7, Y + 7); ctx.lineTo(X + 7, Y - 7); ctx.stroke();
+  ctx.strokeStyle = COL.fg; ctx.lineWidth = 2; ctx.stroke();
+  font(ctx, 12, 'display', 600); ctx.fillStyle = COL.fg; ctx.textAlign = X > w * 0.7 ? 'right' : 'left'; ctx.textBaseline = 'bottom';
+  ctx.fillText('Lx*', X + (X > w * 0.7 ? -10 : 10), Y - 8);
+}
+
+// ---- figure F: acceptance against dimension (tiltax, float64, CPU; orthant X >= 1, rho = 1/2) --------------------
+const HD = { d: [2, 5, 10, 20, 50, 100, 200, 500],
+  logP: [-2.77232, -4.20397, -5.34045, -6.47306, -7.93010, -9.00047, -10.04916, -11.39079],
+  psi: [-2.74372, -4.06859, -5.06573, -6.02569, -7.24881, -8.15668, -9.06016, -10.25444] };
+const LOG_PHIC1 = Math.log(0.15865525393145707);
+function drawF() {
+  const cv = $('cvF'), { ctx, w, h } = prep(cv);
+  const L = 50, Rm = w < 520 ? 74 : 150, T = 16, B = 34;
+  const lx0 = Math.log10(2), lx1 = Math.log10(500), y0 = -5.5, y1 = 0.1;
+  const X = d => L + (Math.log10(d) - lx0) / (lx1 - lx0) * (w - L - Rm), Y = l10 => T + (y1 - l10) / (y1 - y0) * (h - T - B);
+  ctx.strokeStyle = COL.rule; ctx.lineWidth = 1; ctx.beginPath();
+  for (let e = 0; e >= -5; e--) { ctx.moveTo(L, Y(e) + 0.5); ctx.lineTo(w - Rm, Y(e) + 0.5); } ctx.stroke();
+  font(ctx, 11); ctx.fillStyle = COL.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let e = 0; e >= -5; e--) ctx.fillText(e === 0 ? '1' : '10' + String(e).split('').map(c => SUP[c]).join(''), L - 6, Y(e));
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  HD.d.forEach(d => { if (w < 520 && (d === 5 || d === 20 || d === 200)) return; ctx.fillRect(X(d) - 0.5, h - B, 1, 4); ctx.fillText(String(d), X(d), h - B + 6); });
+  ctx.textAlign = 'right'; ctx.fillText('d', w - Rm, h - B + 18);
+  const series = [
+    { name: w < 520 ? 'tilting' : 'minimax tilting', v: HD.logP.map((l, i) => (l - HD.psi[i]) / Math.LN10), col: COL.a[4], wdt: 2.4, dash: [] },
+    { name: w < 520 ? 'Genz' : 'Genz, best bound', v: HD.logP.map(l => (l - LOG_PHIC1) / Math.LN10), col: COL.a[2], wdt: 1.8, dash: [6, 4] },
+    { name: w < 520 ? 'naive' : 'naive rejection', v: HD.logP.map(l => l / Math.LN10), col: COL.muted, wdt: 1.6, dash: [2, 3] } ];
+  series.forEach(s => {
+    ctx.beginPath(); s.v.forEach((l, i) => i ? ctx.lineTo(X(HD.d[i]), Y(l)) : ctx.moveTo(X(HD.d[i]), Y(l)));
+    ctx.setLineDash(s.dash); ctx.strokeStyle = s.col; ctx.lineWidth = s.wdt; ctx.stroke(); ctx.setLineDash([]);
+    s.v.forEach((l, i) => { ctx.beginPath(); dot(ctx, X(HD.d[i]), Y(l), 3); ctx.fillStyle = s.col; ctx.fill(); });
+    const last = s.v[s.v.length - 1], val = Math.pow(10, last);
+    font(ctx, 12, 'display', 650); ctx.fillStyle = s.col; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText(s.name, X(500) + 8, Y(last) - 1);
+    font(ctx, 11); ctx.fillText(val > 0.01 ? val.toFixed(2) : sci(val, 2), X(500) + 8, Y(last) + 13);
+  });
+}
+
+// ---- text readouts ----------------------------------------------------------------------------------------------
+function readouts() {
+  set('hero-naive', oneIn(D.P)); set('hero-tilt', pct(PR.alpha));
+  set('rA-P', sci(D.P, 4)); set('rA-rate', oneIn(D.P) + ' draws');
+  set('rA-in', `${D.inside} (expected ${(NN * D.P).toPrecision(2)})`);
+  set('rB-ratio', (Math.exp(D.wr[1] - D.wr[0])).toPrecision(3) + '×');
+  set('rB-rv', D.rv0.toPrecision(3) + ' (Genz, μ = 0)');
+  const nm = PR.perm.map(k => 'X' + (k ? '₂' : '₁'));
+  set('rB-order', `z₁ → ${nm[0]}, then ${nm[1]}`);
+  set('zlabel', `The same set in z (z₁ is ${nm[0]})`);
+  set('mu-out', f(S.mu, 3));
+  set('rC-M', f(D.M, 4) + (Math.abs(S.mu - PR.mu) < 5e-4 ? ' = ψ*' : ''));
+  set('rC-a', D.alpha.toFixed(4));
+  set('rC-rv', D.rv.toPrecision(3) + (D.rv < 1 / D.alpha - 1 ? ` ≤ 1/α − 1 = ${(1 / D.alpha - 1).toPrecision(3)}` : ''));
+  set('rE-acc', `${D.acc} (${(100 * D.acc / NB).toFixed(1)}%)`);
+  set('rE-exp', pct(D.alpha));
+  set('rE-max', Math.exp(D.maxr).toFixed(4) + ' ≤ 1');
+  set('rE-gain', sci(D.alpha / D.P, 3) + ' times');
+  set('live-P', `From the 1,500 proposals of step 4: P̂ = ${sci(D.Phat, 4)} ± ${sci(D.Pse, 2)}. Exact: ${sci(D.P, 4)}.`);
+  const [o1, o2] = D.orders, g = PR.greedy[0] === 0 ? 0 : 1;
+  set('live-order', `For this box, order (X₁, X₂): ψ* = ${f(o1.psiStar, 4)}, α = ${o1.alpha.toFixed(4)}. ` +
+    `Order (X₂, X₁): ψ* = ${f(o2.psiStar, 4)}, α = ${o2.alpha.toFixed(4)}. ` +
+    `The greedy order is (${g ? 'X₂, X₁' : 'X₁, X₂'}).`);
+  const r = S.rho.toFixed(2);
+  $('code').innerHTML =
+`import jax
+import numpy as np
+from tiltax import TruncatedMVN
+
+jax.config.update("jax_enable_x64", True)
+
+cov = np.array([[1.0, ${r}], [${r}, 1.0]])
+lower, upper = np.array([${S.l[0].toFixed(2)}, ${S.l[1].toFixed(2)}]), np.array([${S.u[0].toFixed(2)}, ${S.u[1].toFixed(2)}])
+t = TruncatedMVN.create(np.zeros(2), cov, lower, upper)
+
+t.perm       <span class="c"># [${PR.perm.join(', ')}]</span>
+t.tilt       <span class="c"># [${PR.mu.toFixed(6)}, 0.0]   mu*</span>
+t.log_bound  <span class="c"># ${PR.psiStar.toFixed(6)}   psi*</span>
+x = t.sample(jax.random.key(0), 10_000)   <span class="c"># exact draws, acceptance ${PR.alpha.toFixed(3)}</span>`;
+  // newton table
+  const tb = $('newton-body'), rows = PR.iters.map((p, k) =>
+    `<tr${k === D.nk ? ' class="on"' : ''}><td>${k}</td><td>${f(p.x1, 6)}</td><td>${f(p.mu1, 6)}</td><td>${p.gnorm.toExponential(1).replace('-', '−')}</td><td>${f(p.psi, 6)}</td></tr>`).join('');
+  if (tb.innerHTML !== rows) tb.innerHTML = rows;
+  set('newton-note', PR.converged ? `converged in ${PR.iters.length - 1} steps` : 'did not converge');
+}
+function syncInputs() {
+  const r = $('rho'); if (document.activeElement !== r) r.value = S.rho;
+  set('rho-out', minus(S.rho.toFixed(2)));
+  [['l1', S.l[0]], ['l2', S.l[1]], ['u1', S.u[0]], ['u2', S.u[1]]].forEach(([id, v]) => {
+    const e = $(id); if (document.activeElement !== e) e.value = v.toFixed(2); });
+  const m = $('mu'); m.min = D.rng[0]; m.max = D.rng[1]; m.value = S.mu;
+}
+
+// ---- scheduling -------------------------------------------------------------------------------------------------
+let dirty = 0, queued = false; // 2: problem changed, 1: tilt changed
+function invalidate(level) { dirty = Math.max(dirty, level); if (!queued) { queued = true; requestAnimationFrame(frame); } }
+function frame() {
+  queued = false;
+  if (dirty >= 2) compute(); else if (dirty === 1) computeTilt();
+  dirty = 0;
+  readColors(); drawA(); drawB(); drawC(); drawD(); drawE(); drawF(); syncInputs(); readouts();
+}
+
+// ---- interaction ------------------------------------------------------------------------------------------------
+function clampBox(l, u) {
+  for (let k = 0; k < 2; k++) {
+    l[k] = Math.min(Math.max(l[k], LIM[0]), LIM[1] - MINW); u[k] = Math.min(Math.max(u[k], l[k] + MINW), LIM[1]);
+    if (u[k] - l[k] < MINW) l[k] = u[k] - MINW;
+  }
+  S.l = l.map(v => Math.round(v * 100) / 100); S.u = u.map(v => Math.round(v * 100) / 100);
+}
+function attachDrag(cv) {
+  let drag = null;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const hit = (px, py) => {
+    const v = views.get(cv); if (!v) return null;
+    const xs = [['l', v.px(S.l[0])], ['u', v.px(S.u[0])]], ys = [['l', v.py(S.l[1])], ['u', v.py(S.u[1])]];
+    for (const [kx, X] of xs) for (const [ky, Y] of ys) if (Math.hypot(px - X, py - Y) < 16) return { kx, ky };
+    const x = v.dx(px), y = v.dy(py);
+    if (x >= S.l[0] && x <= S.u[0] && y >= S.l[1] && y <= S.u[1]) return { move: true };
+    return null;
+  };
+  cv.addEventListener('pointerdown', e => {
+    const [px, py] = pos(e), hh = hit(px, py); if (!hh) return;
+    const v = views.get(cv);
+    drag = { ...hh, x: v.dx(px), y: v.dy(py), l: S.l.slice(), u: S.u.slice() };
+    cv.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  cv.addEventListener('pointermove', e => {
+    const [px, py] = pos(e), v = views.get(cv); if (!v) return;
+    if (!drag) { const hh = hit(px, py); cv.style.cursor = hh ? (hh.move ? 'move' : 'nwse-resize') : 'default'; return; }
+    const dx = v.dx(px) - drag.x, dy = v.dy(py) - drag.y, l = drag.l.slice(), u = drag.u.slice();
+    if (drag.move) {
+      const sx = Math.min(Math.max(dx, LIM[0] - l[0]), LIM[1] - u[0]), sy = Math.min(Math.max(dy, LIM[0] - l[1]), LIM[1] - u[1]);
+      l[0] += sx; u[0] += sx; l[1] += sy; u[1] += sy;
+    } else {
+      if (drag.kx === 'l') l[0] = Math.min(l[0] + dx, u[0] - MINW); else u[0] = Math.max(u[0] + dx, l[0] + MINW);
+      if (drag.ky === 'l') l[1] = Math.min(l[1] + dy, u[1] - MINW); else u[1] = Math.max(u[1] + dy, l[1] + MINW);
+    }
+    clampBox(l, u); invalidate(2);
+  });
+  const end = () => { drag = null; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('touchstart', e => { const t = e.touches[0], r = cv.getBoundingClientRect();
+    if (hit(t.clientX - r.left, t.clientY - r.top)) e.preventDefault(); }, { passive: false });
+}
+let anim = null;
+function stopAnim() { if (anim) { clearTimeout(anim); anim = null; } D.nk = -1; }
+function init() {
+  makeBanks(); D.nk = -1;
+  ['cvA', 'cvBx'].forEach(id => attachDrag($(id)));
+  $('rho').addEventListener('input', e => { S.rho = parseFloat(e.target.value); invalidate(2); });
+  ['l1', 'l2', 'u1', 'u2'].forEach(id => $(id).addEventListener('change', e => {
+    const v = parseFloat(e.target.value); if (!isFinite(v)) { invalidate(2); return; }
+    const l = S.l.slice(), u = S.u.slice(), k = +id[1] - 1;
+    if (id[0] === 'l') l[k] = Math.min(v, u[k] - MINW); else u[k] = Math.max(v, l[k] + MINW);
+    clampBox(l, u); invalidate(2); }));
+  $('reset').addEventListener('click', () => { stopAnim(); S.rho = DEFAULT.rho; S.l = DEFAULT.l.slice(); S.u = DEFAULT.u.slice();
+    S.follow = true; invalidate(2); });
+  $('mu').addEventListener('input', e => { stopAnim(); S.mu = parseFloat(e.target.value); S.follow = false; invalidate(1); });
+  $('mu-zero').addEventListener('click', () => { stopAnim(); S.mu = 0; S.follow = false; invalidate(1); });
+  $('mu-star').addEventListener('click', () => { stopAnim(); S.follow = true; S.mu = PR.mu; invalidate(1); });
+  $('redraw').addEventListener('click', () => { S.seed++; makeBanks(); invalidate(2); });
+  $('run-newton').addEventListener('click', () => {
+    stopAnim(); const it = PR.iters; let k = 0;
+    const stepTo = () => { D.nk = k; S.mu = it[k].mu1; S.follow = false; invalidate(1);
+      if (k < it.length - 1) { k++; anim = setTimeout(stepTo, reduceMotion.matches ? 0 : 700); }
+      else { anim = null; S.follow = true; } };
+    if (reduceMotion.matches) { k = it.length - 1; } stepTo();
+  });
+  const redraw = () => invalidate(0.5);
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  new ResizeObserver(redraw).observe(document.body);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(redraw);
+  invalidate(2);
+}
+function renderMath() {
+  if (!window.katex) { document.documentElement.classList.add('no-katex'); return; }
+  const macros = { '\\Zm': '\\mathcal{Z}' };
+  document.querySelectorAll('.tx, .tx-d').forEach(el => {
+    try { katex.render(el.textContent, el, { output: 'mathml', displayMode: el.classList.contains('tx-d'), throwOnError: false, macros }); }
+    catch (e) { /* leave the TeX source */ }
+  });
+}
+init();
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderMath); else renderMath();
+})();
+</script>

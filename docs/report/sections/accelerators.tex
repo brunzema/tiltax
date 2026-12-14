@@ -1,0 +1,198 @@
+% =====================================================================================================================
+\section{Implementation for Accelerators}\label{sec:impl}
+% =====================================================================================================================
+
+The method of \cref{sec:tilting,sec:univariate} becomes fast on a GPU only if every stage has static shapes and the
+memory traffic of the walk is kept low. 
+
+\subsection{Problems as Pytrees, Setup with Static Shapes}\label{sec:pytrees}
+
+\code{TruncatedMVN} is a frozen dataclass registered as a JAX pytree. Its array fields are the problem
+$(\vm,\vl,\vu)$ and the setup results: the Cholesky factor $\mL$ (\code{chol}), $\pi$ (\code{perm}), $\mC$
+(\code{factor}), $\vell$ and $\vups$ (\code{scaled\_lower}, \code{scaled\_upper}), $\vmu^*$ (\code{tilt}), $\psi^*$
+(\code{log\_bound}), the estimated acceptance rate $\hat\alpha$ and the \code{converged} flag. Because it is a pytree,
+a prepared problem passes through \code{jit}, and \code{jax.vmap(TruncatedMVN.create)} prepares a whole batch of
+problems as one instance whose leaves have a leading batch axis (\cref{lst:batch}). Input validation and warnings run
+only on concrete values (\cref{sec:failures}).
+
+The reordering of \cref{alg:setup} is written for static shapes. $\mL$ is a full $d\times d$ array that starts at zero
+and is filled column by column, so the full products $\mL\bar\vz$ and $\mL\mL_{j,:}^\top$ equal the partial sums over
+the columns already computed, and placed variables are masked with $+\infty$ in the minimum of \eqref{eq:gge}. The loop
+keeps the permutation and reads the columns it needs through it, instead of swapping rows and columns of $\mSigma$ at
+every step. It is a \code{lax.fori\_loop} with $O(d^2)$ work per step, $O(d^3)$ in total like the Cholesky
+factorization itself.
+
+\subsection{The Setup on the GPU}\label{sec:setup-gpu}
+
+The reordering consists of $d$ dependent steps of a few small kernels each, so a direct translation of
+\cref{alg:setup} is bound by kernel launches on a GPU. The GPU setup of \tiltax is built to avoid this.
+\begin{itemize}
+\item \emph{One kernel for the reordered factorization.} With Warp installed, the reordered Cholesky factorization
+  runs as a Warp kernel with one thread block per problem. Each thread keeps its rows of the factor in registers, and
+  the next variable is chosen by a reduction over the block, with the tie-breaking of \cref{alg:setup}. Above $d=128$
+  the kernel runs in panels of 32 steps, with one matrix product per panel for the trailing matrix, as in LAPACK's
+  pivoted Cholesky factorization. Under \code{vmap} one launch factorizes the whole batch. The derivative is the
+  closed-form tangent of the Cholesky factor (three triangular solves), so reverse mode does not step back through
+  the $d$ steps. Pivots that the factorization raised to its floor are held fixed.
+\item \emph{A Newton step of half the size.} From the warm start the Newton solve takes 5 to 8 steps, each solving
+  the Schur complement of \cref{sec:newton} by one Cholesky factorization of size $d-1$. \tiltax uses this step from
+  $d=100$, below which the call latency dominates. On the orthant of an AR(1) covariance in time order at $d\ge500$,
+  it converges where an LU solve of the full system stalls.
+\item \emph{One loop for Newton and line search.} The line search runs inside the body of the Newton
+  \code{while\_loop}, without a nested loop, with bitwise the same iterates.
+\item \emph{The pilot on the Warp walk.} The pilot that sizes the proposal rounds (\cref{sec:rounds}) needs no
+  gradient and runs on the Warp walk of \cref{sec:warp}.
+\item \emph{Checks on the device.} The input checks (symmetry, finiteness, bounds) run on the device and return
+  flags, which reach the host in one transfer after the setup.
+\end{itemize}
+None of these choices changes the result beyond rounding: every configuration gives the same permutation, factor,
+tilt and bound, and gradients that agree to $10^{-16}$ in float64. On one \bench{abl-setup-device}, the float64 setup
+of the orthant problem takes \bench{abl-setup-now-d100}\,ms at $d=100$ and \bench{abl-setup-now-d1000}\,ms at
+$d=1000$. Without these choices it takes \bench{abl-setup-before-d100} and \bench{abl-setup-before-d1000}\,ms. The
+Schur-complement step and the factorization kernel carry most of the gain at large $d$ (\cref{sec:ablations}).
+
+\subsection{The Blocked Tilted Walk}\label{sec:blocked}
+
+Generating $B$ proposals means running \eqref{eq:proposal} for $k=1,\dots,d$ on a $(d,B)$ array of uniforms
+(\cref{alg:walk}). Row $k$ needs $c_k=\mC_{k,:}Z$, which depends on all previously generated rows. In a row-by-row
+\code{lax.scan} with a fixed-shape carry $Z\in\R^{d\times B}$, each step reads all of $Z$ (rows $\ge k$ are still
+zero). The walk thus moves $O(d^2B)$ data while doing only $O(d^2B)$ multiply--adds and $O(dB)$ special-function
+evaluations, so on the GPU it is memory-bound.
+
+The blocked walk partitions the rows into $\lceil d/b\rceil$ blocks of size $b$. For block $I$, the contributions of
+all earlier blocks enter through one matrix product $\mO=\mC_{I,:}Z$ with a $(b,d)$ panel, which reads $Z$ once.
+Within the block only the $b\times b$ diagonal block $\mC_{II}$ and the block's own rows of $Z$ are touched:
+$c_k=O_k+\mC_{k,I}Z_I$. The traffic becomes
+\begin{equation}\label{eq:traffic}
+  O\Big(\frac{d}{b}\cdot dB\Big)+O\Big(\frac{d}{b}\cdot b^2B\Big)=O\Big(\frac{d^2B}{b}+dbB\Big),
+\end{equation}
+minimized near $b\approx\sqrt d$, where it is $O(d^{3/2}B)$. \tiltax uses $b=16$ for $d>48$ and the plain sequential
+walk ($b=d$) otherwise. The dimension is padded to a multiple of $b$ with unconstrained coordinates ($\ell=-\infty$,
+$\upsilon=\infty$, $\mu=0$, $v=\frac12$). These produce $z=0$, contribute zero log weight and do not interact with
+other rows, because their rows and columns of $\mC$ are zero. The panel product also multiplies the zero blocks of $Z$
+not generated yet, which roughly doubles the flops of the triangular product. These run in a GEMM and are cheap
+compared with the traffic they replace. On one \bench{device-ablation_block} in float32, blocks of $b=16$ make the walk
+of $10^5$ proposals \bench{abl-block-d1000} times faster than the sequential walk at $d=1000$. The gain shrinks with
+$d$ and vanishes for small $d$ and few proposals. \tiltax does not unroll the inner scan, which would multiply compile
+times. Blocked and sequential walks agree to rounding (\cref{sec:method-warp}).
+
+\begin{algorithm}[t]
+\caption{Blocked tilted walk}\label{alg:walk}
+\begin{algorithmic}[1]
+\Require $\mC,\vell,\vups,\vmu^*$; uniforms $V\in(0,1)^{d\times B}$; block size $b$
+\State pad to $d'=b\lceil d/b\rceil$ rows with $\ell=-\infty$, $\upsilon=\infty$, $\mu=0$, $V=\frac12$
+\State $Z\gets0\in\R^{d'\times B}$, $\bm\psi\gets\vzero\in\R^B$
+\For{each block $I$ of $b$ consecutive rows} \Comment{\code{lax.scan}}
+  \State $\mO\gets\mC_{I,:}Z$ \Comment{GEMM; rows of $Z$ in blocks $\ge I$ are zero}
+  \For{$k\in I$} \Comment{inner \code{lax.scan}}
+    \State $\vc\gets O_k+\mC_{k,I}Z_I$ \Comment{$\in\R^B$}
+    \State $(\vt,\bm\omega)\gets\mathcal Q(\ell_k-\vc-\mu_k,\ \upsilon_k-\vc-\mu_k,\ V_k)$
+    \State $Z_k\gets\mu_k+\vt$;\quad $\bm\psi\gets\bm\psi+\bm\omega+\frac12\mu_k^2-\mu_kZ_k$
+  \EndFor
+\EndFor
+\Ensure proposals $Z_{1:d,:}$ and log weights $\bm\psi=\psi(Z;\vmu^*)$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Warp Kernels for the Walk}\label{sec:warp}
+
+With \code{backend="warp"} (requires \code{warp-lang}), \code{sample}, \code{weighted\_sample} and
+\code{log\_normalizer} of the truncated normal run the walk of \cref{alg:walk} as NVIDIA Warp kernels, called from JAX
+as XLA foreign functions, in float32 or float64. One thread takes one proposal through a block of rows with its $z$
+values in registers. The chain of $b$ small kernels of the JAX walk, each reading and writing the block's rows of $Z$
+in global memory, thus becomes one kernel. Two walks share this kernel and are chosen by dimension and precision
+(\cref{sec:method-warp}). The fused walk, one kernel for the whole walk, is used for small $d$, and the per-block walk, one kernel per block with the earlier blocks entering through one matrix product each, for large $d$. The uniforms are
+drawn in the kernel from the same Threefry stream as \code{jax.random.uniform}, so that on identical keys the Warp walk
+makes the proposals of the JAX walk up to rounding. Under \code{vmap} one launch walks the whole batch, and gradients
+flow through the JAX walk, recomputed in the backward pass. End to end, Warp makes sampling \bench{jax-over-warp-min} to
+\bench{jax-over-warp-max} times faster across the configurations of the sampling benchmarks
+(\cref{tab:sampling,tab:scaling}). The largest gains are for small $n$. They come from fewer memory
+transfers and kernel launches, and the arithmetic is the same.
+
+\subsection{The Rejection Loop with Static Shapes}\label{sec:rejection}
+
+\Cref{alg:reject} shows the sampler. Accepted proposals are written into a preallocated $(n,d)$ buffer. Within a round,
+accepted proposal $i$ gets position $c+\sum_{j\le i}a_j-1$, where $c$ is the number accepted so far and $a_j$ the
+acceptance indicators, computed with a cumulative sum. Rejected proposals get position $n$. A scatter with
+\code{mode="drop"} discards everything at positions $\ge n$, which also removes surplus acceptances in the last round.
+The loop is a \code{lax.while\_loop} with a fixed-shape carry. Accepted proposals are iid draws from the target, and
+selecting the first $n$ by index, a rule that does not depend on their values, keeps them iid.
+
+If \code{max\_rounds} is reached first, the remaining rows stay NaN (\cref{sec:failures}). Botev's code fills them
+with unaccepted proposals, which are only approximately distributed. Finally, $X=\vm+(\mL Z)_{\pi^{-1}}$ is mapped
+back to the original order and clipped to $[\vl,\vu]$ against rounding.
+
+\begin{algorithm}[t]
+\caption{Rejection loop (\code{TruncatedMVN.sample})}\label{alg:reject}
+\begin{algorithmic}[1]
+\Require prepared problem, key, $n$, batch $B$, max rounds $R$
+\State $\mathrm{buf}\gets\mathrm{NaN}\in\R^{n\times d}$; $c\gets0$; $r\gets0$
+\While{$c<n$ and $r<R$ and the setup converged} \Comment{\code{lax.while\_loop}}
+  \State $V\sim\mathcal U(0,1)^{d\times B}$, $\bm U\sim\mathcal U(0,1)^{B}$
+  \State $(Z,\bm\psi)\gets$ \cref{alg:walk}$(V)$
+  \State $a_i\gets\ind\{\log U_i<\psi_i-\psi^*\}$
+  \State $\mathrm{pos}_i\gets c+\sum_{j\le i}a_j-1$ if $a_i$ else $n$ \Comment{\code{cumsum}}
+  \State $\mathrm{buf}[\mathrm{pos}_i]\gets Z_{:,i}$ for $\mathrm{pos}_i<n$ \Comment{scatter, \code{mode="drop"}}
+  \State $c\gets\min(c+\sum_ia_i,\,n)$; $r\gets r+1$
+\EndWhile
+\Comment{rows $c,\dots,n-1$ of buf stay NaN if $c<n$}
+\Ensure $X=\mathrm{clip}(\vm+(\mathrm{buf}\,\mL^\top)_{:,\pi^{-1}},\vl,\vu)$; $c$, $r$, acceptance rate
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Sizing the Proposal Rounds}\label{sec:rounds}
+
+The round size $B$ trades memory against the number of sequential rounds. \code{create} estimates the acceptance rate
+$\hat\alpha=\min\{1,\hat Pe^{-\psi^*}\}$ from 256 iid proposals. \code{sample} takes $B=n$ for $\hat\alpha\ge0.3125$,
+and otherwise a power-of-two multiple of $n$ expected to yield at least $1.25n$ acceptances in one round, capped at
+$2^{27}$ proposal elements (\cref{sec:method-rounds}). Under \code{jit} or \code{vmap}, $B$ must be static while
+$\hat\alpha$ is a tracer, so the default falls back to $B=n$, and callers should pass \code{batch\_size} for problems
+with low acceptance rates. A wrong estimate costs extra rounds or memory, and the draws stay exact. Below $\alpha\approx1/256$ the
+pilot typically sees no acceptance, so the constrained-GP experiments of \cref{sec:papers} size $B$ from the QMC
+estimate of $\alpha$ (\cref{sec:qmc}). Probability-only applications, such as the censored likelihood of
+\cref{sec:censored}, skip the pilot with \code{create(..., pilot=0)}.
+
+\subsection{Expectations without Accept--Reject}\label{sec:expectation}
+
+Predictive probabilities, moments and entropies are expectations, which the tilted proposal gives without rejection.
+With $w=e^{\psi(Z;\vmu^*)-\psi^*}\le1$,
+\begin{equation}\label{eq:snis}
+  \E_f[h(X)]=\frac{\E_g[h(X(Z))\,w]}{\E_g[w]}\approx\frac{\sum_iw_ih(X_i)}{\sum_iw_i},
+\end{equation}
+where $X(Z)$ maps the walk back to the original coordinates. Accept--reject keeps each proposal with probability $w$,
+so $n$ proposals yield about $\alpha n$ exact draws, with $\alpha=\E_g[w]$. The weighted estimator uses all of them,
+with an effective sample size of $n\,\E_g[w]^2/\E_g[w^2]$. Since $w\le1$, $\E_g[w^2]\le\E_g[w]$, so this is at least
+$\alpha n$. The gain over accept--reject, $\E_g[w]/\E_g[w^2]$, is large when the bound is loose, so that all weights
+are small, and near one when a few weights near one carry the mass. It is
+\bench{exg-orth-min}--\bench{exg-orth-max} on the orthant problems of \cref{sec:benchmarks}, and
+\bench{exg-gpc-min}--\bench{exg-gpc-max} on the GP-classification posteriors of \cref{sec:gpc-hyper}. Expectations do
+not escape the acceptance wall in general, since the relative variance of the weights is bounded by $1/\alpha-1$ as
+in \eqref{eq:relvar}. The ratio is consistent with a bias of order $1/N$. \tiltax computes it from $S=12$ independent
+groups of points (randomly shifted lattices in all $d$ coordinates, or iid points), whose spread is the error bar,
+and also returns the denominator, the probability estimate up to the factor $e^{\psi^*}$. \code{weighted\_sample}
+returns the proposals and their log weights for other estimators, and the linear-constraint class passes the
+conditionally Gaussian part of $X$ through as extra standard normals.
+
+\subsection{Floating-Point Precision}\label{sec:precision}
+
+\emph{Lattice points in fixed point.}\label{sec:lattice-impl} In float32, $i\gamma_k$ in \eqref{eq:qmc} loses the
+lattice structure already at $i\approx10^5$. \tiltax therefore computes the points in 32-bit fixed-point arithmetic,
+which gives the exact lattice for all $i<2^{32}$ in float32 and float64 alike (\cref{sec:method-lattice}), and in
+chunks, so that the memory of the walk does not grow with $N$.
+
+\emph{Matrix products.} On recent NVIDIA GPUs, XLA by default evaluates float32 matrix products at reduced internal
+precision (TF32-like). In the walk this matters, because $c_k=\mC_{k,:}Z$ defines the truncation interval of $z_k$. An
+error moves the interval, so the draw no longer comes from the proposal that $\psi$ assumes and may leave the feasible
+set before the final clipping. At $d=100$ and $1000$, the largest relative error of these products is of order
+$10^{-4}$ at default precision and below $10^{-6}$ with \code{Precision.HIGHEST}. All traced functions of \tiltax
+therefore run under \code{jax.default\_matmul\_precision("highest")}.
+
+\emph{The float32 recipe: setup in float64, sampling in float32.} For a GP prior with a squared-exponential kernel
+and the usual $10^{-6}$ jitter, the float32 rounding of $\mSigma$ and of its Cholesky factorization exceed the jitter,
+and the tilting problem breaks down (\cref{sec:method-float32}). The remedy is to run the $O(d^3)$ setup once in
+float64 and cast the prepared problem with \code{astype(jnp.float32)} for sampling (\cref{lst:mixed}). For $d=50$
+this gives $\log P=-11.45715$ in both precisions, and no proposal exceeds the bound. On the \bench{env-gpu}, whose
+FP64 throughput is half its FP32 throughput, sampling in float64 is still
+\bench{gpu-f64-over-f32-min}--\bench{gpu-f64-over-f32-max} times slower than in float32 for $n\ge10^5$
+(\cref{tab:sampling}), because the walk's special functions and memory traffic double in cost. This float32 recipe is
+the recommended default on GPUs, and ``float32'' in the speed results denotes it.

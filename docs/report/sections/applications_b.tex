@@ -1,0 +1,207 @@
+
+\subsection{Joint Chance Constraints}\label{sec:chance}
+
+A joint chance constraint requires a plan to keep a whole uncertain trajectory inside its safe set with probability at
+least $1-\delta$. We consider linear dynamics with Gaussian disturbances, driven by a planned input plus a fixed
+feedback on noisy measurements of the deviation from the planned nominal path. The constrained quantities, stacked over
+the horizon $t=1,\dots,T$, are then Gaussian, $\vy=\vy_0+\mM\vv+\veps$ with $\veps\sim\Normal(\vzero,\mSigma)$. Their
+mean is affine in the plan $\vv$, and their covariance does not depend on it (\cref{sec:apps-chance}). With a
+polytope $\{\vl\le\mG\vy\le\vh\}$ as the safe set, the plan solves
+\begin{equation}\label{eq:jcc}
+  \min_{\vv}\ J(\vv)\quad\text{subject to}\quad
+  \Prob\big(\vl\le\mG\vy\le\vh\big)\ge1-\delta,\qquad \vy\sim\Normal\big(\vy_0+\mM\vv,\ \mSigma\big),
+\end{equation}
+where $J$, the expected cost, is a convex quadratic in $\vv$. The joint probability is a Gaussian box probability of
+$\mG\vy$ with mean $\vmu(\vv)=\mG(\vy_0+\mM\vv)$, so \tiltax gives it and its gradient inside the optimizer
+(\cref{sec:grad}). Because $\delta$ is small, we estimate the risk $1-P$ itself, by the first-exit decomposition
+\eqref{eq:complement}. This is a sum of small box probabilities, each with relative-error control
+(\cref{sec:union}).
+
+Two approximations are standard. Let $\vg_i^\top$ be the rows of $\mG$, $s_i^2=\vg_i^\top\mSigma\vg_i$, and
+$\rho_i(\vv)=\Phi\big((l_i-\mu_i)/s_i\big)+\Phi\big((\mu_i-h_i)/s_i\big)$ the risk of row $i$. Boole's inequality
+replaces the joint constraint by $\sum_i\rho_i(\vv)\le\delta$. Its optimum allocates the risk over the rows optimally
+\citep{ono2008iterative,blackmore2011chance}. It is safe, and conservative when the rows are correlated. Per-step
+constraints, $\Phi((l_i-\mu_i)/s_i)\le\delta$ and $\Phi((\mu_i-h_i)/s_i)\le\delta$ for every $i$, do not bound the joint risk. SLSQP solves \eqref{eq:jcc} under each of the three formulations for $\delta$ from
+\bench{dg-delta-min}\% to \bench{dg-delta-max}\%, and at least $2.6\times10^5$ simulated closed-loop rollouts check
+every plan.
+
+\emph{A drone in gusts.} A quadrotor flies a course through a two-storey hall, from rest to rest in
+$T=\bench{dg-steps}$ steps of $0.1$\,s (\cref{fig:drone}). It passes a high and a low window, a slot between a crate
+and a duct, a hatch to the upper floor and a window there. Each axis of the vertical plane is a double integrator,
+disturbed by gusts that follow an Ornstein--Uhlenbeck process, with an LQR feedback on measurements with errors of
+3\,cm and 5\,cm/s. The plan is the acceleration in both axes, the constrained quantities are the $2T=240$ coordinates
+of the positions, and $J$ is the expected control effort. The safe set is a time-indexed corridor
+\citep{blackmore2011chance}: at every step, one half-plane excludes each obstacle on the side the route passes, and the
+walls, floor and ceiling bound the positions. Every corridor excludes collisions, so the collision risk is at most the
+corridor risk.
+
+The exact plans realize the risk they are given, within \bench{dg-exact-maxrel}\% of $\delta$ at every $\delta$ and at most \bench{dg-exact-maxz} standard errors of the rollouts. Boole's plans are
+conservative: they realize \bench{dg-boole-frac-min} to \bench{dg-boole-frac-max} of the target and spend
+\bench{dg-boole-extra-min}--\bench{dg-boole-extra-max}\% more expected effort. In planned effort the surplus is
+\bench{dg-boole-extra-planned-min}--\bench{dg-boole-extra-planned-max}\%, the feedback's share being the same for every plan. The per-step plans overshoot and realize \bench{dg-step-riskier-min} to \bench{dg-step-riskier-max} times the
+target. All three lie on one curve of cost against realized risk (\cref{fig:drone}e). They differ in where they land on it: the exact plans at the requested $\delta$, Boole's below it, the per-step plans above it.
+
+\emph{A car between a parked truck and oncoming traffic.} In the second scene (\cref{sec:apps-chance},
+\cref{fig:squeeze}), a car passes a parked truck while an oncoming car meets it alongside the truck. The truck's edge
+and the oncoming car's lateral position carry Gaussian offsets that all steps alongside each obstacle share. Boole's bound counts each shared offset once per step, so it has no feasible plan below $\delta=\bench{cs-min-boole}\%$, although plans with a joint risk down to \bench{cs-min-joint}\% exist, and the exact constraint finds them. For $\delta$ from \bench{cs-delta-min}\% to \bench{cs-delta-max}\%, its plans realize
+\bench{cs-exact-frac-min} to \bench{cs-exact-frac-max} of the target.
+
+\emph{Cost.} For the drone, an exact solve costs about as much as one with Boole's bound. On the GPU, one SLSQP
+evaluation of Boole's closed-form bound takes \bench{dg-boole-ms-per-eval}\,ms. An exact evaluation, a first-exit
+estimate over a few dozen box problems with its gradient, takes \bench{dg-exact-ms-per-eval}\,ms, most of it for the
+gradient. The exact plans need fewer evaluations, a median of \bench{dg-exact-evals-median} against
+\bench{dg-boole-evals-median}. An exact solve therefore takes \bench{dg-exact-time-min} to
+\bench{dg-exact-time-max}\,s, close to Boole's \bench{dg-boole-time-min} to \bench{dg-boole-time-max}\,s. For the
+car, an exact solve takes \bench{cs-exact-time-min} to \bench{cs-exact-time-max}\,s, against at most
+\bench{cs-boole-time-max}\,s with Boole's bound.
+
+\begin{figure*}[t]
+\centering
+\benchfigure[\textwidth]{drone_gates}{A drone flying a two-storey course in gusts.}
+\caption{A drone flying a two-storey course in gusts under a joint chance constraint, side view. (a)--(c) The planned
+path and 150 simulated closed-loop rollouts for $\delta=\bench{dg-shown-delta}\%$ under per-step limits, Boole's bound
+and the exact joint constraint; rollouts that leave the corridor in red. (d) Realized risk against the target $\delta$,
+(e) expected cost against realized risk, and (f) the smallest clearance of the planned path to the obstacles.}
+\label{fig:drone}
+\end{figure*}
+
+\subsection{Compound Heat Extremes}\label{sec:climate}
+
+A heat wave is a compound extreme: a footprint of grid cells that are all extreme on the same day
+\citep{zscheischler2020typology}. Under a Gaussian or Gaussian-copula model of the field, the probability that every
+cell of a region exceeds its threshold is an orthant probability, and the field given that event is a truncated normal.
+Spatial emulators of climate models use such models and read rare joint events off about a thousand simulated
+draws \citep{beusch2020mesmer,quilcaille2022mesmerx}. GP emulators model the cells independently
+\citep{watsonparris2022climatebench,bouabid2024fairgp}. Excursion sets of latent Gaussian fields need the same orthant
+probabilities \citep{bolin2015excursion,bolin2018excursions,azzimonti2018orthant}.
+
+\emph{Data and model.} We take daily maximum temperatures of the NOAA CPC global analysis \citep{cpcglobaltemp} on a
+$0.5^\circ$ grid over the Pacific Northwest, June to August 1979--2025: \bench{clim-cells} land cells with complete
+records over \bench{clim-days} days. After removing each cell's seasonal cycle and trend, a copula with empirical
+margins models the anomalies, with three dependence models: a Gaussian copula with the empirical correlation, a
+Mat\'ern ($\nu=1$) Gauss--Markov random field fitted by likelihood, and a $t$ copula with 6 degrees of freedom, which
+has the tail dependence that the Gaussian copula lacks \citep{davison2012statistical}. The event is that every cell of
+a region exceeds its own 99th percentile. The core region is the box of the attribution study of the June 2021 heat
+wave \citep{philip2022rapid}, with \bench{clim-core-cells} cells. \tiltax ran on one
+\bench{device-app_climate_extremes}, and the other estimators on its host CPU with \bench{cores-app_climate_extremes}
+threads.
+
+\emph{Footprints.} Only the $t$ copula tracks the record (\cref{fig:climate}a). It stays within a factor of
+\bench{clim-t-track} at every region size with recorded events. The Mat\'ern field expects
+\bench{clim-matern-over-min} to \bench{clim-matern-over-max} times too many days at 4 to 16 cells. The Gaussian
+copula expects \bench{clim-gauss-under-min} to \bench{clim-gauss-under-max} times too few from 32 cells on.  The record has \bench{clim-core-record-days} such days, 27 and 28 June 2021. The
+Gaussian copula gives $P=\bench{clim-core-gauss-p}$ per day, or \bench{clim-core-gauss-days} expected days in the
+record, and the $t$ copula $P=\bench{clim-core-t-p}$, or \bench{clim-core-t-days} days. For the whole footprint of
+\bench{clim-cells} cells the three models disagree by \bench{clim-all-spread} orders of magnitude:
+$\bench{clim-all-gauss-p}$ (Gaussian), $\bench{clim-all-matern-p}$ (Mat\'ern) and $\bench{clim-all-t-p}$ ($t$). All three lie below what plain Monte Carlo resolves, with no hits in $\bench{clim-mc}$ draws. 
+
+\emph{Warming and the field given the event.} The dependence model also shapes the response to warming
+(\cref{fig:climate}b). A uniform warming of the anomalies by 2\,K makes the core event \bench{clim-rr2-core-gauss}
+times as likely under the Gaussian copula and \bench{clim-rr2-core-t} times under the $t$ copula. For the whole
+footprint the factors are \bench{clim-rr2-all-gauss} and \bench{clim-rr2-all-t}. The local sensitivity comes from one
+gradient call: $\mathrm d\log P/\mathrm d\Delta=\bench{clim-grad}$ per kelvin for the core box at a warming of
+$\Delta=1$\,K, against \bench{clim-grad-fd} by finite differences of independent estimates. Exact draws of the whole
+field given the core event are storylines in the sense of \citet{fischer2023boosting}, iid and without weights
+(\cref{fig:climate-maps}). \bench{clim-cond-draws} draws of all \bench{clim-cells} cells take
+\bench{clim-cond-time}\,s including the setup and the compilation, at an acceptance rate of \bench{clim-cond-acc}. Given the core event, the footprint covers
+\bench{clim-cond-fp-median} cells in the median, with a 5--95\% range of
+\bench{clim-cond-fp-q05}--\bench{clim-cond-fp-q95}. The \bench{clim-obs-footprint} cells of 28 June 2021 lie at the
+\bench{clim-cond-gauss-rank}th percentile of these footprints under the Gaussian copula and at the
+\bench{clim-cond-t-rank}th under the $t$ copula.
+
+\emph{Accuracy.} On these problems \tiltax is the most accurate of the estimators we tried, and the Genz
+implementations stay usable. On \bench{clim-comp-n} problems from these models, with $d$ up to \bench{clim-cells}
+and $P$ down to $\bench{clim-comp-pmin}$, its largest error is \bench{clim-err-tiltax} orders of magnitude. At
+comparable budgets, the Genz--Bretz algorithm of R \code{mvtnorm} errs by up to \bench{clim-err-mvtnorm} orders and
+SciPy's Genz algorithm by up to \bench{clim-err-scipy}. The sequential importance sampler of \code{excursions}, built
+for probabilities near one, errs by up to \bench{clim-err-excursions} (\cref{fig:climate}c). At the smallest $P$ in
+$d=\bench{clim-cells}$, \tiltax takes \bench{clim-time-tiltax}\,s, and the two Genz implementations
+\bench{clim-time-mvtnorm} and \bench{clim-time-scipy}\,s. Genz's methods remain usable here because the strong
+correlation of the field (about 0.99 between neighbouring cells) keeps $P$ above $10^{-17}$. \tiltax also returns an error bar at every
+level, the gradient and exact conditional fields. CPC is interpolated from stations, the probabilities are per day while heat waves last several days, and the $t$ copula's degrees of freedom were chosen to match the record's few joint exceedances, so the analysis says little about the climate itself.
+
+\begin{figure*}[t]
+\centering
+\benchfigure[\textwidth]{climate_maps}{Maps of the compound heat extreme.}
+\caption{Daily maximum temperature anomalies (K) over the Pacific Northwest. Black contours enclose the cells above their
+own 99th percentile; the dashed box is the core region; thin grey lines are coastlines and national, state and
+province borders (Natural Earth). (a) The observed field of 28 June 2021. (b), (c) The mean field given that every cell of the core box
+exceeds its 99th percentile, under the Gaussian and the $t_6$ copula. (d) The probability, given the event, that each
+cell exceeds its 99th percentile. (e)--(h) Exact draws of the field given the event.}\label{fig:climate-maps}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\benchfigure[\textwidth]{climate_extremes}{Footprint probabilities, warming and accuracy.}
+\caption{(a) The probability that every cell of a region exceeds its own 99th percentile, against the region's size,
+under three dependence models; stars are the frequencies in the record, and the grey band lies below what plain Monte
+Carlo with $10^6$ draws resolves. (b) The risk ratio under a uniform warming $\Delta$, for the core box (solid) and all
+cells (dashed). (c) The largest error in $\log_{10}P$ over repeated estimates against $P$. \tiltax on one \bench{device-app_climate_extremes}, the
+other estimators on its host CPU.}\label{fig:climate}
+\end{figure*}
+
+\subsection{Gaussian Mixtures from Truncated Samples}\label{sec:app-truncated-mixture}
+
+Many data sets contain only the samples that fall inside a window. A flow cytometer records a cell only within the
+range of its detectors \citep{lee2012em}, and a survey catalogues an object only if it is bright enough in every band
+\citep{melchior2018filling}. With a box $\gB=\{\vl\le\vx\le\vu\}$ and a mixture $\sum_kw_k\Normal(\vm_k,\mSigma_k)$ for
+the population, the log-likelihood of $N$ observations $\vx_i\in\gB$ is
+\begin{equation}\label{eq:trunc-mix-loglik}
+  \ell(\vtheta)=\sum_{i=1}^N\log\sum_{k=1}^Kw_k\,\phi(\vx_i;\vm_k,\mSigma_k)-N\log P(\vtheta),
+\end{equation}
+with $\phi(\cdot;\vm,\mSigma)$ the normal density, $P(\vtheta)=\sum_kw_kP_k$, and $P_k$ the probability of $\gB$ under
+component $k$. The second term needs $K$ box probabilities of full-covariance normals and their gradients
+at every update of the parameters, and $P$ can be small. \code{TruncatedMixture.log\_normalizer} (\cref{sec:mixture})
+estimates $\log P$ in log space with an error bar, and it is differentiable in $w_k$, $\vm_k$ and $\mSigma_k$
+(\cref{sec:grad}). \tiltax fits the model in two ways.
+
+\emph{Exact maximum likelihood} runs Adam \citep{kingma2015adam} on $-\ell/N$, a differentiable loss of three \tiltax
+calls (\code{create}, \code{log\_normalizer} with 2048 points, and \code{log\_prob}), for 1500 steps with a new key
+at every step, as one compiled \code{lax.scan} on the GPU. \emph{The EM of Lee and Scott} \citep{lee2012em}
+needs $P_k$, $\E_k[X\mid\gB]$ and $\E_k[XX^\top\mid\gB]$ for every component at every iteration. Classically these take
+$O(d^2)$ box probabilities in $d-1$ and $d-2$ dimensions by Genz's algorithm
+\citep{tallis1961moment,manjunath2021moments,genz1992numerical}. With \tiltax they are one call of
+\code{TruncatedMVN.expectation} per component, with $f(\vx)=(\vx,\vx\vx^\top)$ and the same 2048 points (300
+iterations).
+
+The populations have $K=3$ correlated components, and the data are $N=5000$ draws inside a box that cuts every
+marginal, for $d\in\{2,4,8,16,32\}$ at an observed mass of $P=0.2$ and at $d=8$ for $P$ from \bench{tm-p-max} to
+$\bench{tm-p-min}$. The baselines (\cref{sec:apps-mixture}) are EM that ignores the box, TruncatedGaussianMixtures.jl
+\citep{hussain2024tgmm} (the Lee--Scott update with Genz-based moments), pygmmis \citep{melchior2018filling} (an EM
+that imputes the unobserved samples), rejection SGD \citep{daskalakis2018efficient}, and an oracle that sees the draws
+before truncation. A fit is scored by the KL divergence from the truncated truth to the truncated fit
+(\cref{fig:truncated-mixture}, \cref{tab:truncated-mixture}).
+
+\emph{Ignoring the box.} At $P=0.2$ these fits put \bench{tm-ignore-inside-min}--%
+\bench{tm-ignore-inside-max}\% of their mass inside the box, where the truth puts $20\%$. \emph{The exact fit} has the
+highest training log-likelihood of all methods on \bench{tm-mle-best} of the \bench{tm-sets} data sets, and on the
+others it is at most $\bench{tm-mle-behind-max}$ nats per observation behind. Its window error is within a factor of
+\bench{tm-mle-oracle-min}--\bench{tm-mle-oracle-max} of the oracle's at every $d$. At $d=8$ it stays between
+\bench{tm-mle-win-mass-min} and \bench{tm-mle-win-mass-max} for every $P$ from \bench{tm-p-max} to
+$\bench{tm-p-min}$. A fit takes \bench{tm-mle-time-min}--\bench{tm-mle-time-max}\,s, and at $d=8$
+\bench{tm-mle-time-mass-min}--\bench{tm-mle-time-mass-max}\,s whatever $P$. \emph{The Lee--Scott EM} with \tiltax
+moments takes \bench{tm-em-time-min}--\bench{tm-em-time-max}\,s per fit. TruncatedGaussianMixtures.jl reaches the
+same fits where it completes, but an iteration takes \bench{tm-tgmm-iter-d8} at $d=8$, and at $d=16$ not one finished
+within \bench{tm-tgmm-long}\,s. \emph{Imputation} (pygmmis) needs \bench{tm-pyg-over-em-min} to
+\bench{tm-pyg-over-em-max} times the time of the \tiltax EM and falls behind as $P$ shrinks. \emph{Rejection SGD}
+fits these windows as well as the exact gradient down to $P\approx10^{-6}$. Its only estimate of $P$, however, is
+the acceptance rate, with a relative error of about \bench{tm-sgd-relerr}\% per step at the smallest $P$ (about
+\bench{tm-sgd-nats} nats in $\ell$ for $N=5000$), and its cost per step grows as $1/P$. Two examples in $d=6$ and
+$d=12$ (\cref{fig:truncated-mixture-examples}) show the fits component by component. The exact fit recovers a
+component of which the box shows only $13\%$, and at $P=0.07$ in $d=12$ the recovery of the population is limited by the $5000$ points, and the optimizer has converged.
+
+The fits themselves are those of the Lee--Scott EM, and on a GPU plain rejection reaches the same windows. \tiltax
+adds the likelihood \eqref{eq:trunc-mix-loglik} with an error bar at any parameters and any $P$, which model
+comparison needs, at a cost that does not depend on the observed mass, and a differentiable loss that can take priors,
+Student-$t$ components (\code{df=...}) or one box per group of observations without a new EM derivation
+(\cref{sec:apps-mixture}).
+
+\begin{figure*}[t]
+  \centering
+  \benchfigure[\textwidth]{truncated_mixture_app}{Gaussian mixtures from truncated samples.}
+  \caption{Gaussian mixtures from truncated samples ($K=3$, $N=5000$; medians and quartiles over the data sets).
+  (a) A data set in $d=2$, the box, and the $2\sigma$ ellipses of the truth and of two fits. (b) KL divergence on the
+  window at $P=0.2$ against $d$. (c) Time per fit (hollow: extrapolated to 300 iterations). (d) KL divergence on the
+  window at $d=8$ against the observed mass $P$.}
+  \label{fig:truncated-mixture}
+\end{figure*}

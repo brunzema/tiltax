@@ -1,0 +1,76 @@
+{
+ "environment": {
+  "date": "2026-10-28T00:57:30+00:00",
+  "python": "3.12.14",
+  "numpy": "2.5.4",
+  "cpu": "Intel(R) Xeon(R) Platinum 8468",
+  "cpu_count": 96,
+  "jax": "0.11.2",
+  "scipy": "1.18.1",
+  "device": "NVIDIA H100",
+  "platform": "gpu"
+ },
+ "meta": {},
+ "records": [
+  {
+   "d": 20,
+   "constraints": "all rows",
+   "rows": 39,
+   "one_sided": 59,
+   "rejection_rows": 19,
+   "tilting_acceptance": 0.4022754397717462,
+   "extra_acceptance": 0.0018949737412055708,
+   "time_reduce": 0.07545757399930153
+  },
+  {
+   "d": 20,
+   "constraints": "reduced",
+   "rows": 21,
+   "one_sided": 21,
+   "rejection_rows": 1,
+   "tilting_acceptance": 0.1535601805214297,
+   "extra_acceptance": 0.988433837890625,
+   "time_reduce": 0.07545757399930153
+  },
+  {
+   "d": 50,
+   "constraints": "all rows",
+   "rows": 99,
+   "one_sided": 149,
+   "rejection_rows": 49,
+   "tilting_acceptance": 0.2839132954093489,
+   "extra_acceptance": 0.0015191900309025847,
+   "time_reduce": 0.20632081900112098
+  },
+  {
+   "d": 50,
+   "constraints": "reduced",
+   "rows": 51,
+   "one_sided": 51,
+   "rejection_rows": 1,
+   "tilting_acceptance": 0.13039863326842602,
+   "extra_acceptance": 0.99871826171875,
+   "time_reduce": 0.20632081900112098
+  },
+  {
+   "d": 100,
+   "constraints": "all rows",
+   "rows": 199,
+   "one_sided": 299,
+   "rejection_rows": 99,
+   "tilting_acceptance": 0.1646253489561594,
+   "extra_acceptance": 0.001776666926141152,
+   "time_reduce": 0.4556618129936396
+  },
+  {
+   "d": 100,
+   "constraints": "reduced",
+   "rows": 101,
+   "one_sided": 101,
+   "rejection_rows": 1,
+   "tilting_acceptance": 0.07034589880155726,
+   "extra_acceptance": 0.999725341796875,
+   "time_reduce": 0.4556618129936396
+  }
+ ]
+}

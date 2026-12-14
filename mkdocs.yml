@@ -1,0 +1,151 @@
+site_name: tiltax
+site_description: Exact samples, probabilities and gradients for truncated multivariate normal and Student-t distributions in JAX
+site_author: Paul Brunzema
+site_url: https://brunzema.github.io/tiltax/
+repo_url: https://github.com/brunzema/tiltax
+repo_name: brunzema/tiltax
+edit_uri: edit/main/docs/
+copyright: Copyright &copy; 2021-2026 Paul Brunzema, MIT License
+
+# Files under docs/ that are not part of the site: the report, the benchmark figures (except those the pages
+# show), scripts.
+exclude_docs: |
+  video/
+  report/
+  icon.svg
+  icon-16.png
+  icon-64.png
+  icon-180.png
+  icon-512.png
+  social_preview.png
+  figures/*
+  !figures/method.png
+  !figures/ellipsoid.png
+  !figures/mixture.png
+  !figures/order.png
+  !figures/polytope.png
+  !figures/scale_mixture.png
+  !figures/union.png
+  *.py
+
+theme:
+  name: material
+  logo: icon-small.svg
+  favicon: icon-32.png
+  features:
+    - content.code.copy
+    - navigation.footer
+    - navigation.indexes
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: white
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: black
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - Guides:
+      - Quickstart: guide/quickstart.md
+      - Precision: guide/precision.md
+      - Many problems at once: guide/batching.md
+      - Probabilities: guide/probabilities.md
+      - Gradients: guide/gradients.md
+      - Variable order: guide/ordering.md
+      - Linear constraints: guide/linear-constraints.md
+      - Polytopes: guide/polytopes.md
+      - Order constraints: guide/order-constraints.md
+      - Ellipsoids: guide/ellipsoids.md
+      - Expectations: guide/expectations.md
+      - Student-t: guide/student-t.md
+      - NIG, generalized hyperbolic, slash: guide/scale-mixtures.md
+      - Skew-normal and skew-t: guide/skew-normal.md
+      - Mixtures: guide/mixtures.md
+      - Unions and failure probabilities: guide/unions.md
+      - Probit, censored and copula models: guide/models.md
+      - Failures and NaN: guide/failures.md
+      - Limitations: guide/limitations.md
+  - Migrating: migrating.md
+  - How it works:
+      - Overview: how-it-works.md
+      - Minimax tilting, visually: explainers/tilting.html
+      - Under the hood: explainers/pipeline.html
+  - API reference: api.md
+  - Benchmarks: benchmarks.md
+  - Changelog: changelog.md
+  - Citing: citing.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - footnotes
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+  - pymdownx.superfences
+
+extra_css:
+  - stylesheets/extra.css
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          inventories:
+            - https://docs.python.org/3/objects.inv
+            - https://docs.jax.dev/en/latest/objects.inv
+            - https://numpy.org/doc/stable/objects.inv
+          options:
+            docstring_style: google
+            docstring_options:
+              warn_missing_types: false  # the types are in the signatures
+            docstring_section_style: list
+            members_order: source
+            merge_init_into_class: false  # the classes are built with create, not their dataclass constructor
+            show_bases: false
+            separate_signature: true
+            show_root_heading: true
+            show_root_full_path: false
+            show_signature_annotations: true
+            signature_crossrefs: true
+            show_source: false
+            show_symbol_type_heading: true
+            show_symbol_type_toc: true
+            inherited_members: true
+            filters: ["!^_"]
+            heading_level: 3
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn

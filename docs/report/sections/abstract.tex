@@ -1,0 +1,14 @@
+Sampling from truncated multivariate normal distributions and estimating their probabilities arise in problems
+ranging from Gaussian-process regression and classification under constraints to censored data, statistical genetics,
+rare-event estimation and chance-constrained control. Botev's minimax tilting draws exact samples from a multivariate normal truncated to a box and estimates the
+probability of the box with a controlled relative error, also when it is tiny. Its guarantee rests on a deterministic
+bound on the likelihood ratio of a tilted sequential proposal. We generalize this guarantee to a concavity
+certificate: any sequential proposal whose interval endpoints and log weight meet its conditions inherits exact
+accept--reject sampling, an unbiased probability estimate with an error bound, and gradients. Polytopes and order
+constraints, ellipsoids, unions and complements, mixtures, and the Student-$t$ and other normal scale mixtures all
+satisfy it. \tiltax implements these classes in JAX with static shapes throughout, so that they run under
+\code{jit}, \code{vmap} and \code{grad} on accelerators, many problems at once. On one GPU it is
+\bench{bl-julia-par-over-gpu32-total-d100-n6} times faster than the fastest CPU sampler we found running on a full
+CPU node, and it estimates a probability of $10^{-10}$ in $d=100$ to a relative error of
+\bench{prob-gpu32-d100-n7-relerr}, where Genz-type estimators are off by at least ten percent. We evaluate it on
+constrained-GP benchmarks and use it to plan a drone's flight through gates under a joint chance constraint.

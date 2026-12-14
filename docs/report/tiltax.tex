@@ -1,0 +1,52 @@
+\documentclass[logo]{dsme}
+
+\usepackage[authoryear, sort&compress, round]{natbib}
+\bibliographystyle{abbrvnat}
+
+\title{\includegraphics[width=0.40\linewidth]{figures/tiltax_logo.png}\\[0.5em] Exact Samples,
+Probabilities and Gradients for Truncated Multivariate Normal and Student-$t$ Distributions on GPUs}
+\author{Paul Brunzema}
+\affil{Institute for Data Science in Mechanical Engineering (DSME), RWTH Aachen University, Germany}
+\correspondingauthor{\href{mailto:paul.brunzema@dsme.rwth-aachen.de}{paul.brunzema@dsme.rwth-aachen.de}}
+\renewcommand{\shortauthors}{Brunzema}
+\codelabel{\faGithub}
+\codeurl{https://github.com/brunzema/tiltax}
+
+\input{preamble}
+\input{math_commands}
+\input{macros}
+\input{tiltaxname}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+
+% the headline results on the title page (not a float, so that it stays here)
+\vspace{-1.5ex}
+\begin{center}
+\benchfigure[\textwidth]{teaser}{Teaser.}
+\captionof{figure}{Scope, speed and accuracy of \tiltax (bold). Left: exact draws from six of the supported classes.
+Middle: time for $n$ exact iid draws in $d=100$ after the setup, against R \code{TruncatedNormal} and Julia
+\code{TruncatedMVN.jl} on one core and on all \bench{bl-julia-par-cores} cores (star). Right: relative error against time
+per estimate for $\Prob(X_i\ge3\ \forall i)\approx10^{-10}$ in $d=100$; the Genz-type estimators of SciPy and R
+\code{mvtnorm} get no digit right at any budget.}\label{fig:headline}
+\end{center}
+
+\input{sections/ai_statement}
+
+\compacttoc
+
+\input{sections/body}
+
+\phantomsection\addcontentsline{toc}{part}{References}
+\bibliography{refs}
+
+\appendix
+\phantomsection\addcontentsline{toc}{part}{Appendices}
+\input{sections/appendix}
+
+\end{document}

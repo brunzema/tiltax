@@ -1,0 +1,354 @@
+
+\subsection{Joint Chance Constraints in Full}\label{sec:apps-chance}
+
+This section states the two problems of \cref{sec:chance} completely, from the closed loop to the results for the car.
+
+\paragraph{Closed loop.} Each controlled axis is a double integrator with state $\vx_t=(p_t,\dot p_t)\in\R^2$,
+\begin{equation*}
+  \vx_{t+1}=\mF\vx_t+\vb(u_t+w_t),\qquad \mF=\begin{pmatrix}1&\Delta t\\0&1\end{pmatrix},\quad
+  \vb=\begin{pmatrix}\Delta t^2/2\\\Delta t\end{pmatrix},
+\end{equation*}
+with $\Delta t=0.1$\,s, a known initial state $\vx_0$ and an acceleration disturbance $w_t$. The input is the planned
+acceleration plus a fixed feedback on the measured deviation from the nominal path,
+\begin{equation*}
+  u_t=v_t-\vk^\top(\hat\vx_t-\bar\vx_t),\qquad \hat\vx_t=\vx_t+\veta_t,\qquad \bar\vx_{t+1}=\mF\bar\vx_t+\vb v_t,\quad
+  \bar\vx_0=\vx_0,
+\end{equation*}
+with measurement errors $\veta_t\sim\Normal(\vzero,\diag(\sigma_p^2,\sigma_v^2))$, independent over time, and $\vk$
+the infinite-horizon LQR gain of $(\mF,\vb)$ for a state weight $\mW_x$ and an input weight $w_u$. The deviation
+$\tilde\vx_t=\vx_t-\bar\vx_t$ obeys
+\begin{equation*}
+  \tilde\vx_{t+1}=(\mF-\vb\vk^\top)\tilde\vx_t-\vb\vk^\top\veta_t+\vb w_t,\qquad \tilde\vx_0=\vzero,
+\end{equation*}
+which does not involve the plan. Every state and input is therefore the sum of a nominal part, affine in the plan
+$\vv=(v_0,\dots,v_{T-1})$, and a zero-mean Gaussian part that does not depend on it. Stacked over the horizon, the
+constrained quantities are $\vy=\vy_0+\mM\vv+\veps$ with $\veps=\mE\vz$. Here $\vz\sim\Normal(\vzero,\mI)$ collects
+the standardized noise (disturbances, measurement errors and, for the car, obstacle offsets), and the columns of $\mE$
+are the responses of $\vy$ to each source, computed by propagating the recursion above, so that $\mSigma=\mE\mE^\top$.
+$\mM$ is the response of the nominal positions to the plan. It is lower block-triangular and invertible on the
+positions, so any nominal path can be planned.
+
+\paragraph{Cost.} With $v_t$ the mean input and $\tilde u_t=-\vk^\top(\tilde\vx_t+\veta_t)$ its zero-mean part,
+\begin{equation*}
+  J(\vv)=\Delta t\,\E\sum_{t}\Big(u_t^2+\lambda(p_t-p^{\mathrm{ref}})^2\Big)
+  =\Delta t\sum_t\Big(v_t^2+\lambda(\bar p_t-p^{\mathrm{ref}})^2\Big)+\Delta t\sum_t\Big(\E\tilde u_t^2+\lambda\Var p_t\Big),
+\end{equation*}
+a convex quadratic in $\vv$ plus a constant that is the same for every plan: the feedback's share of the effort. For
+the drone, summed over both axes, $\lambda=0$. For the car, $\lambda=4$ pulls it to the centre of its lane,
+$p^{\mathrm{ref}}=e_\mathrm{lane}=-1.75$\,m.
+
+\paragraph{Safe set and the three constraints.} The safe set is $\{\vl\le\mG\vy\le\vh\}$ with rows $\vg_i^\top$,
+$i=1,\dots,m$ ($l_i=-\infty$ or $h_i=+\infty$ for one-sided rows). With $\vmu(\vv)=\mG(\vy_0+\mM\vv)$,
+$s_i^2=\vg_i^\top\mSigma\vg_i$ and the row risks $\rho_i(\vv)=\Phi((l_i-\mu_i)/s_i)+\Phi((\mu_i-h_i)/s_i)$, the plans
+solve $\min_{\vv}J(\vv)$ subject to one of
+\begin{align*}
+  \text{exact:}\quad & 1-\Prob\big(\vl\le\mG\vy\le\vh\big)\le\delta,\qquad
+  \mG\vy\sim\Normal\big(\vmu(\vv),\,\mG\mSigma\mG^\top\big),\\
+  \text{Boole:}\quad & \textstyle\sum_i\rho_i(\vv)\le\delta,\\
+  \text{per step:}\quad & \Phi\big((l_i-\mu_i)/s_i\big)\le\delta\ \text{ and }\ \Phi\big((\mu_i-h_i)/s_i\big)\le\delta\quad
+  \text{for all }i.
+\end{align*}
+Boole's constraint implies the exact one. With the per-row risks as free variables, $\sum_i\delta_i\le\delta$ and
+$\rho_i\le\delta_i$, its optimum allocates the risk optimally \citep{ono2008iterative,blackmore2011chance}. The
+per-step constraints are linear in $\vv$ (margins of $\Phi^{-1}(1-\delta)\,s_i$) and do not bound the joint risk.
+
+\paragraph{Evaluating the exact constraint.} The joint risk is estimated on the set $\mathcal I$ of the $m'$ rows most
+likely to be violated at the current plan, ranked by their marginals, with at most two per step, which keeps them
+linearly independent. The other rows are bounded by their marginals, so the estimate stays an upper bound of the risk:
+\begin{equation*}
+  \widehat{\mathrm{risk}}(\vv)=\sum_{k=1}^{m'}\hat P_k(\vv)+\sum_{i\notin\mathcal I}\rho_i(\vv)
+  +\sum_{k=1}^{m'}\rho_k^{\mathrm{other}}(\vv),
+\end{equation*}
+where $P_k$ is the probability that rows $1,\dots,k-1$ of $\mathcal I$ are safe and row $k$ lies beyond its dominant
+side. This is the first-exit decomposition \eqref{eq:complement} in time order. Each $P_k$ is a box probability in
+$m'$ dimensions (the rows after $k$ unconstrained), estimated by \tiltax with relative-error control. The last sum is
+the marginal risk of each selected row on its other side, which the decomposition does not cover. Within an
+optimization pass, the variable order, the Cholesky factor and the tilt of each of the $m'$ problems are held fixed at
+the pass's starting plan, and the same QMC points are reused (common random numbers). The estimate is then a smooth,
+deterministic function of the plan, in which only the bounds depend on $\vv$. It stays unbiased for every fixed choice
+(\cref{sec:grad}), and its gradient is exact for that function. To account for the estimate's error, the constraint is
+backed off to $\widehat{\mathrm{risk}}(\vv)\,(1+2\,\widehat{\mathrm{rel}})\le\delta$, with $\widehat{\mathrm{rel}}$ the
+reported relative error at the pass's start.
+
+\paragraph{Optimization.} SLSQP (SciPy, at most 500 iterations, tolerance $10^{-9}$ for the car and $10^{-10}$ for the
+drone) solves each formulation with jitted values and gradients. For the drone, linear equality constraints also hold
+the nominal path at rest at the goal, $\bar\vx_T=(p^{\mathrm{goal}},0)$ in each axis. Boole and per step start from a
+safe plan. The exact formulation starts from Boole's plan, which is feasible and close, or, below Boole's feasibility
+limit, from the safe plan. The exact solve runs in passes: fresh setups at the current plan, then SLSQP with them held
+fixed, with 128 QMC points per box problem and four times as many in the last pass. The car runs three passes. The
+drone's passes also re-choose the corridor (below) at the new plan, until the cost changes by less than a relative
+$10^{-4}$ (at most 8 passes, the final one included). Every final plan is checked by closed-loop simulation of the true
+dynamics, with enough rollouts for about 4000 expected violations (at least $2^{20}$ for the car), and by a fresh
+\tiltax estimate.
+
+\paragraph{The drone.} Two independent axes (horizontal $x$, vertical $z$) follow the dynamics above over $T=120$
+steps (12\,s), from hovering at $(0.8,1.0)$\,m to hovering at $(0.9,4.3)$\,m. The disturbance of each axis is an
+Ornstein--Uhlenbeck gust, $w_{t+1}=a w_t+\sigma_g\sqrt{1-a^2}\,\epsilon_t$ with $a=e^{-\Delta t/\tau}$,
+$\sigma_g=0.85$\,m/s$^2$, $\tau=1$\,s and $w_0$ drawn from the stationary distribution. The measurement errors are
+$\sigma_p=3$\,cm and $\sigma_v=5$\,cm/s, and the LQR weights are $\mW_x=\diag(20,2)$ and $w_u=0.5$. The constrained
+vector is the $2T=240$ positions $\vy=(p^x_1,\dots,p^x_T,p^z_1,\dots,p^z_T)$, and the cost is the expected effort
+($\lambda=0$). The hall is $10\times6.2$\,m with a mezzanine floor at $3.0$--$3.2$\,m, broken by a hatch at
+$x\in[7.9,9.7]$\,m. The obstacles are axis-aligned rectangles ($x$ and $z$ ranges in m): wall A $[2.4,2.6]$ with a
+window at $z\in[1.4,2.8]$; wall B $[4.9,5.1]$ with a window at $z\in[0.3,1.7]$; a crate $[6.2,7.2]\times[0,0.7]$ and a
+duct $[6.2,7.2]\times[1.95,3.0]$, which leave a 1\,m long slot; the mezzanine; and wall C $[3.6,3.8]$ above it, with a
+window at $z\in[4.4,5.8]$. All are grown by the drone's half span (0.2\,m) and half height (0.06\,m), and the hall's
+walls, floor and ceiling bound the positions. The route, that is, the side of every obstacle the drone keeps to, is
+fixed by a reference plan through six waypoints (at 1.6, 3.5, 4.8, 6.4, 7.4 and 9.7\,s).
+
+The safe set is a time-indexed corridor \citep{blackmore2011chance}. At every step, each obstacle is excluded by the
+half-plane $\vn_{t,o}^\top\vp_t\le b_{t,o}$ with the largest margin in standard deviations at the current plan. Beside
+an obstacle it is the face towards the drone, which bounds a single coordinate and so tightens $l_i$ or $h_i$ of a
+position row. Diagonally off a corner $\vc$, it is the tangent through the corner with normal
+$\mSigma_t^{-1}(\bar\vp_t-\vc)$, where $\mSigma_t$ is the covariance of the position at step $t$. Its margin is the Mahalanobis distance from the corner. These corner rows (at most 3 per step and 192 in all) are appended to $\mG$ below
+the 240 position rows. Every corridor excludes collisions, so the collision risk is at most the corridor risk. The
+first-exit estimate uses $m'=64$ rows, and $\delta\in\{20,10,5,2,1,0.5\}\%$.
+
+\paragraph{The car.} One lateral axis is controlled: the offset $e_t$ of the car's centre from the road's centre line
+(positive to the left), at a constant 10\,m/s, over $T=80$ steps (80\,m of road), starting at rest in the centre of the
+right lane, $e_0=-1.75$\,m. The disturbance is white, $w_t\sim\Normal(0,1\,\mathrm{m^2/s^4})$. The measurement errors are $\sigma_p=0.1$\,m and $\sigma_v=0.1$\,m/s, the LQR weights are $\mW_x=\diag(1,0.1)$ and $w_u=0.5$, and $\lambda=4$.
+The road is 7\,m wide and the car 1.8\,m, so the centre must stay in $[-2.6,2.6]$\,m. A truck, 18\,m long, is parked
+on the right with its left edge at $-1.4$\,m, centred 31\,m down the road, and the car keeps 2\,m to it front and back.
+An oncoming car, 4.5\,m long, slowed to 5\,m/s and moved over to the left edge of the road (its right side at 1.7\,m),
+meets the car 32\,m down the road, and the car keeps 3\,m to it. While alongside the truck, the car's centre must stay
+above $-1.4+0.9=-0.5$\,m, and while alongside the oncoming car below $1.7-0.9=0.8$\,m. Where both apply
+($s\in[27,37]$\,m), the corridor is 1.3\,m wide, for a lateral standard deviation of 0.16\,m from the noise alone.
+
+In the uncertain scenario, the truck's edge and the position of the oncoming car have Gaussian
+offsets $\xi_1\sim\Normal(0,0.1^2)$ and $\xi_2\sim\Normal(0,0.15^2)$\,m, shared by all the steps alongside each and independent
+of everything else. The constrained vector is $\vy=(e_1,\dots,e_T,\xi_1,\xi_2)$. Per step, $\mG$ has the row
+$e_t-\xi_j$ when both limits of the step move with the same offset $\xi_j$ (or the row $e_t$ when neither moves), and
+two one-sided rows $e_t-\xi_1\ge l_t$ and $e_t-\xi_2\le h_t$ (or $e_t\le h_t$) when they move with different offsets:
+$m=\bench{cs-coordinates}$ rows for the 80 steps. In the known scenario, $\xi_1=\xi_2=0$ and $\mG=\mI$. The
+first-exit estimate uses $m'=48$ rows, and $\delta\in\{20,10,5,2,1,0.5\}\%$. A formulation whose smallest attainable
+risk exceeds $\delta$ is infeasible. For Boole, that smallest value is separable in the mean path: the sum over the
+rows of each row's smallest two-sided risk, about \bench{cs-min-boole}\%. The smallest joint risk of any mean path,
+minimized over the path itself with \tiltax's first-exit estimate (L-BFGS, setups fixed per pass), is about
+\bench{cs-min-joint}\%.
+
+\paragraph{Results for the car.} Boole's bound counts each shared offset once per step and so has no feasible plan
+below $\delta=\bench{cs-min-boole}\%$, although plans with a joint risk down to \bench{cs-min-joint}\% exist. The exact
+constraint finds them (\cref{fig:squeeze}). At every $\delta$ from \bench{cs-delta-min}\% to
+\bench{cs-delta-max}\%, its plans realize \bench{cs-exact-frac-min} to \bench{cs-exact-frac-max} of the target, and at
+$\delta=\bench{cs-delta-min}\%$ the oncoming car accounts for \bench{cs-oncoming-share-smallest}\% of the risk. Where
+Boole's bound is feasible, its plans realize \bench{cs-boole-frac-min} to \bench{cs-boole-frac-max} of the target at
+\bench{cs-boole-extra-min}--\bench{cs-boole-extra-max}\% higher cost, and the per-step plans realize
+\bench{cs-step-riskier-min} to \bench{cs-step-riskier-max} times the target. Without the uncertain offsets, Boole's
+bound stays feasible down to \bench{cs-known-min-boole}\% and realizes \bench{cs-known-boole-frac-min} to
+\bench{cs-known-boole-frac-max} of the target, so the shared offsets are what make it infeasible. An exact solve takes
+\bench{cs-exact-time-min} to \bench{cs-exact-time-max}\,s, and Boole's up to \bench{cs-boole-time-max}\,s.
+
+\begin{figure*}[t]
+\centering
+\benchfigure[\textwidth]{chance_squeeze}{A car passing a parked truck while an oncoming car meets it.}
+\caption{A car passing a parked truck while an oncoming car meets it, with uncertain lateral positions of both.
+(a)--(c) The planned path and 150 rollouts for $\delta=\bench{cs-shown-delta}\%$ under per-step limits, Boole's bound
+and the exact joint constraint, with the limits for the car's centre (dotted) and the stretch where the oncoming car is
+alongside (shaded); violating rollouts in red. (d) Realized risk against the target, (e) cost against realized risk,
+and (f) the clearance of the planned path to the truck (solid) and to the oncoming car (dashed). Shaded in (d) and (f):
+targets below Boole's feasibility limit, and below the smallest joint risk of any plan.}\label{fig:squeeze}
+\end{figure*}
+
+\subsection{Gaussian Mixtures from Truncated Samples in Detail}\label{sec:apps-mixture}
+
+\paragraph{The two \tiltax fits.} The gradient fit of \cref{sec:app-truncated-mixture} parameterizes the covariances by
+Cholesky factors $\mL_k$ with log diagonal. It calls \code{TruncatedMixture.create} with $(w_k,\vm_k,\mL_k\mL_k^\top)$
+and the box, then \code{log\_normalizer(key, 2048)} for $\log P$, then \code{log\_prob(x, log\_p)} for the data term.
+(The benchmark writes the data term out, and it agrees with \code{log\_prob} and its gradient to rounding.) Under
+\code{jax.jit(jax.value\_and\_grad(...))}, the setup of the $K$ tilting problems, the estimate and its gradient run on
+the GPU at every step. Adam uses a step size of $0.03$, cosine-decayed to $10^{-3}$. The start matters. From arbitrary starting points, the likelihood can rise by moving a component out of the window while its weight grows, so all
+methods start from the fit that ignores the box.
+
+\citet{lee2012em} fit a mixture of truncated components $\sum_k\tilde w_k\phi(\vx;\vm_k,\mSigma_k)\ind_{\gB}(\vx)/P_k$,
+the same model with $\tilde w_k=w_kP_k/P$. With responsibilities $\gamma_{ik}\propto\tilde
+w_k\phi(\vx_i;\vm_k,\mSigma_k)/P_k$, and with $\bar\vx_k$ and $\hat\mSigma_k$ the $\gamma$-weighted means and covariances of
+the data, the update, as TruncatedGaussianMixtures.jl implements it \citep{hussain2024tgmm}, is
+\begin{equation}\label{eq:lee-scott}
+\begin{aligned}
+  \tilde w_k&\leftarrow\tfrac1N\textstyle\sum_i\gamma_{ik},\\
+  \vm_k&\leftarrow\bar\vx_k-\big(\E_k[X\mid\gB]-\vm_k\big),\\
+  \mSigma_k&\leftarrow\hat\mSigma_k+\mSigma_k-\Cov_k[X\mid\gB],
+\end{aligned}
+\end{equation}
+with the moments of the current truncated components. Its fixed points match the moments of each truncated component
+to the weighted data. These are the stationary points of $\ell$, since each truncated component is an exponential
+family in $(\vx,\vx\vx^\top)$. With \tiltax, \code{info["log\_normalizer"]} of the \code{expectation} call gives $P_k$
+from the same points as the moments.
+
+\paragraph{Baselines.} All methods start from the same fit, EM that ignores the box (the best of three $k$-means++
+starts), which is also the first baseline.
+(i) \emph{TruncatedGaussianMixtures.jl} \citep{hussain2024tgmm} is a public implementation of the update
+\eqref{eq:lee-scott}. It evaluates the moment formulas by Genz's algorithm (MvNormalCDF.jl, $1000d$ points) and runs
+on one CPU core for the same 300 iterations.
+(ii) \emph{pygmmis} \citep{melchior2018filling} is an EM for truncated and incomplete samples. At every step it draws
+about $10N/P$ samples from the current fit (oversampling 10, its default) and keeps those outside the box as the
+imputed unobserved samples. It runs on ten CPU cores, with tolerance $10^{-5}$. The default $10^{-3}$ stops after a few iterations, far from the optimum. Its stopping rule compares the numbers of imputed samples, which are random, so
+it stops after \bench{tm-pyg-iter-min} to \bench{tm-pyg-iter-max} iterations (its cap is 1000), and a fit is stopped
+after \bench{tm-pyg-timeout}\,s.
+(iii) \emph{Rejection SGD} is the stochastic gradient of \citet{daskalakis2018efficient}. Since
+$\nabla\log P=\E[\nabla\log f_{\vtheta}(X)\mid X\in\gB]$ for the untruncated density $f_{\vtheta}$, the gradient of
+$\ell$ needs only samples of the current fit inside the box. They come by rejection from the untruncated mixture, with
+$2^{18}$ proposals per step on the GPU, at \bench{tm-sgd-step-ratio-min}--\bench{tm-sgd-step-ratio-max} times the time
+of a \tiltax step, and with the same Adam schedule.
+(iv) An \emph{oracle} runs EM on the $N$ draws before truncation: what $N$ samples would give without the box.
+
+\paragraph{Setup.} The populations have $K=3$ components with weights $(0.5,0.3,0.2)$, means at a distance of about
+$3.2$ from the origin, and two-factor covariances $\mB\mB^\top+\diag(\vd)$, with $\mB\in\R^{d\times2}$ of entries
+$\Normal(0,0.36)$ and $\vd$ uniform in $[0.3,0.8]^d$, so the components are correlated in every
+dimension. The $j$-th side of the box cuts the $j$-th marginal of the mixture, $70\%$ of the cut below and $30\%$
+above, so the truncation also moves the means. The data are $N=5000$ draws inside the box, by rejection. In the
+dimension sweep, $d\in\{2,4,8,16,32\}$ and the box is fitted so that $P=0.2$: four fifths of the population are
+unobserved at every $d$. In the mass sweep, $d=8$, the mixtures are fixed and the box shrinks, from
+$P\approx\bench{tm-p-max}$ to $P\approx\bench{tm-p-min}$. Each configuration has 5 data sets. pygmmis ran on 3, and on
+\bench{tm-pyg-d32-sets} at $d=\bench{tm-pyg-timeout-d}$, where the second fit ran out of time and the third was
+skipped. TruncatedGaussianMixtures.jl ran on 5 at $d=2$ and $4$ and on one at $d=8$ and $16$.
+
+We report two errors, both Monte Carlo estimates. The \emph{population} error is the KL divergence from the true
+untruncated mixture to the fitted one ($2^{16}$ draws of the truth). The \emph{window} error is the KL divergence
+between the truncated mixtures ($2^{14}$ exact draws of the truncated truth by \code{TruncatedMixture.sample}), which
+is the expected held-out log-likelihood per observation, up to a constant. For the truncation-aware fits, errors below
+$10^{-2}$ are uncertain by up to \bench{tm-se-small}\% of their value and the others by up to \bench{tm-se-large}\%.
+Times are wall times of one fit, without compilation (\bench{tm-compile-min}--\bench{tm-compile-max}\,s once per
+shape). The CPU baselines ran concurrently with the GPU methods, on separate cores of the same node.
+
+\begin{table*}[tbp]
+\caption{Medians over the data sets of the KL divergence (nats) on the window and of the population, and (top) of the
+time per fit; -- where a method did not run or did not finish. At $d=8$ (bottom), the times of the GPU methods
+do not depend on $P$; pygmmis takes \bench{tm-pyg-time-p85} and \bench{tm-pyg-time-p55}\,s at
+$P\approx\bench{tm-p85}$ and $\bench{tm-p55}$, and at $d=32$ it ran on one data set. Bold: the smallest divergences,
+and the fastest fit among the methods that account for the box (the oracle, which sees the data before truncation, is
+a reference).}\label{tab:truncated-mixture}
+\centering\footnotesize\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}l ccc ccc ccc@{}}
+\toprule
+& \multicolumn{3}{c}{$d=2$, $P=0.2$} & \multicolumn{3}{c}{$d=8$, $P=0.2$} & \multicolumn{3}{c}{$d=32$, $P=0.2$}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-10}
+method & window & population & \thead{time}{s} & window & population & \thead{time}{s} & window & population &
+  \thead{time}{s}\\
+\midrule
+\tableinput{\gendir tab_truncated_mixture_dims.tex}
+\bottomrule
+\end{tabular}\\[6pt]
+\begin{tabular}{@{}l cc cc cc cc@{}}
+\toprule
+& \multicolumn{2}{c}{$P\approx\bench{tm-p85}$} & \multicolumn{2}{c}{$P\approx\bench{tm-p55}$}
+& \multicolumn{2}{c}{$P\approx\bench{tm-p30}$} & \multicolumn{2}{c}{$P\approx\bench{tm-p20}$}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
+$d=8$ & window & population & window & population & window & population & window & population\\
+\midrule
+\tableinput{\gendir tab_truncated_mixture_mass.tex}
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Ignoring the box.} At $P=0.2$, the fits that ignore the box underestimate the unobserved part of the
+population by a factor of \bench{tm-ignore-under-min} to \bench{tm-ignore-under-max}. Their window error is
+\bench{tm-ignore-win-min}--\bench{tm-ignore-win-max}, against \bench{tm-mle-win-min}--\bench{tm-mle-win-max} for the
+exact fit, and their population error is \bench{tm-ignore-pop-min}--\bench{tm-ignore-pop-max} nats. In the mass sweep,
+their population error grows to \bench{tm-ignore-pop-pmin} nats at $P\approx\bench{tm-p-min}$. In two dimensions
+(\cref{fig:truncated-mixture}a) they squeeze the components into the box, while the exact fit extends the cut
+components beyond it.
+
+\paragraph{The exact likelihood.} The time per gradient fit grows from \bench{tm-mle-time-dmin}\,s at $d=2$ to
+\bench{tm-mle-time-dmax}\,s at $d=32$, and is \bench{tm-mle-time-mass-min}--\bench{tm-mle-time-mass-max}\,s at $d=8$
+for every $P$. In the median over the data sets, rejection SGD ends within
+$\bench{tm-sgd-gap-min}$--$\bench{tm-sgd-gap-max}$ nats per observation of the gradient fit's training
+log-likelihood at $P=0.2$, and the \tiltax EM within $\bench{tm-em-gap-min}$--$\bench{tm-em-gap-max}$, except at $d=32$,
+where it falls \bench{tm-em-gap-dmax} short. That gap comes from the EM's Monte Carlo moments: the update uses each
+iteration's estimates of $\Cov_k[X\mid\gB]$ ($528$ entries) as they are, so their noise stays in the fit. With $8192$
+points per component the EM matches the gradient fit (window error \bench{tm-em8192-win} against
+\bench{tm-mle-win-dmax}) in \bench{tm-em8192-time}\,s instead of \bench{tm-mle-time-dmax}\,s.
+
+\paragraph{Genz-based moments.} The \tiltax EM takes \bench{tm-em-iter-ms-min}--\bench{tm-em-iter-ms-max}\,ms per
+iteration. TruncatedGaussianMixtures.jl runs the same update and reaches the same fits where it completes (window
+errors $\bench{tm-tgmm-win-d2}$ and $\bench{tm-tgmm-win-d4}$ at $d=2$ and $4$, against $\bench{tm-em-win-d2}$ and
+$\bench{tm-em-win-d4}$ with \tiltax). An iteration takes \bench{tm-tgmm-iter-d2} at $d=2$, \bench{tm-tgmm-iter-d4} at
+$d=4$ and \bench{tm-tgmm-iter-d8} at $d=8$, and at $d=16$ one iteration did not finish within \bench{tm-tgmm-long}\,s:
+that implementation recomputes the $(d-2)$-dimensional probabilities of the second-moment formula for every entry
+$(i,j)$, which makes $O(d^4)$ Genz calls per component and iteration. At $d=8$, the time limit of
+\bench{tm-tgmm-limit}\,s allowed it \bench{tm-tgmm-iters-d8} of the $300$ iterations. R's \code{tmvtnorm::mtmvnorm}
+\citep{wilhelm2010tmvtnorm} evaluates the same moments with $O(d^2)$ probabilities. It takes \bench{tm-r-time-d8},
+\bench{tm-r-time-d16} and \bench{tm-r-time-d32}\,s per component at $d=8$, $16$ and $32$ on one core, so an EM
+iteration for three components would take about \bench{tm-r-em-min}\,minutes at $d=32$, against
+\bench{tm-tiltax-mom-ms}\,ms per component for \tiltax with $2048$ points on the GPU. The Genz-based moments are more
+accurate per evaluation: against \tiltax with $2^{20}$ points, the largest error of the covariance at $d=32$ is
+$\bench{tm-r-cov-err}$, against \bench{tm-tiltax-cov-err} for \tiltax with $2048$ points.
+
+\paragraph{Imputation.} At $P=0.2$ and $d=2$, 4, 8, 16 and 32, the window errors of pygmmis are
+$\bench{tm-pyg-win-d2}$, $\bench{tm-pyg-win-d4}$, \bench{tm-pyg-win-d8}, \bench{tm-pyg-win-d16} and
+\bench{tm-pyg-win-d32}, against $\bench{tm-mle-win-d2}$, $\bench{tm-mle-win-d4}$, \bench{tm-mle-win-d8},
+\bench{tm-mle-win-d16} and \bench{tm-mle-win-d32} for the exact fit. At $d\ge8$ its population errors are close to
+those of the exact fit (\bench{tm-pyg-pop-d8}, \bench{tm-pyg-pop-d16} and \bench{tm-pyg-pop-d32} against
+\bench{tm-mle-pop-d8}, \bench{tm-mle-pop-d16} and \bench{tm-mle-pop-d32}, at $d=32$ on one data set). It needs
+\bench{tm-pyg-time-min}--\bench{tm-pyg-time-max}\,s per fit (\bench{tm-pyg-iter-min}--\bench{tm-pyg-iter-max}
+iterations). At $P\approx\bench{tm-pyg-pmin}$ its training log-likelihood ends \bench{tm-pyg-gap-plast} nats per
+observation below the exact fit's, with window error \bench{tm-pyg-win-plast} against \bench{tm-mle-win-plast}. Its EM
+also converges slowly: on the data set of \cref{fig:truncated-mixture}a, the population error is
+\bench{tm-ill-pyg-pop} after the \bench{tm-ill-pyg-iter} iterations its stopping rule allows and
+\bench{tm-ill-pyglong-pop} after \bench{tm-ill-pyglong-iter} (\bench{tm-ill-pyglong-time}\,s), against
+\bench{tm-ill-mle-pop} for the exact fit. Every step draws about $10N/P$ samples. At $P\lesssim10^{-4}$ that is
+$\bench{tm-pyg-imputed-min}$ to $\bench{tm-pyg-imputed-max}$ samples per step, and we did not run it there.
+
+\paragraph{Rejection SGD.} Its gradient needs proposals of the current fit inside the box. With $2^{18}$ proposals per
+step, a median of $\bench{tm-sgd-acc-pmax}$ are accepted at $P\approx\bench{tm-p-max}$, \bench{tm-sgd-acc-p30} at
+$P\approx\bench{tm-p30}$ and \bench{tm-sgd-acc-pmin} at $P\approx\bench{tm-p20}$, where
+\bench{tm-sgd-none-min}--\bench{tm-sgd-none-max} of the 1500 steps of a fit accept none. Its training log-likelihood
+falls further behind as $P$ shrinks ($\bench{tm-sgd-gap-pmax}$ nats per observation at $P\approx\bench{tm-p-max}$,
+\bench{tm-sgd-gap-pmin} at $P\approx\bench{tm-p-min}$), while its window error does not grow: $\bench{tm-sgd-win-pmin}$
+at $P\approx\bench{tm-p-min}$, against \bench{tm-mle-win-pmin} for the exact fit, which fits the training data more
+closely. The noise of its few accepted proposals regularizes the fit here. Its error of about \bench{tm-sgd-nats} nats
+in $\ell$ is too coarse to compare fits or numbers of components, and its cost per step grows as $1/P$ for a fixed
+number of accepted proposals.
+
+\paragraph{Two examples in more dimensions.} The sweeps report errors only. To show what the fits look like beyond
+$d=2$, we fit two more mixtures, each on five data sets of $N=5000$ points (\cref{fig:truncated-mixture-examples}).
+In the first, $d=6$ and $K=3$, and the box $\gB$ cuts every component differently. It keeps $84\%$ of the mass of the
+first component, $37\%$ of the second and $13\%$ of the third, which lies mostly below the box in $x_2$ and above it in
+$x_4$. The observed mass is $P=0.48$, and the third component contributes $\tilde w_3=8\%$ of the points. In the
+second, $d=12$ and $K=4$. The components are strongly correlated (three-factor covariances, correlations up to $0.9$),
+and every side of the box cuts the marginal of the mixture, with a random share of the cut below, so that $P=0.07$.
+Each component keeps only $3$--$11\%$ of its mass in $\gB$. We drew this mixture at random and took the first seed at
+which every component has $\tilde w_k\ge8\%$ of the observed points. Below that, a $12$-dimensional component would
+rest on a few dozen points, from which no method can recover it. The fitted components are matched to the true
+ones, and we report the largest error over the components, as medians over the data sets.
+
+Ignoring the box fails in both examples. These fits put $87\%$ and $61\%$ of their mass inside $\gB$, where the truth
+puts $48\%$ and $7\%$, and their population error is $2.2$ and $6.4$ nats. The exact fit recovers the first mixture.
+Its population error is $0.097$ nats ($0.042$--$0.20$ over the data sets), against $0.009$ for the oracle. The weights
+$w_k$ are within $0.03$ of the truth, the means within a Mahalanobis distance of $0.29$, and the covariances within
+$37\%$ in the Frobenius norm. On held-out draws from the window, its log-likelihood is $0.008$ nats per point below
+that of the truth, against $0.007$ for the oracle and $0.085$ for the fit that ignores the box. The largest errors
+belong to the third component, of which the box shows only the tail. On the window, the exact fit is as good in the
+second example: $0.034$ nats per point below the truth, against $0.020$ for the oracle and $0.38$ for the fit that
+ignores the box. Its estimate of $P$ is $14\%$ too low in the median, and $7$--$31\%$ too low over the data sets. It
+recovers the population only roughly, with an error of $0.39$ nats against $0.035$ for the oracle. The covariance of
+the least observed component ($P_k=0.03$) is off by $87\%$ in the Frobenius norm. This fit is limited by the data. Started at the truth, the fit ends at the same point, and its training log-likelihood exceeds that of the
+truth by $0.037$ nats per point. It fits $363$ parameters to $5000$ points, and each component shows at most $11\%$
+of its mass. With $4N$ points, the population error falls from $0.37$ to $0.086$ nats on the first data set
+($0.20$ to $0.079$ in the first example), and the largest error of a component falls from $0.84$ to $0.23$ nats. A fit
+takes $3.7$\,s at $d=6$ and $6.9$\,s at $d=12$ on the RTX 5090, for $N$ and for $4N$ points alike, as the cost is that
+of $\log P$.
+
+\begin{figure*}[tbp]
+  \centering
+  \benchfigure[\textwidth]{truncated_mixture_examples}{Two truncated Gaussian mixtures in six and twelve dimensions.}
+  \caption{Gaussian mixtures from truncated samples in more dimensions: the first of the five data sets of each
+  example ($N=5000$), projected on four pairs of coordinates fixed in advance. Gray: the observed points. Black: the
+  box $\gB$ and, dashed, the $2\sigma$ ellipses of the marginals of the true components. Orange: EM that ignores the
+  box. Blue: the exact fit. (a) $d=6$, $K=3$, $P=0.48$. The component at the lower left of the first panel keeps
+  $13\%$ of its mass in $\gB$. This data set is the worst of the five for the exact fit (population error $0.20$
+  nats; median $0.097$). (b) $d=12$, $K=4$, $P=0.07$.}
+  \label{fig:truncated-mixture-examples}
+\end{figure*}
+
+\paragraph{What the data cannot tell.} When the box cuts deeply into some coordinate, the mixture outside it is weakly
+identified, and every method extrapolates poorly while still fitting the window. In the mass sweep, the population
+error of the exact fit grows from \bench{tm-mle-pop-pmax} at $P\approx\bench{tm-p-max}$ to \bench{tm-mle-pop-pmin} at
+$P\approx\bench{tm-p-min}$, while the oracle's stays at \bench{tm-oracle-pop-mass}. At $d=2$ and $4$ with $P=0.2$,
+every coordinate keeps only \bench{tm-keep-low-min}--\bench{tm-keep-low-max}\% of its marginal, and the population
+error of all truncation-aware methods varies between \bench{tm-pop-low-min} and \bench{tm-pop-low-max} over the data
+sets. At $d\ge8$, where the same $P$ keeps \bench{tm-keep-high-min}--\bench{tm-keep-high-max}\% of each marginal, it is
+smaller in the median, \bench{tm-pop-high-median-min}--\bench{tm-pop-high-median-max} per method and $d$, but single
+data sets still reach \bench{tm-pop-high-outlier-min} to \bench{tm-pop-high-outlier-max} nats. Here a higher
+likelihood does not mean a better population, and rejection SGD has the lowest population error at the smallest $P$
+because it optimizes less. Such data need prior information on the components, which the gradient fit takes as one more
+term of the loss.

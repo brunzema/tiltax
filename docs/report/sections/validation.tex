@@ -1,0 +1,85 @@
+% =====================================================================================================================
+\section{Validation}\label{sec:validation}
+% =====================================================================================================================
+
+The test suite compares each class with an independent reference (\cref{tab:tests}). All tests pass on the CPU and on a GPU (an NVIDIA H100), in float32 and float64; the only skipped tests are the Warp-only and device-specific parametrizations of the other platform. The setup is identical to that of the NumPy
+predecessor \citep{brunzema2021sampler}: the same permutation, the Cholesky factor to $10^{-10}$, the tilt to $10^{-6}$
+and $\psi^*$ to $10^{-10}$ relative, for $d\in\{2,5,10,25,60\}$. The univariate sampler passes Kolmogorov--Smirnov (KS)
+tests against SciPy's \code{truncnorm} on intervals as extreme as $[25,\infty)$ and $[-12,-11]$. Over 200 seeds the KS
+$p$-values are consistent with uniformity: 4.5\% fall below $0.05$ for each of $[-1,2]$, $[8,9]$, $[-12,-11]$ and
+$[25,\infty)$, in both precisions. For an exact inverse-CDF sampler the KS statistic equals that of its uniforms, so
+with a fixed key the $p$-values coincide across intervals.
+
+\begin{table}[!htb]
+\caption{What the test suite compares against.}\label{tab:tests}
+\centering\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.77\linewidth}@{}}
+\toprule
+Component & Reference and criterion\\
+\midrule
+setup & the predecessor: identical $\pi$, $\mL$ and $\psi^*$ to $10^{-10}$\\
+$\Lambda$, $\log\Zm$ & SciPy \code{ndtri\_exp}, \code{log\_ndtr}: $10^{-14}$/$10^{-12}$ rel.\ (float64)\\
+univariate sampler & KS vs.\ \code{scipy.stats.truncnorm}, 10 intervals incl.\ $[25,\infty)$, both precisions\\
+multivariate sampler & KS per coordinate vs.\ exact univariate truncnorms (diagonal $\mSigma$); two-sample KS vs.\ naive
+  rejection, 6 projections (correlated $\mSigma$)\\
+orthant, $\rho=\frac12$ & $P(X>\vzero)=1/(d+1)$, $d\in\{5,20,100\}$, within 4 std.\ errors\\
+$\log\hat P$ & SciPy's Genz algorithm, QMC and iid; exact 1-d integral with forced small chunks\\
+float32, \code{vmap} & same $\pi$, $\psi^*$ to $10^{-4}$, $\log\hat P$ within errors; batched results equal per-problem
+  ones to $10^{-10}$\\
+blocked and Warp walks & blocked equals sequential ($b\in\{7,16\}$, $d\in\{49,100\}$); Warp equals JAX to
+  $5\times10^{-5}$, KS exactness\\
+linear constraints & $\mA=\mI$ equals box; KS vs.\ naive rejection; normalizer vs.\ Monte Carlo; also for the $t$, with
+  the $\nu$-gradient\\
+densities & SciPy \code{truncnorm}, $t$ and \code{skewnorm}; integrate to one on 2-d grids\\
+skew-normal, skew-$t$ & naive selection from the joint law; probit posterior vs.\ rejection from the prior; density of
+  Azzalini and Capitanio\\
+mixtures & KS, $\hat P$, mean and $\hat{\tilde w}_k$ vs.\ naive rejection, normal and $t$; rounds that end early
+  ($\chi^2$ on labels)\\
+unions, complements & naive rejection, overlapping and disjoint boxes and polytopes; $10^{-11}$ complement vs.\ 1-d
+  integral\\
+order constraints & \code{LinearTruncatedMVN}, naive rejection (grid, partial order); same $P$ in four orders\\
+polytopes & naive rejection, \code{LinearTruncatedMVN}, quadrature on a hexagon (density, gradients); folded walk exact\\
+scale mixtures & naive rejection (NIG, GH, slash), $t$ vs.\ \code{TruncatedMVT}; $\log K_\nu$ vs.\ SciPy\\
+ellipsoids & SciPy \code{chi2}, \code{ncx2}, Imhof; naive rejection; gradients vs.\ finite differences\\
+models & SciPy's Genz, quadrature and Monte Carlo for probit, ordinal, multinomial, Tobit and copula likelihoods\\
+robustness & non-positive-definite covariances raise (NaN under tracing); ill-conditioned float32 setups are flagged;
+  the warm start converges on a dense Mat\'ern grid at $d=300$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{A check against a known constant.} A Gaussian random walk bridge of $n+1$ unit-variance steps from 0 to 0,
+conditioned to stay positive at its $n$ interior points, is a truncated normal on the positive orthant. As $n$ grows,
+its rescaled mean converges to that of the Brownian excursion, but it stays below by a constant, the discretization
+correction $-\zeta(1/2)/\sqrt{2\pi}=\bench{hw-beta}$ of \citet{siegmund1979corrected} and
+\citet{asmussen1995discretization}. From \bench{hw-1d-draws} exact draws for $n=100$, 300 and \bench{hw-1d-nmax}, the
+gap is $\bench{hw-1d-n100-gap}\pm\bench{hw-1d-n100-se}$, $\bench{hw-1d-n300-gap}\pm\bench{hw-1d-n300-se}$ and
+$\bench{hw-1d-n1000-gap}\pm\bench{hw-1d-n1000-se}$, within \bench{hw-1d-maxz} standard errors of the constant.
+This checks exactness in a 1000-dimensional problem, at an acceptance rate of \bench{hw-1d-n1000-acc}.
+
+\subsection{Adversarial Stress Checks}\label{sec:stress}
+
+Four adversarial sweeps, each written to break one group of classes, add random problems checked against naive
+rejection, closed forms and quadrature, and targeted edge cases: offsets of $10^{10}$, scales of $10^{-9}$, nearly
+singular covariances, intervals at the rounding limit, \code{jit} and \code{vmap} against eager execution, float32
+against float64. Draws are compared by two-sample KS tests on coordinates and random projections, with a Bonferroni
+threshold over all tests of a sweep, and probabilities by their $z$-scores against the reference. The sweeps run on ARM
+and x86 CPUs, whose rounding differs. \Cref{tab:stress} lists the results.
+
+\begin{table}[!htb]
+\caption{Adversarial stress checks. ``Detected'': the setup reports \code{converged=False} or warns, as documented.
+The remaining failures are documented limitations (\cref{sec:limitations}).}\label{tab:stress}
+\centering\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth}rrr>{\raggedright\arraybackslash}p{0.43\linewidth}@{}}
+\toprule
+Classes & Checks & Passed & Detected & Remaining failures\\
+\midrule
+mixtures, unions, complements & 132 & 132 & -- & --\\
+ellipsoids, scale mixtures, core & 861 & 844 & 12 & 5: near-equal eigenvalues ($\partial/\partial\mSigma$), float32
+  limits, 2-d lattice tails\\
+skew-normal and skew-$t$, linear, models & 915 & 914 & -- & 1: 2-d lattice tails\\
+order constraints, polytopes & 544 & 538 & 5 & 1: a finite difference that recomputes the tilt (autodiff agrees
+  with the score identity)\\
+\bottomrule
+\end{tabular}
+\end{table}

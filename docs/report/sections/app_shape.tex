@@ -1,0 +1,363 @@
+% =====================================================================================================================
+\section{Polytopes and Order Constraints: Proofs and Details}\label{app:shape}
+% =====================================================================================================================
+
+This appendix proves \cref{cor:polytope,cor:order} by verifying the conditions of \cref{thm:walk}, and gives the
+details of the order walk and of the projections of polytopes and the measurements behind the summaries of
+\cref{sec:linear,sec:polytope,sec:order-constraints}. (H1) is \cref{sec:univariate} throughout.
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{Proofs}\label{app:shape-proofs}
+% ---------------------------------------------------------------------------------------------------------------------
+
+\begin{proof}[Proof of \cref{cor:polytope}]
+\emph{(i)} $\gP_k$ is a polyhedron. For any description of it by rows $\va^\top\vw_{<k}+b\,t\le c$, the rows with $b>0$
+bound $t$ from above by affine functions of $\vw_{<k}$, those with $b<0$ from below, and those with $b=0$ hold for
+every $\vw_{<k}\in\gP_{k-1}$, since some $t$ completes $\vw_{<k}$. This is also why the section is nonempty. By
+induction, if the first $k-1$ coordinates lie in $\gP_{k-1}$, every draw from the section puts the first $k$ in
+$\gP_k$. So no path meets an empty interval, every proposal lies in $\gP_d=\gP$, and every point of $\gP$ is reachable:
+$\gW=\gP$, which gives (H2). With $\vw=\mB\vm+\mL\vz$ for the Cholesky factor $\mL$ of $\mB\mSigma\mB^\top$, the
+endpoints in the whitened coordinates $\vz$ are affine images of $\lambda_k$ and $\upsilon_k$, again a maximum and a
+minimum of affine functions, which gives (B1). The steps are $\phi(\cdot-\mu_k)$, and $\Theta$ is linear with
+$\Delta=0$, as for the box (\cref{cor:box}), which gives (B2) and (B3). \Cref{thm:walk} gives the bound, with the exact
+endpoints or with the smoothed ones of \cref{rem:smoothed}. Only the $\vz$-stationarity enters, and the tilt affects the efficiency alone.
+
+\emph{(ii)} Each inequality of $R$ holds on $\gP$, so on $\gP$ every interval contains the value drawn: $\gP\subseteq
+\gW_R$, which is (H2). Every row of $\mA$ is in $R$ and is enforced when its last coordinate is drawn, so a proposal
+that meets no empty interval lies in $\gP$, and one that meets an empty interval has weight 0. The endpoints are maxima
+and minima of affine functions, and (B1)--(B3) hold as in (i). For $R\subseteq R'$, every interval of $R'$ intersects
+more half-lines than that of $R$, for every $\vw_{<k}$, and the two walks share their steps and $\Theta$, so \cref{cor:tighter} gives $\psi^*_{R'}\le\psi^*_R$ for the exact endpoints. \code{LinearTruncatedMVN} walks the bounds of
+its basis rows, which are the coordinates of its walk, and checks the other rows after the walk. Its intervals are
+those of the basis rows alone, and the check sets $\psi=-\infty$ outside $\gP$, as allowed by (H2). The folded rows
+contain the basis rows. The projected walk is the folded walk of the rows of all projections $\gP_k$, each assigned to
+its last coordinate: elimination carries a row that does not involve $w_k$ into $\gP_{k-1}$ unchanged, so the rows of
+$\gP_j$, $j>k$, whose last coordinate is $k$ are rows of $\gP_k$. The three row sets are nested, which gives
+$\psi^*_{\rm projected}\le\psi^*_{\rm folded}\le\psi^*_{\rm linear}$. With the smoothed endpoints of
+\cref{rem:smoothed}, each endpoint carries a slack of up to $\tau\log J$, which grows with its number $J$ of pieces, so
+this ordering need not hold for the bounds that the sampler uses.
+\end{proof}
+
+\begin{proof}[Proof of \cref{cor:order}]
+Fourier--Motzkin elimination maps the system of propagated bounds \eqref{eq:propagated} and relations of the closure
+to itself. Eliminating a coordinate $v$ combines each lower bound of $x_v$ ($l'_v$, or $x_a$ with $a\prec v$) with each
+upper bound ($u'_v$, or $x_b$ with $v\prec b$). This gives $l'_v\le u'_v$, which holds since $\gC\ne\emptyset$;
+$l'_v\le x_b$, implied by $x_b\ge l'_b\ge l'_v$; $x_a\le u'_v$, implied by $x_a\le u'_a\le u'_v$; and $x_a\le x_b$, a
+relation of the closure, since $a\prec v\prec b$ gives $a\prec b$. Every new row is implied, so, by induction over the
+eliminated coordinates, the projection of $\gC$ onto any set of coordinates is described by the propagated bounds and
+the relations of the closure among them. In the walk order, the rows of the projection onto the first $k$ coordinates
+that involve its last coordinate $v$ are $l'_v\le x_v\le u'_v$ and the relations with the earlier predecessors and
+successors of $v$, which gives \eqref{eq:order-interval}. The section is nonempty by the projection property, and
+directly: $l'_v\le l'_b\le x_b$ for $b\in B_v$, $x_a\le u'_a\le u'_v$ for $a\in A_v$, and $x_a\le x_b$ for $a\in A_v$,
+$b\in B_v$, a relation among the earlier coordinates. \Cref{cor:polytope}(i) then applies, with the unit vectors in the
+walk order as the basis, and each endpoint has at most one bound and $k-1$ earlier coordinates as pieces.
+\end{proof}
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{The Smoothing Temperature in the Rare-Event Limit}\label{app:temperature}
+% ---------------------------------------------------------------------------------------------------------------------
+% Numbers: benchmarks/checks/smoothing_temperature.py -> benchmarks/results/smoothing_temperature.json.
+
+The vertex polytope of \cref{sec:efficiency} loses acceptance in the rare-event limit because the bound smooths its
+interval endpoints with a fixed temperature. This subsection bounds that loss a posteriori, derives the temperature
+that keeps it below a given $\varepsilon$, and checks both on the vertex polytope and on the convexity constraints of
+\cref{sec:polytope}.
+
+\emph{Setting.} We work in the whitened coordinates $\vz$ of the polytope walk, in which every step is
+$\Normal(\mu_k,1)$ restricted to $[\lambda_k(\vz_{<k}),\upsilon_k(\vz_{<k})]$, with $\mu_d=0$. Here $\lambda_k$ is the
+maximum of $J^-_k$ affine pieces and $\upsilon_k$ the minimum of $J^+_k$ (\cref{cor:polytope}). With temperature
+$\tau$ (in conditional standard deviations, the unit of $\vz$), \cref{rem:smoothed} replaces them by
+$\tilde\lambda_k\le\lambda_k$ and $\tilde\upsilon_k\ge\upsilon_k$, and we write
+\begin{equation}\label{eq:temp-gaps}
+  \delta^-_k(\vz)=\lambda_k-\tilde\lambda_k\in[0,\tau\log J^-_k],\qquad
+  \delta^+_k(\vz)=\tilde\upsilon_k-\upsilon_k\in[0,\tau\log J^+_k],
+\end{equation}
+with $\delta^\pm_k=0$ for an infinite endpoint or a single piece. Let
+\begin{equation}\label{eq:temp-psi}
+  \psi_\tau(\vz;\vmu)=\sum_{k=1}^d\Big[\log\Zm\big(\tilde\lambda_k-\mu_k,\tilde\upsilon_k-\mu_k\big)
+  +\tfrac12\mu_k^2-\mu_kz_k\Big],
+\end{equation}
+and let $\psi_0$ be the same expression with the exact endpoints ($-\infty$ where an exact interval is empty). On $\gP$ it is the log likelihood ratio $\psi$ of the walk. The bound that \tiltax uses is
+$\psi^*_\tau=\psi_\tau(\vz^\tau;\vmu^\tau)$ at the stationary point $(\vz^\tau,\vmu^\tau)$ of $\psi_\tau$. We compare it
+with the minimax bound of the exact endpoints,
+\begin{equation}\label{eq:temp-exact}
+  \psi^*_0=\inf_{\vmu}\sup_{\vz}\psi_0(\vz;\vmu),
+\end{equation}
+the smallest bound that any tilt certifies for the walk's own log weight, and write $\alpha_\tau=Pe^{-\psi^*_\tau}$
+and $\alpha_0=Pe^{-\psi^*_0}$. Since $\psi_0\le\psi_\tau$, $\alpha_\tau\le\alpha_0\le1$. The symbols
+$\delta^\pm_k$, $\kappa^\pm_k$, $\eta^\pm_k$ and $\varepsilon$ are local to this subsection.
+
+\begin{lemma}[Two inequalities for the truncated normal]\label{lem:tn-ineq}
+Let $a<b$ in $[-\infty,\infty]$ with $a$ or $b$ finite, $T\sim\TN(a,b)$, $\kappa^-=\phi(a)/\Zm(a,b)$ and
+$\kappa^+=\phi(b)/\Zm(a,b)$ (zero at an infinite endpoint).
+\begin{enumerate}
+\item[(i)] $\log\Zm$ is concave on $\{a<b\}$, with $\partial_a\log\Zm=-\kappa^-$ and $\partial_b\log\Zm=\kappa^+$.
+  Hence, for $a'\le a$ and $b'\ge b$,
+  \begin{equation}\label{eq:tn-ineq-concave}
+    0\le\log\Zm(a',b')-\log\Zm(a,b)\le(a-a')\,\kappa^-+(b'-b)\,\kappa^+.
+  \end{equation}
+\item[(ii)] $\kappa^-\,(\E[T]-a)<1$ and $\kappa^+\,(b-\E[T])<1$.
+\item[(iii)] For $b=\infty$, (ii) gives the inequality of \citet{birnbaum1942inequality} for the inverse Mills
+  ratio $h(a)=\phi(a)/\Phic(a)$, here for every real $a$: $a<h(a)<\frac12\big(a+\sqrt{a^2+4}\big)\le\max(a,0)+1$.
+  The lower bound is Gordon's $\Phic(a)<\phi(a)/a$ for $a>0$ \citep{gordon1941values}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) $\Zm(a,b)=\int\phi(t)\ind\{a\le t\le b\}\,dt$ is log-concave in $(a,b)$ by Pr\'ekopa's theorem, as in the proof of
+\cref{thm:walk}, and the derivatives are those of $\Phi(b)-\Phi(a)$. A concave function lies below its
+tangent plane, which gives the upper bound in \eqref{eq:tn-ineq-concave}; the lower bound holds since the interval
+grows.
+(ii) By \eqref{eq:tn-mean}, $\E[T]=\kappa^--\kappa^+$, and by \eqref{eq:tn-var},
+$0<\Var[T]=1+a\kappa^--b\kappa^+-(\kappa^--\kappa^+)^2$, with $a\kappa^-=0$ or $b\kappa^+=0$ at an infinite endpoint.
+So $a\kappa^->(\kappa^--\kappa^+)^2-1+b\kappa^+$, and
+\begin{equation*}
+  \kappa^-(\E[T]-a)=\kappa^-(\kappa^--\kappa^+)-a\kappa^-<1-\kappa^+\big(b-\E[T]\big)\le1,
+\end{equation*}
+since $\E[T]<b$. The second inequality follows by the reflection $T\mapsto-T$.
+(iii) With $b=\infty$, $\E[T]=h(a)$, and (ii) reads $h(a)^2-ah(a)-1<0$, i.e.\ $h(a)$ lies below the positive root
+$\frac12(a+\sqrt{a^2+4})$ of $x^2-ax-1$. This root is at most $a+1$ for $a\ge0$, since $\sqrt{a^2+4}\le a+2$, and at
+most $1$ for $a<0$, since $\sqrt{a^2+4}\le2-a$. Finally $h(a)=\E[T]>a$.
+\end{proof}
+
+The proof of (ii) also shows that Birnbaum's inequality is the positivity of the variance of the one-sided truncated
+normal. We now bound the loss of the smoothed bound at the computed saddle point. Define the \emph{exact tilt at}
+$\vz^\tau$: for $k<d$, $\hat\mu_k$ is the tilt at which the mean of the exact tilted step equals $z^\tau_k$,
+\begin{equation}\label{eq:temp-tilt}
+  \hat\mu_k+\E[\hat T_k]=z^\tau_k,\qquad \hat T_k\sim\TN\big(\lambda_k(\vz^\tau_{<k})-\hat\mu_k,\
+  \upsilon_k(\vz^\tau_{<k})-\hat\mu_k\big),
+\end{equation}
+and $\hat\mu_d=0$. The left side of \eqref{eq:temp-tilt} is the mean of $\Normal(\hat\mu_k,1)$ truncated to
+$[\lambda_k,\upsilon_k]$. It increases strictly in $\hat\mu_k$, with derivative $\Var[\hat T_k]>0$, from $\lambda_k$ to
+$\upsilon_k$, so $\hat\mu_k$ exists and is unique when $\lambda_k<z^\tau_k<\upsilon_k$, and it is found by a scalar root find. With
+the tilted exact endpoints $\hat a_k=\lambda_k-\hat\mu_k$, $\hat b_k=\upsilon_k-\hat\mu_k$ at $\vz^\tau$, let
+$\kappa^\pm_k$ be as in \cref{lem:tn-ineq} for $(\hat a_k,\hat b_k)$, and
+\begin{equation}\label{eq:temp-depth}
+  \eta^-_k=\hat\mu_k+\E[\hat T_k]-\lambda_k,\qquad \eta^+_k=\upsilon_k-\hat\mu_k-\E[\hat T_k].
+\end{equation}
+For $k<d$ these are the distances $z^\tau_k-\lambda_k$ and $\upsilon_k-z^\tau_k$ of the saddle point from its exact endpoints. For $k=d$ they are those of the mean of the untilted last step.
+
+\begin{proposition}[Loss of the smoothed bound]\label{prop:temperature}
+Let $(\vz^\tau,\vmu^\tau)$ be a stationary point of $\psi_\tau$ at which $\psi_\tau$ is finite, and let
+$\lambda_k(\vz^\tau_{<k})<z^\tau_k<\upsilon_k(\vz^\tau_{<k})$ for $k<d$. Then
+$\psi_0(\vz^\tau;\hat\vmu)\le\psi^*_0\le\psi^*_\tau$, and
+\begin{equation}\label{eq:temp-bound}
+  0\le\psi^*_\tau-\psi^*_0\le\psi^*_\tau-\psi_0(\vz^\tau;\hat\vmu)
+  \le\sum_{k=1}^d\big(\delta^-_k\kappa^-_k+\delta^+_k\kappa^+_k\big)
+  \le\sum_{k=1}^d\Big(\frac{\delta^-_k}{\eta^-_k}+\frac{\delta^+_k}{\eta^+_k}\Big)
+  \le\tau S_\tau,
+\end{equation}
+with $\delta^\pm_k$ at $\vz^\tau$ and
+\begin{equation}\label{eq:temp-S}
+  S_\tau=\sum_{k=1}^d\Big(\frac{\log J^-_k}{\eta^-_k}+\frac{\log J^+_k}{\eta^+_k}\Big).
+\end{equation}
+Consequently $\alpha_\tau\ge\alpha_0\exp(-\tau S_\tau)$, and $\alpha_\tau\ge e^{-\varepsilon}\alpha_0$ whenever
+$\tau S_\tau\le\varepsilon$. With a one-sided step ($\upsilon_k=\infty$), $\kappa^-_k=h(\hat a_k)$ and
+$\hat a_k<\kappa^-_k<1/\eta^-_k$.
+\end{proposition}
+
+\begin{proof}
+\emph{Convexity in the tilt.} Both $\psi_\tau(\vz;\cdot)$ and $\psi_0(\vz;\cdot)$ are sums of one function of each
+$\mu_k$. Since $\partial_\mu\log\Zm(a-\mu,b-\mu)=\E[T]$ for $T\sim\TN(a-\mu,b-\mu)$, and $\mu+\E[T]$ has derivative
+$\Var[T]$ in $\mu$, the $k$th term $\log\Zm+\frac12\mu_k^2-\mu_kz_k$ has derivative $\mu_k+\E[T_k]-z_k$ and second
+derivative $\Var[T_k]>0$. So both are strictly convex in $\vmu$, and $\psi_0(\vz^\tau;\cdot)$ is minimized at $\hat\vmu$
+of \eqref{eq:temp-tilt}.
+
+\emph{Lower bound on $\psi^*_0$.} For every $\vmu$, $\sup_{\vz}\psi_0(\vz;\vmu)\ge\psi_0(\vz^\tau;\vmu)\ge
+\psi_0(\vz^\tau;\hat\vmu)$; taking the infimum over $\vmu$ gives $\psi^*_0\ge\psi_0(\vz^\tau;\hat\vmu)$. This is weak
+duality and needs no stationarity.
+
+\emph{Upper bound on $\psi^*_0$.} $\psi_\tau(\cdot;\vmu^\tau)$ is concave (\cref{thm:walk}) and stationary at
+$\vz^\tau$, so $\psi^*_\tau=\sup_{\vz}\psi_\tau(\vz;\vmu^\tau)\ge\sup_{\vz}\psi_0(\vz;\vmu^\tau)\ge\psi^*_0$, using
+$\psi_0\le\psi_\tau$ (\cref{rem:smoothed}).
+
+\emph{The gap.} $\psi_\tau(\vz^\tau;\cdot)$ is convex and stationary at $\vmu^\tau$, so
+$\psi^*_\tau=\min_{\vmu}\psi_\tau(\vz^\tau;\vmu)\le\psi_\tau(\vz^\tau;\hat\vmu)$. Hence
+\begin{equation*}
+  \psi^*_\tau-\psi_0(\vz^\tau;\hat\vmu)\le\psi_\tau(\vz^\tau;\hat\vmu)-\psi_0(\vz^\tau;\hat\vmu)
+  =\sum_{k=1}^d\Big[\log\Zm\big(\hat a_k-\delta^-_k,\hat b_k+\delta^+_k\big)-\log\Zm(\hat a_k,\hat b_k)\Big],
+\end{equation*}
+because the terms $\frac12\hat\mu_k^2-\hat\mu_kz^\tau_k$ cancel. \Cref{lem:tn-ineq}(i) bounds each term by
+$\delta^-_k\kappa^-_k+\delta^+_k\kappa^+_k$. By \eqref{eq:temp-depth}, $\E[\hat T_k]-\hat a_k=\eta^-_k$ and
+$\hat b_k-\E[\hat T_k]=\eta^+_k$, so \cref{lem:tn-ineq}(ii) gives $\kappa^\pm_k<1/\eta^\pm_k$, and
+\eqref{eq:temp-gaps} gives the last inequality. The statement for $\alpha$ follows from
+$\alpha_\tau/\alpha_0=e^{\psi^*_0-\psi^*_\tau}$, and the one-sided case from \cref{lem:tn-ineq}(iii).
+\end{proof}
+
+The proposition is exact and a posteriori. Every quantity in \eqref{eq:temp-bound} is computed from the smoothed
+solution, at the cost of $d-1$ scalar root finds for $\hat\vmu$. The middle bound
+$\psi^*_\tau-\psi_0(\vz^\tau;\hat\vmu)$ is itself a certificate, since $\psi^*_0\ge\psi_0(\vz^\tau;\hat\vmu)$. The
+bound uses only the $\vz$- and $\vmu$-stationarity of the computed point, which the Newton solve provides to its tolerance. Exactness of the sampler needs only the first (\cref{sec:proposal}). The interiority condition is the real restriction. A smoothed endpoint lies up to $\tau\log J^-_k$ below the exact one, so for a large $\tau$ the
+smoothed saddle point can leave an exact section, and then $\psi_0(\vz^\tau;\cdot)$ is unbounded below and the
+certificate is void. Any point inside the exact sections can then replace $\vz^\tau$ in the lower bound. The condition held at every solution of the checks below.
+
+\begin{corollary}[A temperature for a given loss]\label{cor:temperature}
+If the temperature is chosen so that $\tau S_\tau\le\varepsilon$ at its own solution, for instance by iterating
+$\tau\gets\varepsilon/S_\tau$ from the default until the inequality holds, then $\alpha_\tau\ge e^{-\varepsilon}\alpha_0$,
+for every shift of the polytope. With the exact gaps $\delta^\pm_k$ in place of their maxima $\tau\log J^\pm_k$, the
+middle sums of \eqref{eq:temp-bound} give a sharper rule. Per-endpoint temperatures $\tau^\pm_k$ are equally valid,
+since each smoothed endpoint stays convex (concave) for any fixed positive temperature, and the loss bound then reads
+$\sum_k(\tau^-_k\log J^-_k/\eta^-_k+\tau^+_k\log J^+_k/\eta^+_k)$.
+\end{corollary}
+
+\emph{Why a fixed temperature fails in the rare-event limit.} The weights of \eqref{eq:temp-S} are, by
+\cref{lem:tn-ineq}(iii), close to the tilted lower endpoints: for a one-sided step, $\hat a_k<\kappa^-_k<1/\eta^-_k$,
+and for large $\hat a_k$ also $1/\eta^-_k=\hat a_k+O(1/\hat a_k)$. If the polytope is shifted outward,
+$\vl=\gamma\vb$, and the saddle point scales with the shift, $\hat\vmu/\gamma$ and $\vz^\tau/\gamma$ converging as
+they do for the box \citep{botev2017normal}, then $\hat a_k=\gamma\bar a_k+o(\gamma)$ and
+\begin{equation}\label{eq:temp-scaling}
+  S_\tau=\gamma\sum_k\bar a_k^+\log J^-_k+O(1),
+\end{equation}
+where $\bar a_k^+=\max(\bar a_k,0)$ and the upper endpoints contribute $O(1)$ when they are slack. A fixed temperature
+then loses of order $\tau\gamma$ in $\log\alpha$ (when some $\bar a_k>0$ has $J^-_k\ge2$ well separated pieces), which grows like $\tau\sqrt{2|\log P|}$, and the temperature that keeps
+the loss below $\varepsilon$ decays like $\varepsilon/(c\gamma)$. Vanishing relative error needs $\varepsilon\to0$ as
+well, that is, $\tau\gamma\to0$. The scaling \eqref{eq:temp-scaling} rests on the convergence of the rescaled saddle
+point, which we have not proved for polytopes and only observe below. The bound \eqref{eq:temp-bound} does not depend
+on it.
+
+\emph{The other side of the trade-off.} The soft maximum has Hessian
+$\nabla^2\tilde\lambda_k=\tau^{-1}\big(\sum_i\pi_i\vc_i\vc_i^\top-\bar\vc\bar\vc^\top\big)$, with $\vc_i$ the
+coefficient vectors of the pieces, $\pi_i$ their softmax weights at temperature $\tau$, and $\bar\vc=\sum_i\pi_i\vc_i$.
+It enters $\nabla^2_{\vz}\psi_\tau$ multiplied by $-\kappa^-_k$. Where two pieces tie to within $O(\tau)$ near the
+saddle point, the curvature is of order $\kappa^-_k\|\vc_i-\vc_j\|^2/(4\tau)$, and the third derivatives are of order
+$\kappa^-_k/\tau^2$, so the region in which Newton's method converges quadratically shrinks like $\tau$. With $\tau=\varepsilon/S_\tau$ and $\kappa\sim\gamma$ the curvature grows like $\gamma^2/\varepsilon$. Away from ties the
+extra curvature is of order $e^{-\Delta/\tau}/\tau$ for a gap $\Delta$ between the two largest pieces, and harmless. A
+continuation in $\tau$ in steps of a bounded ratio, as \tiltax already runs from $0.05$ to its default, keeps each
+solve inside that region, since the smoothed endpoints move by at most $\tau\log J$ between steps. Its cost grows like
+$\log(0.05/\tau)$ solves, that is, like $\log\gamma$ under \eqref{eq:temp-scaling}. In floating point, $\tau$ must stay
+well above the rounding of the pieces, about $\epsilon_{\rm mach}$ times their magnitude. We have tested only float64.
+
+\emph{Numerical check.} We take the vertex polytope of \cref{sec:efficiency} ($d=10$, $m=20$, 10 active rows) at its
+ten shifts and the $\log P$ of that study. The exact minimax bound $\psi^*_0$ is bracketed by the two sides of
+\cref{prop:temperature}: above by $\psi^*_\tau$ at $\tau=10^{-7}$, reached by continuation, and below by the largest
+certificate $\psi_0(\vz^\tau;\hat\vmu)$ along the continuation. The bracket is narrower than $2\cdot10^{-6}$ at every
+shift. At all 170 converged solutions, from $\tau=0.05$ to $10^{-7}$, the chain \eqref{eq:temp-bound} holds, every
+saddle point lies inside its exact sections, and the first-order bound $\sum_k\delta^\pm_k\kappa^\pm_k$ exceeds the
+measured loss by at most 2.5\% for $\tau\le0.01$ (15\% at $\tau=0.05$). \Cref{tab:temperature} shows the result. With the default $\tau=0.01$ the loss grows
+from 0.013 to 0.164 as $P$ falls from $10^{-2}$ to $10^{-300}$, and $S_\tau$ from 3.3 to 17.9, close to linear in
+$\gamma$ for $\gamma\ge8$. The tilted endpoints $\hat a_k$ of the three coordinates with several lower pieces settle at
+$0.072\gamma$, $0.068\gamma$ and $0.116\gamma$, so the leading term of \eqref{eq:temp-scaling} is about $0.41\gamma$.
+The rule of \cref{cor:temperature} with $\varepsilon=0.01$, iterated once from $\tau=0.01$, chooses $\tau$ from
+$3.0\cdot10^{-3}$ down to $5.6\cdot10^{-4}$, with $\tau\gamma$ approaching 0.02. Its measured loss stays between
+0.004 and 0.0092, so $\alpha_\tau/\alpha_0\ge0.991$ at every shift, and $\alpha$ rises to 0.954 at $P=10^{-300}$,
+against 0.947 for the fixed $\tau=0.001$. The exact bound $\alpha_0$ in turn tracks the polytope without its 10
+inactive rows to within 0.6\% at every shift, so with exact endpoints the inactive rows cost almost nothing here.
+
+\begin{table}[t]
+\centering\small
+\caption{Smoothing loss on the vertex polytope ($d=10$, $m=20$). $\alpha_0$: exact endpoints (bracketed to
+$2\cdot10^{-6}$ in $\log\alpha$); loss $=\psi^*_\tau-\psi^*_0$; $B_1=\sum_k\delta^\pm_k\kappa^\pm_k$ and $\tau S_\tau$
+from \eqref{eq:temp-bound}; scaled: $\tau$ from \cref{cor:temperature} with $\varepsilon=0.01$; reduced: the 10
+active rows alone.}\label{tab:temperature}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}rrr rrrr r rrr r@{}}
+\toprule
+& & & \tgroup{4}{$\tau=0.01$ (default)} & $\tau=10^{-3}$ & \tgroup{3}{scaled $\tau$} & reduced\\
+\cmidrule(lr){4-7}\cmidrule(lr){8-8}\cmidrule(lr){9-11}\cmidrule(l){12-12}
+$-\log_{10}P$ & $\gamma$ & $\alpha_0$ & $\alpha$ & loss & $B_1$ & $\tau S_\tau$ & $\alpha$ & $10^3\tau$ & loss &
+$\alpha$ & $\alpha$\\
+\midrule
+2 & 1.02 & 0.744 & 0.735 & 0.013 & 0.013 & 0.033 & 0.743 & 2.99 & 0.0039 & 0.741 & 0.749 \\
+5 & 3.08 & 0.750 & 0.732 & 0.025 & 0.026 & 0.050 & 0.748 & 2.01 & 0.0051 & 0.746 & 0.752 \\
+10 & 5.28 & 0.777 & 0.754 & 0.029 & 0.030 & 0.049 & 0.775 & 2.05 & 0.0061 & 0.772 & 0.778 \\
+30 & 10.57 & 0.843 & 0.797 & 0.056 & 0.057 & 0.076 & 0.838 & 1.31 & 0.0074 & 0.837 & 0.844 \\
+100 & 20.58 & 0.917 & 0.832 & 0.097 & 0.099 & 0.114 & 0.908 & 0.87 & 0.0085 & 0.909 & 0.918 \\
+200 & 29.63 & 0.949 & 0.829 & 0.135 & 0.138 & 0.151 & 0.936 & 0.66 & 0.0090 & 0.940 & 0.949 \\
+300 & 36.53 & 0.963 & 0.817 & 0.164 & 0.168 & 0.179 & 0.947 & 0.56 & 0.0092 & 0.954 & 0.963 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The Newton cost depends on whether pieces tie near the saddle point. On the vertex polytope they do not. A cold solve from the warm start \eqref{eq:warm}, without continuation, converges in 5 Newton steps at every $\tau$ from 0.05 to
+$10^{-7}$, at the shifts with $P=10^{-2}$, $10^{-100}$ and $10^{-300}$. On the convexity constraints of \cref{sec:polytope} with $d=40$ they do. The cold solve
+fails for $\tau\le10^{-3}$, while the continuation converges down to $10^{-6}$, with 39 Newton steps in all for
+$\tau=0.01$, 54 for $10^{-3}$, 67 for $10^{-4}$ and 103 for $10^{-6}$. There the default temperature already costs
+0.31 in $\log\alpha$ (0.071 for $d=20$), and \eqref{eq:temp-bound} holds at every temperature. The bound $\tau S_\tau$
+is about three to five times the measured loss, because many pieces nearly tie and their gaps $\delta^\pm_k$ are well below
+$\tau\log J^\pm_k$, while $\sum_k\delta^\pm_k\kappa^\pm_k$ stays within 11\% of the loss for $\tau\le0.01$. The rule
+should therefore use the exact gaps.
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{The Order Walk}\label{app:shape-order}
+% ---------------------------------------------------------------------------------------------------------------------
+
+Pieces that cannot be the maximum on $\gC$ are left out of the endpoints of \eqref{eq:order-interval}: a predecessor
+$a$ of $v$ with an earlier $a'$, $a\prec a'\prec v$ ($x_a\le x_{a'}$), and the bound $l'_v$ if an earlier predecessor
+$a$ has $l'_a=l'_v$ ($x_a\ge l'_a$), and symmetrically for the upper endpoint. The walk keeps the values $x_j$ of all
+proposals in original units and takes the masked maximum and minimum over the earlier ones, $O(d)$ per coordinate as the
+product $\mL_{k,<k}\vz_{<k}$, so a proposal costs $O(d^2)$ as in the box case. A draw is clipped to its interval in
+original units, since a rounding error that took $x_k$ above an upper bound would leave the interval of a later
+successor empty (on a monotone chain of 60 points, one in about $10^5$ proposals did).
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{Projections of Polytopes}\label{app:shape-projections}
+% ---------------------------------------------------------------------------------------------------------------------
+
+\code{PolytopeTruncatedMVN.create} computes all projections on the host by Fourier--Motzkin elimination
+\citep{schrijver1986theory} in reverse walk order: eliminating $w_k$ combines every row with a positive coefficient of
+$w_k$ with every row with a negative one. Most combinations are redundant. A row that combines more than $t+1$ of the
+original rows after $t$ eliminations is redundant by Chernikov's rule \citep{chernikov1965convolution}, and the other
+new rows are removed when a linear program (HiGHS, through SciPy) shows that the remaining ones imply them. The number
+of pieces can grow exponentially with $d$: Goldfarb's deformed cube has $2d$ facets and a projection onto two
+coordinates with $2^d$ vertices \citep{amenta1999deformed}, and computing projections is hard in general
+\citep{tiwary2008computing}. Output-sensitive methods such as equality set projection \citep{jones2004equality} avoid
+the intermediate growth of Fourier--Motzkin elimination but not that of the output. Above the cap \code{max\_rows} on
+the rows of an intermediate system, the walk falls back to the folded rows of \cref{cor:polytope}(ii).
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{More Constraints than Dimensions}\label{app:shape-linear}
+% ---------------------------------------------------------------------------------------------------------------------
+
+When \code{LinearTruncatedMVN} tilts on a subset of the rows and checks the others by rejection (\cref{sec:linear}),
+the probability factorizes the same way as the acceptance rate, $P=P_{\mathrm{subset}}\cdot\Prob(\text{other
+rows}\mid\text{subset})$. The second factor comes from the weighted estimator of \cref{sec:expectation}, and the
+relative errors are combined. Most such constraint sets are redundant: on $[0,1]$, monotonicity and $x_1\ge0$
+imply every other lower bound. \code{reduce\_constraints} removes implied bounds by linear programming, which leaves the
+set unchanged. For GP posteriors on a grid of $d$ points given eight noisy values of a monotone function, conditioned to
+be monotone and in $[0,1]$, only \bench{mc-d100-reduced-onesided} of the \bench{mc-d100-all-onesided} one-sided bounds
+remain at $d=100$. The rejection step then checks \bench{mc-d100-reduced-rejrows} row with a pass rate of
+\bench{mc-d100-reduced-pass}, against \bench{mc-d100-all-pass} without the reduction (\bench{mc-d100-all-rejrows}
+rows). The tilted subset is harder after the reduction, since it now holds all the monotonicity rows (acceptance
+\bench{mc-d100-reduced-tiltacc} against \bench{mc-d100-all-tiltacc}), but the overall acceptance rises from
+\bench{mc-d100-all-total} to \bench{mc-d100-reduced-total}. The reduction takes \bench{mc-d100-time}\,s.
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{Acceptance of the Order Walk}\label{app:shape-acceptance}
+% ---------------------------------------------------------------------------------------------------------------------
+
+The acceptance rates of \cref{fig:order}c are those of exact samplers, $P/e^{\psi^*}$, with $P$ estimated from
+$2\times10^5$ points, and \code{LinearTruncatedMVN} runs after \code{reduce\_constraints}. The gain of the order walk
+depends on how often the rows that \code{LinearTruncatedMVN} checks by rejection fail. Posteriors conditioned on data
+are mild cases: the posterior on 40 points of \cref{fig:order}a, given 12 noisy values, which \code{OrderTruncatedMVN}
+samples with acceptance 0.07, and the posteriors of \cref{app:shape-linear}, where \code{LinearTruncatedMVN} accepts
+0.070 at $d=100$ because its one row checked by rejection almost always holds. Where the constraints bind (GPs not
+conditioned on data, with a mean that is not monotone and the prior variance), the gain is large. On 1-d grids, where a
+single row remains for rejection after the reduction, the greedy order is comparable at small $d$ and better at large
+$d$ ($3.0\times10^{-3}$ against $6.8\times10^{-4}$ at $d=40$, $2.3\times10^{-4}$ against $4.0\times10^{-7}$ at
+$d=60$), and the searched order gains another factor of 2 to 5. On 2-d grids, monotone in both inputs, with 5 to 37
+rows for rejection, the searched order accepts \bench{ord-2d-gain-min} to \bench{ord-2d-gain-max} times as often
+($0.47$ against $3.4\times10^{-3}$ on a $3\times3$ grid, $1.3\times10^{-4}$ against $5.1\times10^{-7}$ on a $7\times7$
+grid). There, the rejection rows also degrade the probability estimate of \code{LinearTruncatedMVN}, whose relative
+error reaches \bench{ord-lin-relerr-min}--\bench{ord-lin-relerr-max}\% from $d=25$ on, against at most
+\bench{ord-relerr-max}\% for the order formulation. Where the constraints are mild (a monotone mean and a smaller
+variance, so that the rejection rows rarely fail), the gain is a factor of \bench{ord-mild-gain-min} to
+\bench{ord-mild-gain-max} with the searched order and 1.2 to 2.7 with the greedy one.
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{Polytopes: Further Results}\label{app:shape-polytope-results}
+% ---------------------------------------------------------------------------------------------------------------------
+
+\code{basis="auto"} runs the setup in a second candidate basis: the rows along which the normal is most concentrated
+(the smallest standard deviation per unit norm), in the same greedy order as the default and completed likewise. Candidates with the same nested subspaces are run once. On a GP of function values on a grid with the convexity
+constraints and bounds of \cref{tab:polytope} ($d=30$), the default is the better basis, with $6\times10^{-3}$ against $7\times10^{-4}$ for \code{LinearTruncatedMVN} and
+$1.4\times10^{-5}$ with the curvatures first. On a Mat\'ern-5/2 GP prior (lengthscale 0.3) with convexity and bounds
+$\pm1$ ($d=\bench{auto-prior-d}$), \code{basis="auto"} reaches $\bench{auto-prior-auto}$, against
+$\bench{auto-prior-def}$ for the default and $\bench{auto-prior-curv}$ with the curvatures first. On loose bounds,
+monotonicity and random polytopes the default basis wins (a gain of at most \bench{auto-other-gain-max}), and
+\code{basis="auto"} only costs its second setup: typically \bench{auto-setup-ratio-median} times the default's,
+\bench{auto-setup-ratio-max} times for one random polytope whose concentrated elimination is much harder. Where the rows
+checked by rejection almost always hold (loose bounds, monotone and convex sequences, mild constraints on 2-d grids),
+the projection changes nothing: with bounds $\pm1$ and $d\le\bench{poly-loose-dmax}$, all walks of \cref{fig:polytope}c
+lie within \bench{poly-loose-spread}\% of each other. On random polytopes with $m=2d$ rows the projections stay complete
+up to $d=\bench{auto-random-dmax}$ (at most \bench{auto-random-pieces-max} pieces per endpoint) with
+\code{max\_rows}~$=4000$. On an Apple M2 laptop CPU, the setup with the curvatures first takes \bench{poly-setup-d20}\,s
+in $d=20$ and \bench{poly-setup-d100}\,s in $d=100$.

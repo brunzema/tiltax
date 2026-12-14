@@ -1,0 +1,962 @@
+{
+ "environment": {
+  "date": "2026-10-28T00:31:41+00:00",
+  "python": "3.12.14",
+  "numpy": "2.5.4",
+  "cpu": "Intel(R) Xeon(R) Platinum 8468",
+  "cpu_count": 96,
+  "jax": "0.11.2",
+  "scipy": "1.18.1",
+  "device": "NVIDIA H100",
+  "platform": "gpu"
+ },
+ "meta": {
+  "batches": [
+   {
+    "d": 10,
+    "B": 1,
+    "dtype": "float64",
+    "problem": "random",
+    "create": 0.0007744129979982972,
+    "create_no_pilot": 0.0007085140096023679,
+    "converged": true,
+    "create_sample_1000": 0.0012104380875825882
+   },
+   {
+    "d": 10,
+    "B": 10,
+    "dtype": "float64",
+    "problem": "random",
+    "create": 0.0007461759960278869,
+    "create_no_pilot": 0.0006664459360763431,
+    "converged": true,
+    "create_sample_1000": 0.0010641359258443117
+   },
+   {
+    "d": 10,
+    "B": 100,
+    "dtype": "float64",
+    "problem": "random",
+    "create": 0.0007652620552107692,
+    "create_no_pilot": 0.0006236640037968755,
+    "converged": true,
+    "create_sample_1000": 0.0015279100043699145
+   },
+   {
+    "d": 10,
+    "B": 1000,
+    "dtype": "float64",
+    "problem": "random",
+    "create": 0.0014354820596054196,
+    "create_no_pilot": 0.0007420789916068316,
+    "converged": true,
+    "create_sample_1000": 0.013409635983407497
+   },
+   {
+    "d": 50,
+    "B": 1,
+    "dtype": "float64",
+    "problem": "random",
+    "create": 0.0019238439854234457,
+    "create_no_pilot": 0.0015775059582665563,
+    "converged": true,
+    "create_sample_1000": 0.003701732959598303
+   },
+   {
+    "d": 50,
+    "B": 10,
+    "dtype": "float64",
+    "problem": "random",
+    "create": 0.0024505810579285026,
+    "create_no_pilot": 0.001966660958714783,
+    "converged": true,
+    "create_sample_1000": 0.004522027098573744
+   },
+   {
+    "d": 50,
+    "B": 100,
+    "dtype": "float64",
+    "problem": "random",
+    "create": 0.002962201018817723,
+    "create_no_pilot": 0.002156055998057127,
+    "converged": true,
+    "create_sample_1000": 0.010370990028604865
+   },
+   {
+    "d": 50,
+    "B": 1000,
+    "dtype": "float64",
+    "problem": "random",
+    "create": 0.012775233015418053,
+    "create_no_pilot": 0.006635035038925707,
+    "converged": true,
+    "create_sample_1000": 0.15423286007717252
+   },
+   {
+    "d": 10,
+    "B": 1,
+    "dtype": "float32",
+    "problem": "random",
+    "create": 0.0005761529318988323,
+    "create_no_pilot": 0.000502864015288651,
+    "converged": true,
+    "create_sample_1000": 0.0008816720219329
+   },
+   {
+    "d": 10,
+    "B": 10,
+    "dtype": "float32",
+    "problem": "random",
+    "create": 0.0005259530153125525,
+    "create_no_pilot": 0.0004805809585377574,
+    "converged": true,
+    "create_sample_1000": 0.0008200079901143909
+   },
+   {
+    "d": 10,
+    "B": 100,
+    "dtype": "float32",
+    "problem": "random",
+    "create": 0.0006086200010031462,
+    "create_no_pilot": 0.0005033320048823953,
+    "converged": true,
+    "create_sample_1000": 0.0009509050287306309
+   },
+   {
+    "d": 10,
+    "B": 1000,
+    "dtype": "float32",
+    "problem": "random",
+    "create": 0.0007496379548683763,
+    "create_no_pilot": 0.0005234889686107635,
+    "converged": true,
+    "create_sample_1000": 0.003096833941526711
+   },
+   {
+    "d": 50,
+    "B": 1,
+    "dtype": "float32",
+    "problem": "random",
+    "create": 0.0013344900216907263,
+    "create_no_pilot": 0.001096667954698205,
+    "converged": true,
+    "create_sample_1000": 0.002892563003115356
+   },
+   {
+    "d": 50,
+    "B": 10,
+    "dtype": "float32",
+    "problem": "random",
+    "create": 0.0015608570538461208,
+    "create_no_pilot": 0.0013785159680992365,
+    "converged": true,
+    "create_sample_1000": 0.0029843159718438983
+   },
+   {
+    "d": 50,
+    "B": 100,
+    "dtype": "float32",
+    "problem": "random",
+    "create": 0.0016426949296146631,
+    "create_no_pilot": 0.0014663060428574681,
+    "converged": true,
+    "create_sample_1000": 0.005278751952573657
+   },
+   {
+    "d": 50,
+    "B": 1000,
+    "dtype": "float32",
+    "problem": "random",
+    "create": 0.0048835090128704906,
+    "create_no_pilot": 0.003418668988160789,
+    "converged": true,
+    "create_sample_1000": 0.032641908968798816
+   }
+  ],
+  "device": "NVIDIA H100"
+ },
+ "records": [
+  {
+   "d": 10,
+   "dtype": "float64",
+   "problem": "orthant",
+   "create": 0.00214462005533278,
+   "create_no_pilot": 0.0018532309914007783,
+   "create_numpy": 0.0026601520366966724,
+   "standardize": 0.0005805849796161056,
+   "prepare": 0.000906921923160553,
+   "cholperm": 0.00042379600927233696,
+   "factorize": 0.0001550739398226142,
+   "newton": 0.0008763150544837117,
+   "newton_steps": 5,
+   "line_search_evals": 5,
+   "converged": true,
+   "newton_times": [
+    0.00031191797461360693,
+    0.0003694260958582163,
+    0.0005107260076329112,
+    0.0006565810181200504,
+    0.0007875299779698253,
+    0.0008549420163035393
+   ],
+   "newton_fixed": 0.00031191797461360693,
+   "newton_per_step": 0.00010860480833798646,
+   "jacobian": 7.313396781682968e-05,
+   "jacobian_and_solve": 0.00016952503938227892,
+   "gradient": 6.492796819657087e-05,
+   "kernels_cholperm": 46,
+   "kernels_newton": 56,
+   "trace_create": {
+    "kernels": 222.0,
+    "busy": 0.0005801528000000001,
+    "top": [
+     [
+      "MemcpyD2D",
+      19.0
+     ],
+     [
+      "MemcpyD2H",
+      12.0
+     ],
+     [
+      "input_concatenate_fusion_4",
+      10.0
+     ],
+     [
+      "input_concatenate_fusion",
+      7.0
+     ],
+     [
+      "loop_and_fusion",
+      6.0
+     ],
+     [
+      "loop_select_fusion_3",
+      5.0
+     ],
+     [
+      "loop_multiply_fusion_1",
+      5.0
+     ],
+     [
+      "input_concatenate_fusion_3",
+      5.0
+     ]
+    ]
+   },
+   "pilot": 0.0001183520071208477,
+   "host": 0.0011193461250513792,
+   "sample_jax": 0.0007301280274987221,
+   "create_sample_jax": 0.0029194209491834044,
+   "sample_warp": 0.0004936249461025,
+   "create_sample_warp": 0.0030679090414196253,
+   "jit_log_normalizer": 0.0008177519775927067,
+   "jit_grad_log_normalizer": 0.0024248550180345774
+  },
+  {
+   "d": 30,
+   "dtype": "float64",
+   "problem": "orthant",
+   "create": 0.002902609994634986,
+   "create_no_pilot": 0.0025749680353328586,
+   "create_numpy": 0.0034778419649228454,
+   "standardize": 0.0006089089438319206,
+   "prepare": 0.001575886970385909,
+   "cholperm": 0.0009934689151123166,
+   "factorize": 0.0002019079402089119,
+   "newton": 0.0014426150592043996,
+   "newton_steps": 6,
+   "line_search_evals": 6,
+   "converged": true,
+   "newton_times": [
+    0.0002855949569493532,
+    0.0003992540296167135,
+    0.0006376670207828283,
+    0.0008846570271998644,
+    0.0010874330764636397,
+    0.0012976400321349502,
+    0.0014221550663933158
+   ],
+   "newton_fixed": 0.0002855949569493532,
+   "newton_per_step": 0.0001894266849073271,
+   "jacobian": 7.009506225585938e-05,
+   "jacobian_and_solve": 0.00020973593927919865,
+   "gradient": 6.789795588701963e-05,
+   "kernels_cholperm": 46,
+   "kernels_newton": 59,
+   "trace_create": {
+    "kernels": 273.0,
+    "busy": 0.0013123698000000001,
+    "top": [
+     [
+      "MemcpyD2D",
+      21.0
+     ],
+     [
+      "MemcpyD2H",
+      13.0
+     ],
+     [
+      "input_concatenate_fusion_4",
+      12.0
+     ],
+     [
+      "input_reduce_fusion_1",
+      9.0
+     ],
+     [
+      "input_reduce_fusion",
+      8.0
+     ],
+     [
+      "input_concatenate_fusion",
+      8.0
+     ],
+     [
+      "loop_and_fusion",
+      7.0
+     ],
+     [
+      "loop_multiply_fusion_1",
+      6.0
+     ]
+    ]
+   },
+   "pilot": 0.00017964397557079792,
+   "host": 0.001147079048678279,
+   "sample_jax": 0.0012951190583407879,
+   "create_sample_jax": 0.004078667960129678,
+   "sample_warp": 0.000709532992914319,
+   "create_sample_warp": 0.003584614023566246,
+   "jit_log_normalizer": 0.0017656109994277358,
+   "jit_grad_log_normalizer": 0.006141450023278594
+  },
+  {
+   "d": 100,
+   "dtype": "float64",
+   "problem": "orthant",
+   "create": 0.003605481004342437,
+   "create_no_pilot": 0.0029064769623801112,
+   "create_numpy": 0.00413550203666091,
+   "standardize": 0.0005887689767405391,
+   "prepare": 0.0018839880358427763,
+   "cholperm": 0.0030409989412873983,
+   "factorize": 0.0005445940187200904,
+   "newton": 0.001407437026500702,
+   "newton_steps": 7,
+   "line_search_evals": 34,
+   "converged": true,
+   "newton_times": [
+    0.0002910810289904475,
+    0.00046026590280234814,
+    0.0006070300005376339,
+    0.0007365109631791711,
+    0.000959942932240665,
+    0.0011149320052936673,
+    0.0012170779518783092,
+    0.0013318590354174376
+   ],
+   "newton_fixed": 0.0002910810289904475,
+   "newton_per_step": 0.00014868257234671285,
+   "jacobian": 8.149410132318735e-05,
+   "jacobian_and_solve": 0.0004973280010744929,
+   "gradient": 7.007503882050514e-05,
+   "kernels_cholperm": 46,
+   "kernels_newton": 76,
+   "trace_create": {
+    "kernels": 329.0,
+    "busy": 0.001971725,
+    "top": [
+     [
+      "MemcpyD2D",
+      23.0
+     ],
+     [
+      "MemcpyD2H",
+      21.0
+     ],
+     [
+      "input_reduce_fusion_2",
+      15.0
+     ],
+     [
+      "Memset 3",
+      14.0
+     ],
+     [
+      "input_reduce_fusion",
+      12.0
+     ],
+     [
+      "loop_and_fusion",
+      8.0
+     ],
+     [
+      "loop_pad_fusion_1",
+      8.0
+     ],
+     [
+      "loop_select_fusion_4",
+      7.0
+     ]
+    ]
+   },
+   "pilot": 0.0005974570522084832,
+   "host": 0.0011240359162911773,
+   "sample_jax": 0.004986620973795652,
+   "create_sample_jax": 0.00871515495236963,
+   "sample_warp": 0.0023075960343703628,
+   "create_sample_warp": 0.006124541047029197,
+   "jit_log_normalizer": 0.003106687916442752,
+   "jit_grad_log_normalizer": 0.027859419002197683
+  },
+  {
+   "d": 300,
+   "dtype": "float64",
+   "problem": "orthant",
+   "create": 0.006834119907580316,
+   "create_no_pilot": 0.005042053060606122,
+   "create_numpy": 0.007381154922768474,
+   "standardize": 0.0005800550570711493,
+   "prepare": 0.004169917083345354,
+   "cholperm": 0.009501041960902512,
+   "factorize": 0.0016717889811843634,
+   "newton": 0.002623224980197847,
+   "newton_steps": 8,
+   "line_search_evals": 8,
+   "converged": true,
+   "newton_times": [
+    0.0002774529857560992,
+    0.0005654710112139583,
+    0.0008812230080366135,
+    0.0011786890681833029,
+    0.0014656829880550504,
+    0.0017284539062529802,
+    0.0020470229210332036,
+    0.0022975349565967917,
+    0.0025809570215642452
+   ],
+   "newton_fixed": 0.0002774529857560992,
+   "newton_per_step": 0.00028793800447601825,
+   "jacobian": 8.759298361837864e-05,
+   "jacobian_and_solve": 0.0016764500178396702,
+   "gradient": 7.33289634808898e-05,
+   "kernels_cholperm": 48,
+   "kernels_newton": 76,
+   "trace_create": {
+    "kernels": 658.0,
+    "busy": 0.004938336,
+    "top": [
+     [
+      "memcpy32_post",
+      96.0
+     ],
+     [
+      "input_reduce_fusion",
+      31.0
+     ],
+     [
+      "loop_add_fusion",
+      29.0
+     ],
+     [
+      "MemcpyD2H",
+      23.0
+     ],
+     [
+      "loop_broadcast_fusion",
+      20.0
+     ],
+     [
+      "MemcpyD2D",
+      19.0
+     ],
+     [
+      "loop_convert_fusion",
+      19.0
+     ],
+     [
+      "gemm_fusion_dot_1",
+      19.0
+     ]
+    ]
+   },
+   "pilot": 0.0014585730386897922,
+   "host": 0.0012056297855451703,
+   "sample_jax": 0.013915758929215372,
+   "create_sample_jax": 0.021225692937150598,
+   "sample_warp": 0.0058872479712590575,
+   "create_sample_warp": 0.013009562972001731,
+   "jit_log_normalizer": 0.007881975034251809,
+   "jit_grad_log_normalizer": 0.07323058799374849
+  },
+  {
+   "d": 1000,
+   "dtype": "float64",
+   "problem": "orthant",
+   "create": 0.022744808928109705,
+   "create_no_pilot": 0.01659423904493451,
+   "create_numpy": 0.023189260042272508,
+   "standardize": 0.0005894380155950785,
+   "prepare": 0.01563846494536847,
+   "cholperm": 0.03222126606851816,
+   "factorize": 0.008467211038805544,
+   "newton": 0.006631423020735383,
+   "newton_steps": 8,
+   "line_search_evals": 8,
+   "converged": true,
+   "newton_times": [
+    0.0002073750365525484,
+    0.0010071860160678625,
+    0.0018364760326221585,
+    0.0026831990107893944,
+    0.0034707350423559546,
+    0.004233907093293965,
+    0.005047896062023938,
+    0.005908986902795732,
+    0.006709473091177642
+   ],
+   "newton_fixed": 0.0002073750365525484,
+   "newton_per_step": 0.0008127622568281367,
+   "jacobian": 0.00016783399041742086,
+   "jacobian_and_solve": 0.006488010985776782,
+   "gradient": 6.974104326218367e-05,
+   "kernels_cholperm": 48,
+   "kernels_newton": 73,
+   "trace_create": {
+    "kernels": 1021.0,
+    "busy": 0.0188620946,
+    "top": [
+     [
+      "memcpy32_post",
+      232.0
+     ],
+     [
+      "loop_add_fusion",
+      64.0
+     ],
+     [
+      "input_reduce_fusion",
+      43.0
+     ],
+     [
+      "loop_broadcast_fusion",
+      33.0
+     ],
+     [
+      "_panel_call__locals__panel_769610a0_cuda_kernel_forward",
+      32.0
+     ],
+     [
+      "loop_add_fusion_1",
+      32.0
+     ],
+     [
+      "gemm_fusion_dot_general_1",
+      32.0
+     ],
+     [
+      "wrapped_subtract_2",
+      32.0
+     ]
+    ]
+   },
+   "pilot": 0.004310933989472687,
+   "host": 0.0027954099932685494,
+   "sample_jax": 0.06770215695723891,
+   "create_sample_jax": 0.06872502202168107,
+   "sample_warp": 0.035873573971912265,
+   "create_sample_warp": 0.05451809708029032,
+   "jit_log_normalizer": 0.028409129939973354,
+   "jit_grad_log_normalizer": 0.2448626970872283
+  },
+  {
+   "d": 10,
+   "dtype": "float32",
+   "problem": "orthant",
+   "create": 0.001983950030989945,
+   "create_no_pilot": 0.0017531380290165544,
+   "create_numpy": 0.002566740964539349,
+   "standardize": 0.0005844030529260635,
+   "prepare": 0.000649560010060668,
+   "cholperm": 0.00036009796895086765,
+   "factorize": 0.00013581605162471533,
+   "newton": 0.000572475022636354,
+   "newton_steps": 4,
+   "line_search_evals": 4,
+   "converged": true,
+   "newton_times": [
+    0.000177529058419168,
+    0.0002479419345036149,
+    0.00039557006675750017,
+    0.00047485402319580317,
+    0.0006133349379524589
+   ],
+   "newton_fixed": 0.000177529058419168,
+   "newton_per_step": 0.00010895146988332272,
+   "jacobian": 6.789097096771002e-05,
+   "jacobian_and_solve": 0.00014181598089635372,
+   "gradient": 4.0070037357509136e-05,
+   "kernels_cholperm": 46,
+   "kernels_newton": 58,
+   "trace_create": {
+    "kernels": 188.0,
+    "busy": 0.00041508880000000004,
+    "top": [
+     [
+      "MemcpyD2D",
+      17.0
+     ],
+     [
+      "MemcpyD2H",
+      11.0
+     ],
+     [
+      "input_concatenate_fusion_6",
+      8.0
+     ],
+     [
+      "input_concatenate_fusion",
+      6.0
+     ],
+     [
+      "loop_and_fusion",
+      5.0
+     ],
+     [
+      "loop_select_fusion_2",
+      4.0
+     ],
+     [
+      "input_concatenate_fusion_2",
+      4.0
+     ],
+     [
+      "input_concatenate_fusion_4",
+      4.0
+     ]
+    ]
+   },
+   "pilot": 0.00010255398228764534,
+   "host": 0.0012318360386416316,
+   "sample_jax": 0.000741666997782886,
+   "create_sample_jax": 0.0027036110404878855,
+   "sample_warp": 0.0004598940722644329,
+   "create_sample_warp": 0.002424143021926284,
+   "jit_log_normalizer": 0.0006414169911295176,
+   "jit_grad_log_normalizer": 0.002409360953606665
+  },
+  {
+   "d": 30,
+   "dtype": "float32",
+   "problem": "orthant",
+   "create": 0.0025009800447151065,
+   "create_no_pilot": 0.0021727170096710324,
+   "create_numpy": 0.0029833740554749966,
+   "standardize": 0.0005736539606004953,
+   "prepare": 0.0012161919148638844,
+   "cholperm": 0.0008126660250127316,
+   "factorize": 0.00019042100757360458,
+   "newton": 0.0010944019304588437,
+   "newton_steps": 5,
+   "line_search_evals": 5,
+   "converged": true,
+   "newton_times": [
+    0.00023230304941534996,
+    0.00038212304934859276,
+    0.0005607459461316466,
+    0.0007400360191240907,
+    0.0009256990160793066,
+    0.0010230779880657792
+   ],
+   "newton_fixed": 0.00023230304941534996,
+   "newton_per_step": 0.00015815498773008585,
+   "jacobian": 7.837603334337473e-05,
+   "jacobian_and_solve": 0.00021074700634926558,
+   "gradient": 4.396098665893078e-05,
+   "kernels_cholperm": 46,
+   "kernels_newton": 55,
+   "trace_create": {
+    "kernels": 242.0,
+    "busy": 0.0009416240000000001,
+    "top": [
+     [
+      "MemcpyD2D",
+      19.0
+     ],
+     [
+      "MemcpyD2H",
+      12.0
+     ],
+     [
+      "input_reduce_fusion_1",
+      7.0
+     ],
+     [
+      "input_reduce_fusion",
+      7.0
+     ],
+     [
+      "input_concatenate_fusion",
+      7.0
+     ],
+     [
+      "loop_and_fusion",
+      6.0
+     ],
+     [
+      "input_reduce_fusion_2",
+      6.0
+     ],
+     [
+      "loop_select_fusion_2",
+      5.0
+     ]
+    ]
+   },
+   "pilot": 0.000132280052639544,
+   "host": 0.001152508077211678,
+   "sample_jax": 0.0012381409760564566,
+   "create_sample_jax": 0.003979951026849449,
+   "sample_warp": 0.0006129470421001315,
+   "create_sample_warp": 0.003328924998641014,
+   "jit_log_normalizer": 0.0013678570976480842,
+   "jit_grad_log_normalizer": 0.006157080992124975
+  },
+  {
+   "d": 100,
+   "dtype": "float32",
+   "problem": "orthant",
+   "create": 0.0031170049915090203,
+   "create_no_pilot": 0.00259312498383224,
+   "create_numpy": 0.0033752029994502664,
+   "standardize": 0.0006140480982139707,
+   "prepare": 0.0014406890841200948,
+   "cholperm": 0.0022795730037614703,
+   "factorize": 0.00047690991777926683,
+   "newton": 0.0010180060053244233,
+   "newton_steps": 6,
+   "line_search_evals": 6,
+   "converged": true,
+   "newton_times": [
+    0.00019656005315482616,
+    0.0003297369694337249,
+    0.0004378850571811199,
+    0.0006178709445521235,
+    0.0007512649754062295,
+    0.0009015579707920551,
+    0.0009826930472627282
+   ],
+   "newton_fixed": 0.00019656005315482616,
+   "newton_per_step": 0.00013102216568465033,
+   "jacobian": 8.979300037026405e-05,
+   "jacobian_and_solve": 0.0004878840409219265,
+   "gradient": 8.022098336368799e-05,
+   "kernels_cholperm": 45,
+   "kernels_newton": 71,
+   "trace_create": {
+    "kernels": 264.0,
+    "busy": 0.0012271382,
+    "top": [
+     [
+      "MemcpyD2D",
+      21.0
+     ],
+     [
+      "MemcpyD2H",
+      19.0
+     ],
+     [
+      "Memset 3",
+      12.0
+     ],
+     [
+      "input_reduce_fusion_2",
+      12.0
+     ],
+     [
+      "input_reduce_fusion",
+      11.0
+     ],
+     [
+      "loop_and_fusion",
+      7.0
+     ],
+     [
+      "loop_pad_fusion_1",
+      7.0
+     ],
+     [
+      "loop_select_fusion_4",
+      6.0
+     ]
+    ]
+   },
+   "pilot": 0.0002962199505418539,
+   "host": 0.0013800959568470716,
+   "sample_jax": 0.00484014896210283,
+   "create_sample_jax": 0.007738154963590205,
+   "sample_warp": 0.0013754229294136167,
+   "create_sample_warp": 0.004312959965318441,
+   "jit_log_normalizer": 0.0023286500945687294,
+   "jit_grad_log_normalizer": 0.0247079849941656
+  },
+  {
+   "d": 300,
+   "dtype": "float32",
+   "problem": "orthant",
+   "create": 0.005650423001497984,
+   "create_no_pilot": 0.003956272965297103,
+   "create_numpy": 0.0060691379476338625,
+   "standardize": 0.0006985249929130077,
+   "prepare": 0.0028663319535553455,
+   "cholperm": 0.007668970036320388,
+   "factorize": 0.0012982479529455304,
+   "newton": 0.0017378740012645721,
+   "newton_steps": 6,
+   "line_search_evals": 6,
+   "converged": true,
+   "newton_times": [
+    0.00017122190911322832,
+    0.0004647140158340335,
+    0.0007070900173857808,
+    0.0008794369641691446,
+    0.001251505920663476,
+    0.0013328429777175188,
+    0.001675277017056942
+   ],
+   "newton_fixed": 0.00017122190911322832,
+   "newton_per_step": 0.00025067585132395226,
+   "jacobian": 8.932698983699083e-05,
+   "jacobian_and_solve": 0.0014952390920370817,
+   "gradient": 6.404903251677752e-05,
+   "kernels_cholperm": 47,
+   "kernels_newton": 72,
+   "trace_create": {
+    "kernels": 586.0,
+    "busy": 0.0031381524,
+    "top": [
+     [
+      "memcpy32_post",
+      77.0
+     ],
+     [
+      "input_reduce_fusion",
+      29.0
+     ],
+     [
+      "loop_add_fusion",
+      29.0
+     ],
+     [
+      "loop_pad_fusion_1",
+      25.0
+     ],
+     [
+      "loop_broadcast_fusion",
+      20.0
+     ],
+     [
+      "MemcpyD2H",
+      19.0
+     ],
+     [
+      "loop_convert_fusion",
+      19.0
+     ],
+     [
+      "loop_pad_fusion",
+      19.0
+     ]
+    ]
+   },
+   "pilot": 0.0010353460675105453,
+   "host": 0.0017487449804320931,
+   "sample_jax": 0.01224316202569753,
+   "create_sample_jax": 0.010599244968034327,
+   "sample_warp": 0.003980229957960546,
+   "create_sample_warp": 0.009947068057954311,
+   "jit_log_normalizer": 0.00533261604141444,
+   "jit_grad_log_normalizer": 0.06500413292087615
+  },
+  {
+   "d": 1000,
+   "dtype": "float32",
+   "problem": "orthant",
+   "create": 0.01569115894380957,
+   "create_no_pilot": 0.013087539002299309,
+   "create_numpy": 0.016776181990280747,
+   "standardize": 0.0006467910716310143,
+   "prepare": 0.011635962990112603,
+   "cholperm": 0.027063747984357178,
+   "factorize": 0.006505380035378039,
+   "newton": 0.004728953936137259,
+   "newton_steps": 7,
+   "line_search_evals": 7,
+   "converged": true,
+   "newton_times": [
+    0.0002151720691472292,
+    0.000856457045301795,
+    0.0015843180008232594,
+    0.0022004059283062816,
+    0.002838833024725318,
+    0.0034524870570749044,
+    0.004014097037725151,
+    0.004656552104279399
+   ],
+   "newton_fixed": 0.0002151720691472292,
+   "newton_per_step": 0.0006344828621617385,
+   "jacobian": 0.0001487770350649953,
+   "jacobian_and_solve": 0.005473584984429181,
+   "gradient": 4.9761030822992325e-05,
+   "kernels_cholperm": 46,
+   "kernels_newton": 69,
+   "trace_create": {
+    "kernels": 942.0,
+    "busy": 0.013016546,
+    "top": [
+     [
+      "memcpy32_post",
+      232.0
+     ],
+     [
+      "loop_add_fusion",
+      64.0
+     ],
+     [
+      "input_reduce_fusion",
+      42.0
+     ],
+     [
+      "loop_broadcast_fusion",
+      33.0
+     ],
+     [
+      "_panel_call__locals__panel_5d18396d_cuda_kernel_forward",
+      32.0
+     ],
+     [
+      "loop_add_fusion_1",
+      32.0
+     ],
+     [
+      "gemm_fusion_dot_general_1",
+      32.0
+     ],
+     [
+      "loop_convert_fusion",
+      32.0
+     ]
+    ]
+   },
+   "pilot": 0.0026128480676561594,
+   "host": 0.0014423478860408068,
+   "sample_jax": 0.05208534200210124,
+   "create_sample_jax": 0.040809654048644006,
+   "sample_warp": 0.02639317500870675,
+   "create_sample_warp": 0.03477841091807932,
+   "jit_log_normalizer": 0.020221628015860915,
+   "jit_grad_log_normalizer": 0.2155441150534898
+  }
+ ]
+}

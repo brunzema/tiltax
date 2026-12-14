@@ -1,0 +1,48 @@
+% =====================================================================================================================
+\section{Further Listings}\label{sec:examples}
+% =====================================================================================================================
+
+The listings of this appendix complement those of the main text. Like them, each is a complete script, run as
+printed on a CPU, with its unedited output under the dashed rule. \Cref{lst:probit} gives the exact posterior of
+Bayesian probit regression through linear constraints (\cref{sec:probit}), and \cref{lst:skew} gives the same
+posterior as a unified skew-normal (\cref{sec:sun}). \Cref{lst:mixture} samples a truncated mixture
+(\cref{sec:mixture}), and \cref{lst:models} uses the model helpers (\cref{sec:models}). \Cref{lst:tails} compares the
+univariate sampler of \cref{sec:univariate} with \code{jax.random.truncated\_normal} far in the tails, and
+\cref{lst:mixed} prepares a problem in float64 and samples it in float32 (\cref{sec:precision}).
+
+\begin{center}\begin{minipage}{\linewidth}
+\txcodesmall{probit}
+\captionof{codelisting}{Exact posterior of Bayesian probit regression via linear constraints (true
+$\vbeta=\vone$).}\label{lst:probit}
+\end{minipage}\end{center}
+
+\begin{codelisting}[tbp]
+{\renewcommand{\txsize}{\footnotesize}\txcode[firstline=10]{skew}}
+\caption{The probit posterior of \cref{lst:probit} as a unified skew-normal: lines 10--21 of the script, whose lines
+1--9 are those of \cref{lst:probit}.}\label{lst:skew}
+\end{codelisting}
+
+\begin{codelisting}[tbp]
+\txcodesmall{mixture}
+\caption{The truncated mixture of \cref{fig:mixture}, and the same mixture with $t_4$ components.}\label{lst:mixture}
+\end{codelisting}
+
+\begin{codelisting}[tbp]
+\txcodesmall{models}
+\caption{Multinomial-probit choice probabilities under \code{vmap} over the (traced) choice, for four alternatives of
+which two are close substitutes; and the likelihood of a censored $t_4$ observation (two coordinates below zero) with
+its derivative in $\nu$.}\label{lst:models}
+\end{codelisting}
+
+\begin{codelisting}[tbp]
+\txside[0.66]{tails}
+\caption{Means of $10^5$ draws on $[-12,-11]$, $[8,9]$ and $[25,\infty)$ in float32: \code{jax.random} (third
+column) returns an endpoint or \code{inf}; \tiltax (fourth) matches the exact means $-11.09$, $8.121$ and
+$25.04$.}\label{lst:tails}
+\end{codelisting}
+
+\begin{codelisting}[tbp]
+\txcodesmall{mixed}
+\caption{Prepare in float64, sample in float32 (a GP prior conditioned on $f\ge1$). In float32 the factorization of
+the covariance breaks down, and \code{create} raises.}\label{lst:mixed}
+\end{codelisting}

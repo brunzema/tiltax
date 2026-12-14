@@ -1,0 +1,354 @@
+{
+ "environment": {
+  "date": "2026-10-28T00:17:04+00:00",
+  "python": "3.12.14",
+  "numpy": "2.5.4",
+  "cpu": "Intel(R) Xeon(R) Platinum 8468",
+  "cpu_count": 96,
+  "jax": "0.11.2",
+  "scipy": "1.18.1",
+  "device": "NVIDIA H100",
+  "platform": "gpu"
+ },
+ "meta": {
+  "b_grid": [
+   1,
+   10,
+   100,
+   1000,
+   10000
+  ],
+  "dims": [
+   10,
+   50
+  ],
+  "n": 1000,
+  "out_of_memory": []
+ },
+ "records": [
+  {
+   "method": "tiltax-gpu",
+   "dtype": "float64",
+   "d": 10,
+   "B": 1,
+   "n": 1000,
+   "total": 0.00124952697660774,
+   "setup": 0.0008005599956959486,
+   "compile": 4.2874928950332105,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-gpu",
+   "dtype": "float64",
+   "d": 10,
+   "B": 10,
+   "n": 1000,
+   "total": 0.0012166619999334216,
+   "setup": 0.0007629810133948922,
+   "compile": 3.1542551919119433,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-gpu",
+   "dtype": "float64",
+   "d": 10,
+   "B": 100,
+   "n": 1000,
+   "total": 0.001949761062860489,
+   "setup": 0.0008065479341894388,
+   "compile": 3.030504625989124,
+   "max_rounds": 2,
+   "all_accepted": true,
+   "energy": {
+    "joules": 0.39073224322309774,
+    "seconds": 0.001533526045462525,
+    "watts": 254.7933531218568,
+    "idle_watts": 132.49284493361165,
+    "calls": 1957
+   }
+  },
+  {
+   "method": "tiltax-gpu",
+   "dtype": "float64",
+   "d": 10,
+   "B": 1000,
+   "n": 1000,
+   "total": 0.013404901954345405,
+   "setup": 0.0016008589882403612,
+   "compile": 3.9484254660783336,
+   "max_rounds": 2,
+   "all_accepted": true,
+   "energy": {
+    "joules": 3.904955357047064,
+    "seconds": 0.01344538187497944,
+    "watts": 290.43097424505356,
+    "idle_watts": 133.03805049373614,
+    "calls": 224
+   }
+  },
+  {
+   "method": "tiltax-gpu",
+   "dtype": "float64",
+   "d": 10,
+   "B": 10000,
+   "n": 1000,
+   "total": 0.11602979595772922,
+   "setup": 0.009611027897335589,
+   "compile": 4.1192776741227135,
+   "max_rounds": 2,
+   "all_accepted": true,
+   "energy": {
+    "joules": 37.13846153823229,
+    "seconds": 0.11572231688590434,
+    "watts": 320.927393588643,
+    "idle_watts": 132.74934738124028,
+    "calls": 26
+   }
+  },
+  {
+   "method": "tiltax-gpu",
+   "dtype": "float64",
+   "d": 50,
+   "B": 1,
+   "n": 1000,
+   "total": 0.0036451990017667413,
+   "setup": 0.001929547986947,
+   "compile": 4.467618530034088,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-gpu",
+   "dtype": "float64",
+   "d": 50,
+   "B": 10,
+   "n": 1000,
+   "total": 0.0043106499360874295,
+   "setup": 0.0024684969102963805,
+   "compile": 3.9485854341182858,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-gpu",
+   "dtype": "float64",
+   "d": 50,
+   "B": 100,
+   "n": 1000,
+   "total": 0.010464955936186016,
+   "setup": 0.0029240420553833246,
+   "compile": 3.6939991160761565,
+   "max_rounds": 3,
+   "all_accepted": true,
+   "energy": {
+    "joules": 3.4779238754490254,
+    "seconds": 0.010396118837353937,
+    "watts": 334.54060403317214,
+    "idle_watts": 135.3548376110833,
+    "calls": 289
+   }
+  },
+  {
+   "method": "tiltax-gpu",
+   "dtype": "float64",
+   "d": 50,
+   "B": 1000,
+   "n": 1000,
+   "total": 0.15223179408349097,
+   "setup": 0.016239608987234533,
+   "compile": 4.477923080907203,
+   "max_rounds": 3,
+   "all_accepted": true,
+   "energy": {
+    "joules": 43.55030000060797,
+    "seconds": 0.1515030429989565,
+    "watts": 287.45495231345234,
+    "idle_watts": 136.8402077056832,
+    "calls": 20
+   }
+  },
+  {
+   "method": "tiltax-gpu",
+   "dtype": "float64",
+   "d": 50,
+   "B": 10000,
+   "n": 1000,
+   "total": 1.3970604910282418,
+   "setup": 0.147783295949921,
+   "compile": 5.36359487392474,
+   "max_rounds": 3,
+   "all_accepted": true,
+   "energy": {
+    "joules": 433.8946666618188,
+    "seconds": 1.396534330677241,
+    "watts": 310.6938777877406,
+    "idle_watts": 136.11003126707533,
+    "calls": 3
+   }
+  },
+  {
+   "method": "tiltax-gpu",
+   "dtype": "float32",
+   "d": 10,
+   "B": 1,
+   "n": 1000,
+   "total": 0.0015542460605502129,
+   "setup": 0.0008108048932626843,
+   "compile": 2.6461764508858323,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-gpu",
+   "dtype": "float32",
+   "d": 10,
+   "B": 10,
+   "n": 1000,
+   "total": 0.001517981057986617,
+   "setup": 0.0007509749848395586,
+   "compile": 1.280194403952919,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-gpu",
+   "dtype": "float32",
+   "d": 10,
+   "B": 100,
+   "n": 1000,
+   "total": 0.0019620120292529464,
+   "setup": 0.0008044940186664462,
+   "compile": 1.3302551929373294,
+   "max_rounds": 2,
+   "all_accepted": true,
+   "energy": {
+    "joules": 0.2734664948330712,
+    "seconds": 0.0015464537572379695,
+    "watts": 176.83457623815,
+    "idle_watts": 132.9033946527563,
+    "calls": 1940
+   }
+  },
+  {
+   "method": "tiltax-gpu",
+   "dtype": "float32",
+   "d": 10,
+   "B": 1000,
+   "n": 1000,
+   "total": 0.003975115017965436,
+   "setup": 0.0014101219130679965,
+   "compile": 1.9315411769784987,
+   "max_rounds": 2,
+   "all_accepted": true,
+   "energy": {
+    "joules": 1.2628555133164459,
+    "seconds": 0.0038035697224331577,
+    "watts": 332.018499849818,
+    "idle_watts": 134.11822996759074,
+    "calls": 789
+   }
+  },
+  {
+   "method": "tiltax-gpu",
+   "dtype": "float32",
+   "d": 10,
+   "B": 10000,
+   "n": 1000,
+   "total": 0.029658571002073586,
+   "setup": 0.009673889027908444,
+   "compile": 1.78809566993732,
+   "max_rounds": 2,
+   "all_accepted": true,
+   "energy": {
+    "joules": 12.146137254787426,
+    "seconds": 0.029463373028728014,
+    "watts": 412.2453068406132,
+    "idle_watts": 136.49529176733077,
+    "calls": 102
+   }
+  },
+  {
+   "method": "tiltax-gpu",
+   "dtype": "float32",
+   "d": 50,
+   "B": 1,
+   "n": 1000,
+   "total": 0.004027681075967848,
+   "setup": 0.0019026369554921985,
+   "compile": 2.835093279951252,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-gpu",
+   "dtype": "float32",
+   "d": 50,
+   "B": 10,
+   "n": 1000,
+   "total": 0.004005906987003982,
+   "setup": 0.002432706067338586,
+   "compile": 2.9054634060012177,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-gpu",
+   "dtype": "float32",
+   "d": 50,
+   "B": 100,
+   "n": 1000,
+   "total": 0.006453651934862137,
+   "setup": 0.002926168031990528,
+   "compile": 2.322461763047613,
+   "max_rounds": 3,
+   "all_accepted": true,
+   "energy": {
+    "joules": 1.643290794980576,
+    "seconds": 0.006278843481081955,
+    "watts": 261.71870662675093,
+    "idle_watts": 135.51246063904873,
+    "calls": 478
+   }
+  },
+  {
+   "method": "tiltax-gpu",
+   "dtype": "float32",
+   "d": 50,
+   "B": 1000,
+   "n": 1000,
+   "total": 0.04241807688958943,
+   "setup": 0.014838107046671212,
+   "compile": 2.8627024680608884,
+   "max_rounds": 3,
+   "all_accepted": true,
+   "energy": {
+    "joules": 14.93441095866569,
+    "seconds": 0.041432565795768005,
+    "watts": 360.45102860106044,
+    "idle_watts": 134.46371211360943,
+    "calls": 73
+   }
+  },
+  {
+   "method": "tiltax-gpu",
+   "dtype": "float32",
+   "d": 50,
+   "B": 10000,
+   "n": 1000,
+   "total": 0.37309765501413494,
+   "setup": 0.1471279860707,
+   "compile": 2.8894319150131196,
+   "max_rounds": 3,
+   "all_accepted": true,
+   "energy": {
+    "joules": 150.55388888716698,
+    "seconds": 0.37225921877608115,
+    "watts": 404.43293622696586,
+    "idle_watts": 140.78037875915592,
+    "calls": 9
+   }
+  }
+ ]
+}

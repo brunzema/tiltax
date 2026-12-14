@@ -1,0 +1,10 @@
+% =====================================================================================================================
+\section{Conclusion}\label{sec:conclusion}
+% =====================================================================================================================
+
+We presented \tiltax, a JAX library that runs Botev's minimax tilting on accelerators. Minimax tilting turns the
+truncated multivariate normal into an exact accept--reject problem with a deterministic bound $e^{\psi^*}\ge P$, and
+the same bound controls the error of the probability estimates. \tiltax keeps this construction and reformulates its stages for static shapes, using an exact log-space inverse CDF, a blocked walk and a warm-started Newton solve. On one GPU, $10^6$ exact draws in $d=100$ then take \bench{gpu32-total-d100-n6}\,ms including the setup, and a probability of $10^{-10}$ comes with an error bar and an unbiased gradient. The concavity certificate, \cref{thm:walk}, is verified for order constraints, for polytopes walked on their exact
+projections and for ellipsoids. Its bounds rank variable orders and compose into mixtures, unions and complements. For the censored likelihood of a light curve with \bench{cens-dim} upper limits, a standard Genz implementation is off by a factor of \bench{cens-genz-1e5-factor} with $10^5$ points and \bench{cens-genz-1e6-factor} with $10^6$, without warning, and \tiltax reports an error bar. Where the bound of
+the sequential proposal itself is loose, exact draws grow expensive with the dimension, and approximate methods
+remain necessary.

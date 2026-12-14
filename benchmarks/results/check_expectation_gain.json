@@ -1,0 +1,64 @@
+{
+ "environment": {
+  "date": "2026-10-28T00:56:10+00:00",
+  "python": "3.12.14",
+  "numpy": "2.5.4",
+  "cpu": "Intel(R) Xeon(R) Platinum 8468",
+  "cpu_count": 96,
+  "jax": "0.11.2",
+  "scipy": "1.18.1",
+  "device": "NVIDIA H100",
+  "platform": "gpu"
+ },
+ "meta": {},
+ "records": [
+  {
+   "problem": "orthant d=20 a=2.0",
+   "d": 20,
+   "acceptance": 0.6342915674829581,
+   "ess_per_proposal": 0.852594882902337,
+   "gain": 1.3441687176855683
+  },
+  {
+   "problem": "orthant d=100 a=1.0",
+   "d": 100,
+   "acceptance": 0.428954934568943,
+   "ess_per_proposal": 0.6282362111445654,
+   "gain": 1.4645739226100296
+  },
+  {
+   "problem": "orthant d=1000 a=1.0",
+   "d": 1000,
+   "acceptance": 0.292942546698867,
+   "ess_per_proposal": 0.4258069771219474,
+   "gain": 1.453551155065432
+  },
+  {
+   "problem": "GPC Ionosphere ell=3.82 sf=9.65",
+   "lengthscale": 3.82,
+   "signal_std": 9.65,
+   "d": 200,
+   "acceptance": 0.0021792035769855216,
+   "ess_per_proposal": 0.14972849527373921,
+   "gain": 68.70789716711904
+  },
+  {
+   "problem": "GPC Ionosphere ell=4.0 sf=64.0",
+   "lengthscale": 4.0,
+   "signal_std": 64.0,
+   "d": 200,
+   "acceptance": 0.0005771371881290502,
+   "ess_per_proposal": 0.05794664402384961,
+   "gain": 100.40358725054554
+  },
+  {
+   "problem": "GPC Ionosphere ell=8.0 sf=128.0",
+   "lengthscale": 8.0,
+   "signal_std": 128.0,
+   "d": 200,
+   "acceptance": 2.4948230968019862e-05,
+   "ess_per_proposal": 0.012260664308362382,
+   "gain": 491.44423602935365
+  }
+ ]
+}

@@ -1,0 +1,136 @@
+% =====================================================================================================================
+\section{Ellipsoids against Quadratic-Form Methods}\label{sec:ellipsoid-bench}
+% =====================================================================================================================
+
+
+For the probability alone, $P=\Prob(Q\le r^2)$ with $Q=\sum_i\lambda_i(Z_i+\delta_i)^2$, there is prior work
+(\cref{sec:ellipsoid,sec:further-app-ellipsoid}). This appendix compares \code{log\_normalizer} with it on common
+problems, for accuracy against trusted references and for time, and compares \code{sample} with the closest prior exact
+sampler, rejection from the exponentially twisted normal.
+
+\emph{Problems.} 103 problems in four families, each a triple $(\vlambda,\vdelta,r^2)$ posed as an ellipsoid by a
+random rotation $\mU$ ($\mSigma=\mI$, $\vc=\vzero$, $\mA=\mU\diag(\vlambda)\mU^\top$, $\vm=\mU\vdelta$), so that every
+method has to reduce it: (a) balls around the mean ($\vlambda=\vone$, $\vdelta=\vzero$), $d\in\{2,5,10,20,50,100\}$,
+$P\in\{10^{-1},10^{-3},10^{-10},10^{-30},10^{-100}\}$; (a$'$) balls off the mean, $d\in\{5,20\}$,
+$|\vdelta|\in\{1,5\}$, $P$ from $10^{-1}$ to $10^{-50}$; (b) geometric eigenvalues $\lambda_i=\kappa^{-(i-1)/(d-1)}$,
+$d\in\{10,50\}$, $\kappa\in\{10^2,10^4,10^6\}$, $\vdelta=\vzero$ or $\delta_i=1$ (the setting of
+\citealp{benissaid2021efficient}), $P$ from $10^{-2}$ to $10^{-50}$; (c) $P\in\{0.1,0.5,0.9\}$ for two geometric
+problems ($d=5$ and $20$) and a general correlated ellipsoid in $d=30$. Families (a) and (a$'$) have equal weights, (b)
+and (c) unequal ones.
+
+\emph{Methods.} \tiltax (\code{log\_normalizer} with its default lattice points, and with iid points); the importance
+sampler of \citet{benissaid2021efficient}, implemented from the arXiv version (its eqs.~12, 16--18 and~20):
+$Y_i\sim\Normal(0,r^2/(d\lambda_i))$, centred at the centre of the ellipsoid, and the average of $\ind\{Q\le r^2\}$
+times the likelihood ratio, computed in log space; the exponential twist of $Q$ \citep{glasserman2000variance}, with the
+sign of the parameter for the left tail: $Y_k\sim\Normal(\delta_k/a_k,1/a_k)$, $a_k=1+\vartheta\lambda_k$, likelihood
+ratio $m_Q(\vartheta)e^{\vartheta Q/2}$ with $m_Q(\vartheta)=\E[e^{-\vartheta Q/2}]$ in closed form, and $\vartheta^*$ the
+minimizer of the Chernoff bound $C(\vartheta)=m_Q(\vartheta)e^{\vartheta r^2/2}$, the saddle point
+$\E_{\vartheta^*}[Q]=r^2$; naive Monte Carlo; Imhof's integral \citep{imhof1961computing} by SciPy's \code{quad}, with
+the default tolerances of R's \code{CompQuadForm} \citep{duchesne2010computing} ($10^{-6}$) and with tight ones
+(absolute $10^{-14}$, relative $10^{-12}$); Davies' algorithm \citep{davies1980algorithm}, his own C code, at the
+\code{CompQuadForm} default \code{acc}$\,=10^{-4}$ and at $10^{-10}$; Ruben's series \citep{ruben1962probability} with
+$\beta=\lambda_{\min}$ as in AS~204 \citep{farebrother1984algorithm}, which makes all terms positive, stopped at a
+relative truncation bound of $10^{-10}$ or after $10^5$ terms; the Python package gx2 \citep{das2025new} (version 1.5,
+\code{cdf} with its automatic choice of method); and SciPy's \code{chi2} and \code{ncx2} for equal weights. The three
+importance samplers and naive Monte Carlo get the same number of points, $n=10^4$ (and $10^5$), and are repeated over
+10 seeds. On the setting of Fig.~1 of \citet{benissaid2021efficient} ($N=10,20,30$, $\gamma_0$ from $-20$ to $0$\,dB)
+our implementation of their estimator reproduces their curve ($P=2.0\times10^{-12}$, $4.7\times10^{-26}$,
+$9.3\times10^{-41}$ at $-20$\,dB) with errors of 1 to 3\% at $M^*=10^4$. At 10\,dB it is off by 13 to 52\%, and their logarithmic plot does not show this.
+
+\emph{References.} For balls around the mean, $P$ is the regularized incomplete gamma function, evaluated with mpmath
+to 50 digits. Otherwise the reference is Ruben's series with positive terms: in mpmath (40 digits) where it needs at
+most 1500 terms (54 problems, where float64 evaluations agreed to $3\times10^{-14}$), in float64 with a truncation bound
+below $10^{-14}$ of $P$ where it needs up to $10^5$ (15 problems, where Imhof's integral agreed to $7\times10^{-9}$ for $P>10^{-6}$), and Imhof's integral with tight tolerances for the four problems ($\kappa=10^6$, $d=50$, $P\ge10^{-5}$)
+where the series needs more terms (Davies at $10^{-10}$ agreed to $10^{-6}$).
+
+\emph{Protocol.} Accuracy is measured in float64 on an Apple M2 CPU. This comparison does not use the cluster hardware of the
+other benchmarks: CPU times are from an otherwise idle AMD Ryzen 9 9950X (16 cores), GPU times from an NVIDIA RTX 5090.
+Every method starts from $(\vm,\mSigma,\vc,\mA,r)$. Its time includes the reduction to $(\vlambda,\vdelta)$ (Cholesky
+factor and eigendecomposition) and, for \tiltax, the setup. Times are medians of five calls after a warm-up call. Every
+setup converged, and every draw lay in its ellipsoid.
+
+\emph{Accuracy} (\cref{fig:ellipsoid-bench}a,b, $n=10^4$). \tiltax's median relative error was $3.6\times10^{-3}$ for
+equal and $3.9\times10^{-3}$ for unequal weights, at most $1.5\times10^{-2}$, below $10\%$ on all 103 problems down to
+$P=10^{-100}$. With $n=10^5$ the median was $1.3\times10^{-3}$ and the largest $4.1\times10^{-3}$. The deterministic
+inversions control the absolute error, as expected. Imhof's integral with tight tolerances was accurate to $10^{-6}$ for
+$P\ge10^{-5}$, had errors between $3\times10^{-6}$ and $0.5$ at $P=10^{-10}$, and below that returned rounding noise
+(relative errors up to $10^{84}$, some values negative). Davies' algorithm returns $0$ once $P$ is below its \code{acc}
+(below $10^{-5}$ at the default, below $10^{-10}$ at \code{acc}$\,=10^{-10}$), and at $10^{-10}$ it did not reach the
+accuracy in $d=2$. Ruben's series was exact to rounding ($\le3\times10^{-13}$) wherever it converged. It did not converge
+within $10^5$ terms for the four problems with $\kappa=10^6$, $d=50$ and $P\ge10^{-5}$ (taking 3 to 5\,s), since the
+number of terms grows like $r^2/\lambda_{\min}$. gx2 was exact for equal weights but failed on 24 of the 57 problems
+with unequal weights, all with $P\le10^{-5}$ (estimates of $0$, or off by up to $10^{40}$). SciPy's \code{chi2} and
+\code{ncx2} were exact to $4\times10^{-14}$ on all equal-weight problems here, and naive Monte Carlo saw nothing below
+$P\approx10^{-3}$.
+
+The estimator of Ben Issaid et al.\ keeps a relative error of about $10^{-2}$ far in the tail ($1.4\times10^{-2}$ in the
+median for $P<10^{-10}$), as its bounded relative error promises. It fails (error above $10\%$) at moderate
+probabilities with unequal weights and far off the mean: on 30 of the 57 unequal-weight problems, 16 of the 21 with
+$P\ge10^{-3}$, and on 3 balls with $|\vdelta|=5$. Its proposal is centred at the centre of the ellipsoid with variances
+$r^2/(d\lambda_i)$, which for $\lambda_i<r^2/d$ is wider than the normal it replaces and which ignores the slope of the
+normal across the ellipsoid. The exponential twist was below $10\%$ everywhere (median $9.3\times10^{-3}$, at most
+$2.1\times10^{-2}$). With iid points for both and equal $n$, its relative standard error was 1.2 to 1.8 times \tiltax's
+on balls around the mean with $d\ge10$, $1.8$ times in the median over all problems and up to $3.7$ times at moderate
+$P$, where $\vartheta^*=0$ and the twist is naive Monte Carlo. \tiltax's lattice points reduce its error further (median
+$3.9\times10^{-3}$ against $5.2\times10^{-3}$ with iid points).
+
+\emph{Error bars} (\cref{fig:ellipsoid-bench}c). Over all problems and seeds, \tiltax's actual error was within twice
+its reported error in $92\%$ of the estimates and never more than four times it. The two other importance samplers are
+calibrated (the twist within twice its reported error in $96\%$ of the estimates, Ben Issaid et al.'s in $94\%$). Where
+Ben Issaid et al.'s error exceeded $0.3$, its reported error exceeded $0.15$, so its failures are visible.
+
+\emph{The default proposal.} \code{proposal="auto"} takes the twist where its acceptance rate, read off the two
+bounds, is within $10\%$ of the walk's, which happens for small balls in $d\ge10$, and the walk elsewhere.
+
+\emph{Exact sampling against the twist} (\cref{fig:ellipsoid-bench}e,f). Rejection from the twisted normal, accepting a
+proposal inside the ellipsoid with probability $e^{\vartheta^*(Q-r^2)/2}$, is exact, with acceptance $P/C(\vartheta^*)$,
+and for small balls it tends to $1/\sqrt{\pi d}$, as \tiltax's. On all 103 problems, \tiltax's acceptance $P/e^{\psi^*}$
+was 1.0 to 2.1 times the twist's (median $1.017$) and never smaller, since the setup falls back to the twist's bound where
+its own would be looser. The two were equal to within 2\% for small balls in $d\ge10$. \tiltax's was up to 2.1 times larger in low dimension and where the ellipsoid holds much of the mass ($\vartheta^*=0$, where the twist is naive
+rejection), and more than 5\% larger on 29 problems. Per exact draw (setup included, $10^4$ draws per call) the twist is
+cheaper, since a proposal is $d$ normal draws instead of $d$ truncated inverse CDFs and its setup is a one-dimensional
+root. On the Ryzen CPU this is $0.92$ against $3.8\,\mu$s in $d=10$ and $18$ against $76\,\mu$s in $d=100$. On the RTX 5090 in float64, it is $0.34$ against $0.87\,\mu$s and $1.1$ against $6.3\,\mu$s, and in float32 $0.28$ to $0.32$ against
+$0.78$ to $0.81\,\mu$s.
+
+\emph{Time per estimate} (\cref{fig:ellipsoid-bench}d, $n=10^4$, medians over the problems of each dimension, Ryzen
+CPU). \tiltax took $8.0$\,ms in $d=10$ and $129$\,ms in $d=100$, the twist $1.0$ and $10.7$\,ms, and the estimator of Ben
+Issaid et al.\ $1.1$ and $12$\,ms, so \tiltax was 6 to 21 times (median 8 times) slower than the twist at equal $n$.
+Imhof's integral took $0.3$ to $1.5$\,ms at the default tolerances and $0.6$ to $8$\,ms (once $1.5$\,s) at the tight
+ones, Davies' algorithm $25$ to $440\,\mu$s at \code{acc}$\,=10^{-4}$, Ruben's series $0.1$ to $1$\,ms where it
+converged, gx2 $0.4$ to $12$\,ms and SciPy $55$ to $480\,\mu$s. At about equal time (the twist with $n=10^5$ took 1.3 to
+1.4 times as long as \tiltax with $n=10^4$, in the median), the twist is the better estimator in $d\ge10$, more accurate
+on 62 of the 82 problems (median error ratio $0.64$), and \tiltax in $d\le5$, more accurate on all 21 (median error ratio
+$3.4$), where its lattice points help most. On the RTX 5090 a single estimate is latency-bound (\tiltax 5 to 25\,ms in float64 and 4 to 36\,ms in float32, the twist about 2\,ms). For 1000 balls in $d=10$ under \code{jit(vmap)}, \tiltax took
+$250\,\mu$s per estimate in float64 and $19\,\mu$s in float32, the twist $19$ and $2.0\,\mu$s, and the estimator of Ben
+Issaid et al.\ $16$ and $0.7\,\mu$s. Float32 is only safe for well-conditioned problems and radii well inside its range:
+for $\kappa\ge10^4$ the eigenvalues below about $10^{-4}\lambda_{\max}$ are lost in the float32 reduction, and the
+estimates of all three samplers were off by up to factors of $4\times10^7$. For the tiniest ball ($d=2$, $r^2=2\times10^{-100}$, outside the float32 range) all three fail.
+
+\emph{Discussion.} For moderate probabilities the deterministic methods are the better tool. Imhof's and Davies'
+inversions, Ruben's series where $r^2/\lambda_{\min}$ is moderate, and SciPy for equal weights are exact to $10^{-6}$
+or better, and Davies' algorithm and SciPy are 40 to 800 times faster than one \tiltax estimate. For small probabilities
+they fail by design (Imhof, Davies) or with the conditioning (Ruben's series, gx2's choice of method), and the
+importance samplers remain. Among those, the estimator of Ben Issaid et al.\ is as good as the twist far in the tail but
+fails at moderate $P$ with unequal weights. The classical exponential twist \citep{glasserman2000variance} was accurate
+on every problem and 6 to 21 times cheaper than \tiltax per estimate and 2.5 to 6 times per exact draw. \tiltax's radial
+tilt is that twist. On top of it, \tiltax walks inside the ellipsoid with per-coordinate tilts optimized jointly with
+$\vartheta$ and a deterministic bound, which give 1.2 to 3.7 times smaller relative standard errors at equal $n$ (more
+with lattice points), up to 2.1 times higher acceptance where $\vartheta^*$ is small, and no lower acceptance on any problem. Per
+second, it is the more accurate estimator in $d\le5$ and the twist in $d\ge10$. Beyond speed, \tiltax provides gradients
+of $P$ and of expectations with respect to $(\vm,\mSigma,\vc,\mA,r)$, \code{vmap} over problems, and exact samples from
+the same object.
+
+\begin{figure*}[t]
+  \centering
+  \benchfigure[\textwidth]{ellipsoid_benchmark}{Comparison with quadratic-form methods.}
+  \caption{Comparison with quadratic-form methods on 103 problems. (a), (b) Median relative error over 10 seeds for
+  each method and problem, for equal and unequal weights, against $-\log_{10}P$: each dot is one problem, coloured by its
+  error class, problems at the same $P$ side by side; crosses mark failures (error above 0.1), counted at the right of
+  each row ($n=10^4$ for the Monte Carlo methods; float64 on a CPU). (c) Reported against actual relative errors, with
+  the band of a factor of two and the share of estimates within it. (d) Median time per estimate (setup included,
+  $n=10^4$) against $d$; the deterministic methods (Imhof, Davies, Ruben, gx2, SciPy) as the range of their medians.
+  (e) The acceptance rate of \tiltax's exact sampler over that of rejection from the twisted normal, coloured by $d$.
+  (f) Median time per exact draw ($10^4$ draws per call, setup included). Solid: CPU float64 (AMD Ryzen 9 9950X);
+  dashed: GPU float64; dotted: GPU float32 (NVIDIA RTX 5090).}
+  \label{fig:ellipsoid-bench}
+\end{figure*}

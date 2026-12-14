@@ -1,0 +1,67 @@
+% =====================================================================================================================
+\section{Introduction}\label{sec:intro}
+% =====================================================================================================================
+
+A multivariate normal restricted to a box or a polyhedron arises in Gaussian-process (GP) inference and elsewhere in statistics and machine learning. GPs under inequality constraints such as bounds, monotonicity or
+convexity at finitely many points have this posterior \citep{riihimaki2010gaussian,agrell2019gaussian,lopezlopera2020approximating,lopezlopera2022high,maatouk2026truncated}. Such constraints carry prior knowledge into GP regression and, for instance, into Bayesian optimization for controller tuning \citep{brunzema2022controller}. So do GP classification and Bayesian probit regression, whose exact posterior is a
+truncated normal \citep{albert1993bayesian,durante2019conjugate,rasmussen2006gaussian}. The probability of the
+truncated set is the likelihood of censored observations, for instance the upper limits a telescope reports when it
+does not detect a source, and it is the probability that a candidate maximizes a GP, which entropy-based Bayesian
+optimization needs \citep{hennig2012entropy}. Two computational tasks recur: drawing independent samples from $\Normal(\vm,\mSigma)$ conditioned on $\vl\le X\le\vu$, and computing the probability $P=\Prob(\vl\le X\le\vu)$, which is often far below the floating-point range.
+
+Naive rejection sampling accepts with probability $P$ and is impractical once $P$ is small.
+Markov chain Monte Carlo produces correlated draws whose quality depends on mixing and burn-in (\cref{sec:related}).
+For probabilities, Genz's separation-of-variables method with quasi-Monte Carlo (QMC)
+\citep{genz1992numerical,genz2009computation} is the standard tool, but its relative error degrades as $P$ shrinks.
+Botev's minimax tilting \citep{botev2017normal} solves both tasks with one construction. Its proposal draws the
+coordinates one at a time, each from a univariate normal truncated to the interval that the earlier coordinates
+leave, with its mean shifted by a tilt chosen per coordinate. The ratio of target to proposal then has a closed form,
+and the tilt is chosen so that the logarithm of this ratio is bounded by a single number $\psi^*$, which the setup
+computes once. Because the bound is deterministic, accept--reject is exact and the draws are iid from the target. The importance-sampling estimator of $P$ has a relative variance of at most $1/\alpha-1$ for the acceptance rate $\alpha$. And since a sequential proposal depends on the order in which the coordinates are drawn, orders can be compared by their bounds before a sample is drawn. When the box is pushed far into the tail, the relative error of
+the estimator vanishes \citep{botev2017normal}. Botev published MATLAB and R implementations
+\citep{botevmatlab,botev2021truncatednormal}. Our earlier NumPy port, truncated-mvn-sampler \citep{brunzema2021sampler}, is the starting point of \tiltax, and we call it the predecessor throughout.
+
+All of these implementations solve one problem at a time on a CPU. GP workloads need thousands of draws per posterior and one problem per hyperparameter value, candidate point, data set or time step, and the
+sampler sits inside a larger program that is compiled with \code{jit}, vectorized with \code{vmap} and run on a GPU.
+The reference implementations loop over dimensions and rejection rounds in the host language, draw the univariate truncated normals by accept--reject loops with a random number of iterations per element, and grow their output as proposals are accepted, none of which works under \code{jit} and \code{vmap}.
+
+\begin{codelisting}[t]
+\txcode{teaser}
+\caption{tiltax in a nutshell: exact samples of a 100-dimensional normal truncated to the positive orthant, the
+probability of the orthant with its relative standard error, and its derivative with respect to a shift of the mean,
+through \code{create}, for three shifts at once. Exact values: $(d+1)P=1$ and $\partial_s\log P = 3.551,\ 2.014,\
+0.800$.}\label{lst:teaser}\label{lst:probability}
+\end{codelisting}
+
+\tiltax is a JAX \citep{jax2018github} implementation of minimax tilting for this setting (\cref{lst:teaser}). It
+draws exact samples and estimates probabilities, with gradients, for normals and Student-$t$ distributions truncated
+to boxes, linear inequalities, order relations, polytopes and ellipsoids, for unions of such sets and the complement
+of a box, and for mixtures, normal scale mixtures and unified skew-normal and skew-$t$ distributions in a box
+(\cref{tab:classes,fig:gallery}). Nothing in the construction is specific to the box except the intervals from which the coordinates are drawn, so
+for each new class one has to show that a bound like $\psi^*$ exists and certify it. Part II does this once, with one
+theorem whose conditions each class verifies (\cref{thm:walk}). For order constraints and polytopes the walk can also
+follow the exact shape of the set, so every proposal is feasible, where a box walk would reject most of them. How
+tight each bound is we measure (\cref{sec:efficiency}). We make three contributions.
+\begin{enumerate}
+\item \emph{An accelerator formulation of minimax tilting} (\cref{sec:newton,sec:univariate,sec:impl}). A fixed-cost,
+  exact inverse CDF in log space makes every proposal a deterministic map of uniforms, so static shapes and QMC
+  follow. A blocked walk moves most of its data in matrix products. A Newton solve warm-started at the
+  conditional-mean path converges on ill-conditioned GP covariances where the zero start of the reference
+  implementations fails (\cref{sec:papers}). On one \bench{env-gpu}, $10^6$ exact draws in $d=100$ take
+  \bench{gpu32-total-d100-n6}\,ms with the setup (\cref{fig:headline}).
+\item \emph{One certificate theorem for the bound, verified for new classes} (\cref{thm:walk},
+  \cref{sec:beyond}). A bound gives exact draws, an error bar, a ranking of orders and unbiased gradients. This is standard and goes back to \citet{botev2017normal}, and we state it as three short propositions. The theorem says when
+  concavity certifies a bound. We verify the certificate for order constraints,
+  general polytopes, ellipsoids with a radial twist, generalized-hyperbolic and slash scale mixtures, and for
+  mixtures, unions and the complement of a box. On convexity constraints in $d=100$, walking the exact shape of the
+  polytope raises the acceptance rate from $\bench{poly-lin-d100}$ to \bench{poly-curv-d100}. The bound also ranks
+  variable orders at no sampling cost, and a search over transpositions raises the acceptance rate
+  \bench{osearch-probit-gain-min}--\bench{osearch-probit-gain-max} times on probit posteriors (\cref{sec:order}). The
+  ingredients are classical and \cref{rem:thm-scope} names them. To our knowledge, their combination with minimax tilting is new.
+\item \emph{An open-source library with one interface under \code{jit}, \code{vmap} and \code{grad}}
+  (\cref{sec:usage}). Every class is checked against independent references (\cref{sec:validation}). The applications are published constrained-GP experiments, GP classification, censored regression, joint chance constraints and statistical genetics (\cref{sec:applications}). On four published constrained-GP
+  experiments, \tiltax on one GPU is \bench{pb-speedup-min} to \bench{pb-speedup-max} times faster than the samplers
+  these works used, run on a CPU.
+\end{enumerate}
+
+\Cref{fig:headline} on the title page shows exact draws faster than the fastest CPU sampler we found on a whole CPU node, and a probability of $10^{-10}$ in $d=100$ that only the minimax-tilting estimators get right. The report has six parts, listed in the table of contents. Practitioners can go from \cref{sec:usage} straight to the evaluation (\cref{sec:validation,sec:benchmarks}) and the applications (\cref{sec:applications}). Readers interested in the method will want Part II (\cref{sec:tilting,sec:beyond}).

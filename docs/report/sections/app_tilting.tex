@@ -1,0 +1,281 @@
+% =====================================================================================================================
+\section{Minimax Tilting: Derivations and Proofs}\label{sec:method-details}
+% =====================================================================================================================
+
+This appendix completes \cref{sec:tilting}: the proofs of \cref{prop:bounded,prop:grad,prop:compose,thm:walk,cor:tighter}
+and \cref{cor:box}, the derivations behind
+minimax tilting as \tiltax implements it, the measurements of the order search, the sizing of the proposal rounds and
+the setup in float32.
+
+\subsection{The Greedy Variable Order}\label{sec:method-gge}
+
+\tiltax uses the greedy heuristic of \citet{gibson1994monte}, as Botev does. At step $j$, every remaining variable
+$i\ge j$ is scored by its conditional probability of satisfying its bounds when the variables already placed are fixed
+at their conditional means $\bar z_1,\dots,\bar z_{j-1}$:
+\begin{equation}\label{eq:gge}
+\begin{aligned}
+  s_i&=\Big(\Sigma_{ii}-\textstyle\sum_{k<j}L_{ik}^2\Big)^{1/2},\\
+  r_i&=\log\Zm\Big(\frac{\tilde l_i-\mL_{i,<j}\bar\vz_{<j}}{s_i},\frac{\tilde u_i-\mL_{i,<j}\bar\vz_{<j}}{s_i}\Big),
+\end{aligned}
+\end{equation}
+with $\tilde\vl=\vl-\vm$ and $\tilde\vu=\vu-\vm$ in the current order. The variable with the smallest $r_i$ is swapped
+to position $j$, column $j$ of $\mL$ is computed, and $\bar z_j$ is set to the mean \eqref{eq:tn-mean} of
+$\TN((\tilde l_j-\mL_{j,<j}\bar\vz_{<j})/L_{jj},(\tilde u_j-\mL_{j,<j}\bar\vz_{<j})/L_{jj})$. The sum in $\bar z_j$
+runs over all $k<j$.
+
+\subsection{Proofs of the Propositions and of \texorpdfstring{\cref{thm:walk}}{Theorem 1}}\label{sec:method-proof}
+
+\begin{proof}[Proof of \cref{prop:bounded}]
+(a) On $\gW$ the completed proposal has density $g$, and $ge^{\psi}=\gamma$ on $\gW\cap\gC$ by \cref{def:walk}(c), while
+$\psi=-\infty$ on $\gW\setminus\gC$. An accepted proposal therefore has density proportional to $g\,e^{\psi-M}=
+e^{-M}\gamma$; by (H3), $e^{\psi-M}\le1$ is a valid acceptance probability, and by (H2) the proposal covers the support
+of $\gamma$. Integrating gives $\alpha=Pe^{-M}$, and $\alpha\le1$ gives $P\le e^M$.
+(b) $\E_g[e^{\psi}]=\int_{\gW}\gamma=P$ by (H2), and, on completed walks, $Z(V)\sim g$ for every uniform $V$ by (H1), whatever the joint law of the points; stopped walks contribute weight 0. By (H3), $\E_g[e^{2\psi}]\le e^M\E_g[e^{\psi}]=e^MP$, so $\Var_g[e^{\psi}]/P^2\le e^M/P-1=1/\alpha-1$,
+and $N$ iid points divide this by $N$.
+(c) follows from (a), since $P$ is the same for both walks.
+\end{proof}
+
+\begin{proof}[Proof of \cref{prop:grad}]
+By \cref{prop:bounded}(b), which needs only (H1) and (H2), $\E_V[\hat P(\vtheta)]=P(\vtheta)$ for every $\vtheta$ near $\vtheta_0$, with $\vmu$ and the order held
+fixed. Permuting the coordinates does not change $P$, so this holds for any fixed order, not only the one that the
+setup would choose at $\vtheta$. Let $D(\vv)$ be the integrable Lipschitz constant. For a direction $\ve$ and $h\to0$,
+the difference quotients of $e^{\psi(Z(\vv;\vtheta_0+h\ve);\vmu)}$ converge for almost every $\vv$ to the directional
+derivative and are bounded by $D(\vv)$. By dominated convergence, the directional derivative of $P$ at $\vtheta_0$ is
+$\E_V[\ve^\top\nabla_{\vtheta}\hat P]$, which is linear in $\ve$. $P$ is Lipschitz near $\vtheta_0$, with constant
+$\E_V[D]$, and a Lipschitz function of finitely many variables whose directional derivatives are linear in the
+direction is differentiable, so $\nabla P(\vtheta_0)=\E_V[\nabla_{\vtheta}\hat P]$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{prop:compose}]
+The pair $(I,Z)$ has density $q_kg^{(k)}(\vz)$ on the disjoint union of the walks' spaces, on completed walks. Take $\gamma^{(k)}$ as
+the target on space $k$; the image of this target under the maps $T_k$ is $\gamma$, and its mass is $P$. The log
+likelihood ratio is $\psi^{(k)}-\log q_k\le M_k-\log q_k$. For every law $q$, $\max_k(M_k-\log q_k)\ge
+\log\sum_ke^{M_k}$: otherwise $q_k>e^{M_k}/\sum_je^{M_j}$ for every $k$, and the $q_k$ would sum to more than 1.
+Equality holds for $q_k\propto e^{M_k}$. (H1) and (H2) hold on each space, so \cref{prop:bounded} applies on the disjoint union:
+accepted pairs have density $\gamma^{(k)}/P$ there, and $T_I(Z)$ has density $\gamma/P$. Each inner mean of the
+estimator is unbiased for $\int\gamma^{(k)}$ by \cref{prop:bounded}(b), and these masses sum to $P$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:walk}]
+By (B2), $(t,a,b)\mapsto g_k(t;\vmu)\ind\{a\le t\le b\}$ is log-concave, as the product of a log-concave function and
+the indicator of a convex set, so its marginal $G_k(a,b;\vmu)$ is log-concave in $(a,b)$ by Pr\'ekopa's theorem
+\citep{prekopa1973logarithmic}; $\log G_k$ is nonincreasing in $a$ and nondecreasing in $b$. A concave function that
+is nonincreasing in its first argument and nondecreasing in its second, composed with a convex and a concave function,
+is concave \citep[\S3.2.4]{boyd2004convex}. So, by (B1), each $\log G_k(\tilde\lambda_k,\tilde\upsilon_k)$ is concave
+(extended-valued, $-\infty$ where the interval is empty), and with (B3) $\Psi$ is concave. On $\gW\cap\gC$, $\psi\le
+\Psi$ term by term: the relaxed intervals contain the exact ones, $G_k$ grows with the interval, and $\Delta\le
+\bar\Delta$. On $\gW\setminus\gC$, $\psi=-\infty$. A stationary interior point of a concave function is its global
+maximizer, and so is an interior point with $\vzero$ in the superdifferential, so $\psi\le\Psi\le\Psi(\vz^*)$ on
+$\gW$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{cor:tighter}]
+The two majorants differ only in their intervals, so $\Psi'\le\Psi$ wherever $\Psi'$ is finite, for every $\vmu$. Hence $\sup\Psi'\le\sup\Psi$, and taking the infimum
+over $\vmu$ preserves the inequality. Both walks cover $\gC$ and have the same $P$, so $\alpha'=Pe^{-M'}\ge Pe^{-M}=\alpha$ by
+\cref{prop:bounded}(a).
+\end{proof}
+
+\subsection{Boxes: Proof of \texorpdfstring{\cref{cor:box}}{Corollary 1}}\label{sec:method-bound}
+
+\citet{botev2017normal} relates the saddle point of \eqref{eq:minimax} to a convex program and proves the efficiency
+results of the method. We refer to that paper for the precise statements. \Cref{cor:box} needs only the conditions of
+\cref{thm:walk}. (H1) is \cref{sec:univariate}. (H2): the sections $\ell_k-c_k(\vz)\le z_k\le\upsilon_k-c_k(\vz)$
+are those of $\gC$, so $\gW=\gC$. (B1): the endpoints are affine in $\vz$. (B2): $\phi(\cdot-\mu_k)$ is log-concave.
+(B3): $\log(\phi(z_k)/\phi(z_k-\mu_k))=\frac12\mu_k^2-\mu_kz_k$ is linear in $z_k$, so $\Theta(\vz)=\sum_k(\frac12
+\mu_k^2-\mu_kz_k)$ and $\Delta=0$. With $G_k(a,b;\vmu)=\Zm(a-\mu_k,b-\mu_k)$, $\Psi=\psi$ of \eqref{eq:psi}, concave
+in $\vz$ on $\R^d$. (The Hessian block \eqref{eq:hessian} confirms this: $\mC^\top\mQ\mC\preceq0$.) A point with
+$\nabla_{\vx}\psi(\vx^*;\vmu^*)=\vzero$ is therefore a global maximizer of $\psi(\cdot;\vmu^*)$, so $\psi(\vz;\vmu^*)\le
+\psi^*$ for all $\vz\in\gC$, which is \eqref{eq:bound}. With $p_k=\E[T_k]$ evaluated on the tilted interval, the
+stationarity conditions \eqref{eq:grad} read $x_k=\mu_k+p_k$ and $\vmu=\mC^\top\vp$ (in the free coordinates).
+
+\subsection{Gradient and Hessian of \texorpdfstring{$\psi$}{psi}}\label{sec:method-derivatives}
+
+Write $\tilde\ell_k,\tilde\upsilon_k$ for \eqref{eq:tilted-bounds} at $(\vx,\vmu)$ and
+$\omega_k=\log\Zm(\tilde\ell_k,\tilde\upsilon_k)$. Since $\partial\omega_k/\partial\tilde\ell_k=-\phi(\tilde\ell_k)/\Zm$
+and $\partial\omega_k/\partial\tilde\upsilon_k=\phi(\tilde\upsilon_k)/\Zm$, define
+\begin{equation}\label{eq:pl}
+  p^\ell_k=\frac{e^{-\tilde\ell_k^2/2-\omega_k}}{\sqrt{2\pi}},\qquad
+  p^\upsilon_k=\frac{e^{-\tilde\upsilon_k^2/2-\omega_k}}{\sqrt{2\pi}},\qquad
+  p_k=p^\ell_k-p^\upsilon_k,
+\end{equation}
+and collect them in $\vp=(p_1,\dots,p_d)^\top$. By \eqref{eq:tn-mean}, $p_k$ is the mean of $T_k$. Evaluating the
+ratios $\phi(\cdot)/\Zm$ from the log mass $\omega_k$ avoids the $0/0$ that occurs when both $\phi$ and $\Zm$
+underflow deep in the tails. Both endpoints move by $-1$ when $\mu_k$ or $c_k$ increases by one, and
+$\partial c_k/\partial x_j=C_{kj}$, so
+\begin{equation}
+  \frac{\partial\omega_k}{\partial\mu_k}=p_k,\qquad \frac{\partial\omega_k}{\partial x_j}=C_{kj}p_k,
+\end{equation}
+which gives the gradient \eqref{eq:grad} for the free coordinates $j,k\le d-1$. For its Jacobian we need
+$q_k=\partial p_k/\partial\mu_k$. With $\phi'(t)=-t\phi(t)$,
+\begin{equation}\label{eq:dp}
+  q_k=\tilde\ell_kp^\ell_k-\tilde\upsilon_kp^\upsilon_k-p_k^2=\Var[T_k]-1\in(-1,0),
+\end{equation}
+by \eqref{eq:tn-var}. Infinite endpoints contribute zero. Since $\partial p_k/\partial x_j=q_kC_{kj}$, the Hessian with
+$\mQ=\diag(q_k)$ is
+\begin{equation}\label{eq:hessian}
+  \nabla^2\psi=\begin{bmatrix} \mC^\top\mQ\mC & (\mQ\mC-\mI)^\top\\ \mQ\mC-\mI & \mI+\mQ\end{bmatrix},
+\end{equation}
+restricted to the leading $d-1$ rows and columns of each block. The $\vx\vx$ block is negative semidefinite because
+$q_k<0$, and the $\vmu\vmu$ block $\diag(\Var[T_k])$ is positive definite. The Newton solve of \cref{sec:newton}
+evaluates \eqref{eq:grad} and \eqref{eq:hessian} in this form.
+
+\subsection{The Newton Iteration}\label{sec:method-newton}
+
+Let $\vg(\vzeta)=\nabla\psi$ and $\mH(\vzeta)=\nabla^2\psi$ with $\vzeta=(\vx_{1:d-1},\vmu_{1:d-1})$, and
+$F(\vzeta)=\frac12\|\vg(\vzeta)\|^2$. Because $\mH$ is symmetric, $\nabla F=\mH\vg$, and the Newton step
+$\vs=-\mH^{-1}\vg$ satisfies $\nabla F^\top\vs=-\|\vg\|^2<0$. The step length is halved from $t=1$ until
+\begin{equation}
+  F(\vzeta+t\vs)\le(1-10^{-4}\,t)\,F(\vzeta)\quad\text{or}\quad t\le10^{-8}.
+\end{equation}
+If the linear solve returns non-finite values, the step falls back to $-\vg$. Convergence is judged against
+the rounding error of the gradient: the iteration stops when every $|g_k|$ is below the tolerance ($10^{-10}$ in
+float64, $10^{-4}$ in float32) plus the rounding floor of its terms, when the line search stalls, or after 100
+iterations. Near very narrow intervals the terms of \eqref{eq:grad} are large and cancel, so each
+entry may only be expected to vanish up to $256\,\varepsilon$ times the magnitude of its terms, on top of the
+tolerance. The iteration also stops when the line search finds no decrease. A setup that did not converge is reported
+as such (\cref{sec:failures}).
+
+\emph{Singular covariances.} Conditional variances and pivots that are not positive are replaced by a floor of
+machine epsilon, so exactly singular covariances, for example with duplicated variables, still give finite factors and
+valid draws. Covariances that are not positive semidefinite and solves that do not converge are reported as defined in
+\cref{sec:failures}.
+
+\emph{The Schur-complement step.} Write the restricted Hessian \eqref{eq:hessian} in blocks,
+\begin{equation}
+  \mH=\begin{bmatrix}\mH_{xx}&\mH_{\mu x}^\top\\ \mH_{\mu x}&\mH_{\mu\mu}\end{bmatrix},\qquad
+  \mH_{xx}=\mC^\top\mQ\mC,\quad \mH_{\mu x}=\mQ\mC-\mI,\quad \mH_{\mu\mu}=\mI+\mQ,
+\end{equation}
+each of size $d-1$, and $\vg=(\vg_x,\vg_\mu)$, $\vs=(\vs_x,\vs_\mu)$. The second block row of $\mH\vs=-\vg$ gives
+$\vs_\mu=-\mH_{\mu\mu}^{-1}(\vg_\mu+\mH_{\mu x}\vs_x)$, and substituting it into the first gives
+\begin{equation}\label{eq:schur}
+  (\mH/\mH_{\mu\mu})\,\vs_x=-\vg_x+\mH_{\mu x}^\top\mH_{\mu\mu}^{-1}\vg_\mu,\qquad
+  \mH/\mH_{\mu\mu}=\mH_{xx}-\mH_{\mu x}^\top\mH_{\mu\mu}^{-1}\mH_{\mu x}.
+\end{equation}
+The Schur complement's negative, $-\mH/\mH_{\mu\mu}$, is symmetric positive definite. The first term,
+$-\mH_{xx}=\mC^\top(-\mQ)\mC$, is positive semidefinite because $q_k<0$. In the second, $\mH_{\mu\mu}=\diag(\Var[T_k])$
+is positive definite, and $\mH_{\mu x}=\mQ\mC-\mI$ is lower triangular with diagonal $-1$ because $\mC$ is strictly
+lower triangular, so it is nonsingular and $\mH_{\mu x}^\top\mH_{\mu\mu}^{-1}\mH_{\mu x}$ is positive definite. \tiltax
+solves \eqref{eq:schur} with a Cholesky factorization of $-\mH/\mH_{\mu\mu}$ and falls back to an LU factorization of
+$\mH$ if that fails.
+
+\subsection{The Order Search: Procedure and Measurements}\label{sec:method-order-search}
+
+Each round of the search evaluates $J$ random transpositions of the current order in parallel, one setup each, in
+groups whose Newton Jacobians fit a fixed memory budget, and keeps the best if it lowers $\psi^*$ by more than a
+relative $10^{-9}$. The default is 16 rounds of $J=64$. \Cref{tab:order-search} measures the search of
+\cref{sec:order} on one \bench{osearch-device}. Besides the gains
+quoted there, a longer search (64 rounds of $J=256$) raises the acceptance rate on probit posteriors up to
+\bench{osearch-large-gain-max} times. $10^4$ exact draws of the $100\times50$ probit posterior take
+\bench{osearch-probit100-search-total}\,s with the default search and \bench{osearch-probit100-greedy-total}\,s
+without it. The draws do not depend on the order: on \bench{osearch-ks-problems} of the problems, two-sample
+Kolmogorov--Smirnov tests between draws in the two orders give a smallest Bonferroni-corrected $p$-value of
+\bench{osearch-ks-min} over all coordinates.
+
+\begin{table}[tbp]
+\caption{The order search on one \bench{osearch-device}: the acceptance rate $\alpha$ in the greedy order and after
+the default search (16 rounds of $J=64$ transpositions), the exact gain $\exp(\psi^*_{\text{greedy}}-
+\psi^*_{\text{search}})$ of the default and of a longer search (64 rounds of $J=256$), the time of the default search,
+and the time to $10^4$ exact draws (setup and float32 sampling, compilation excluded), greedy $\to$ search order. For
+the $200\times100$ probit posterior the estimate of $P$, and so $\alpha$, fails, and no run reached $10^4$ draws. GPC:
+GP classification on Ionosphere; constrained GPs as in \cref{sec:papers}.}\label{tab:order-search}
+\centering\footnotesize
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+& & \tgroup{2}{acceptance $\alpha$} & \tgroup{2}{gain in $\alpha$} & \tgroup{2}{time \hunit{(s)}}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(l){7-8}
+problem & $d$ & greedy & search & default & longer & search & $10^4$ draws\\
+\midrule
+\tableinput{\gendir tab_order_search.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The Lattice in Fixed-Point Arithmetic}\label{sec:method-lattice}
+
+In float32, $i\gamma_k$ in \eqref{eq:qmc} has an absolute rounding error of order $2^{-24}i\gamma_k$. Already at
+$i\approx10^5$ only about seven fractional bits remain, and the lattice structure is lost. \tiltax therefore represents
+$\gamma_k$ and $\vdelta_s$ as 32-bit fixed-point fractions, $\hat\gamma_k=\lfloor2^{32}\{\gamma_k\}\rfloor$ and
+$\hat\delta_{s,k}$ drawn as random \code{uint32} bits, and computes $i\hat\gamma_k+\hat\delta_{s,k}$ in \code{uint32}
+arithmetic. Wraparound implements the reduction modulo $2^{32}$ exactly, and only the result is converted to floating
+point and scaled by $2^{-32}$. The points are those of the lattice with generator $2^{-32}\hat{\vgamma}$, exact for all
+$i<2^{32}$ in float32 and float64 alike. After the tent transform the coordinates are clipped to
+$[\epsilon_{\min},1-\epsilon]$, the smallest normal number and the spacing below one, so that the inverse CDF never
+sees 0 or 1. Points are generated and consumed in chunks of at most $2^{24}$ uniforms, so the memory of the walk does not grow with $N$, and only the $SN$ log weights are kept for the final \code{logsumexp}.
+
+\subsection{Derivatives and Densities}\label{sec:method-grad}
+
+\emph{Densities.}\label{sec:density} The density \eqref{eq:target} is known up to its normalizer, so \code{log\_prob(x,
+log\_normalizer)} returns
+\begin{equation}\label{eq:log-density}
+  \log\hat f(\vx)=\log\phi_{\mSigma}(\vx-\vm)-\log\hat P\qquad(\vl\le\vx\le\vu),
+\end{equation}
+and $-\infty$ outside the box. $\log\hat P$ is estimated once by \cref{sec:qmc} and passed in, so that any number of
+points share one estimate. Every density value then has the relative error of $\hat P$, which the caller knows, and
+all values are off by the same factor, so ratios of densities, and the normalized density as a function of $\vx$, are
+exact. $\log\hat P$ is biased downward by about half the squared relative error (Jensen), which is negligible at
+relative errors of $10^{-3}$ and below. The value is differentiable in $\vx$ and in the parameters. Through $\log\hat P$ the parameter gradient is the ratio estimator of \cref{sec:grad}. A singular covariance, which the setup
+accepts, has no density, and \code{log\_prob} returns NaN for it. The same method exists for every distribution of
+\cref{sec:linear,sec:mixture}, with the density of the $t$, of the unified skew-normal or of the mixture in place of
+$\phi_{\mSigma}$.
+
+Two implementation details keep the derivatives of \cref{sec:grad} finite. Infinite bounds take a finite stand-in
+wherever they would be differentiated, so that $\partial\log\Phic(b)/\partial b$ at $b=\infty$ is 0, where the direct formula gives $0/0$.
+The branch of the univariate formulas that a \code{jnp.where} discards (the central mass $\Phi(b)-\Phi(a)$ deep in a
+tail, which rounds to 0) gets a harmless argument, because reverse mode multiplies its infinite derivative by a zero cotangent, and the product is NaN.
+
+\emph{Gradients of expectations.} The accept--reject decisions jump with $\vtheta$. Differentiating accepted draws
+pathwise, with their uniforms held fixed, ignores how $\vtheta$ changes which proposals are accepted, which is biased
+whenever $\psi$ is not constant. Let $Z(\vv;\vtheta)$ be the walk applied to uniforms $\vv$, with order and tilt held
+fixed. For every $\vtheta$, $\E_f[h(X)]=\E_{\vv}[h\,e^{\psi}]/\E_{\vv}[e^{\psi}]$, and differentiating gives
+\begin{equation}\label{eq:sample-grad}
+  \nabla_{\vtheta}\E_f[h(X)]=\E_f\Big[\frac{dh}{d\vtheta}\Big]+\Cov_f\Big(h,\frac{d\psi}{d\vtheta}\Big),
+\end{equation}
+with total derivatives along $\vv\mapsto Z(\vv;\vtheta)$. Expectations under the target $f$ are averages over
+accepted proposals, whose uniforms have density proportional to $e^{\psi}$. The covariance is the correction that
+\citet{naesseth2017reparameterization} derive for accept--reject samplers, and both terms come from the walk, whose
+log-weight output is $\psi$. \tiltax does not expose this estimator, which needs the uniforms of the accepted proposals.
+
+\emph{Density of the $t$.} In the density of the Student-$t$ (\cref{sec:density}), the ratio of gamma functions in its
+normalizing constant comes from Stirling's series for large $\nu$, where the direct difference of log-gamma values
+cancels (in float32 it lost all digits at $\nu=10^7$).
+
+\subsection{Sizing the Proposal Rounds}\label{sec:method-rounds}
+
+The pilot of \cref{sec:rounds} is 256 iid proposals, because its estimate only sizes the rounds. It is a visible setup
+cost on the GPU, where the setup is latency-bound. At $d=100$ the setup consists of
+\bench{profile-gpu-jax-d100-cholperm-ms}\,ms for the reordering and Cholesky factorization,
+\bench{profile-gpu-jax-d100-tiltingsolve-ms}\,ms for the tilting solve and
+\bench{profile-gpu-jax-d100-acceptancepilot-ms}\,ms for the pilot. The default round size is
+\begin{equation}
+  B=\begin{cases} \min\big(n,\lfloor2^{27}/d\rfloor\big), & 1.25/\hat\alpha\le4,\\
+  \min\big(B_\alpha,\lfloor2^{27}/d\rfloor\big), &\text{otherwise,}
+  \end{cases}
+\end{equation}
+with $B_\alpha=n\,2^{\lceil\log_2(1.25/\hat\alpha)\rceil}$. For $\hat\alpha\ge0.3125$ a round holds $n$ proposals, and
+about $1/\hat\alpha\le3.2$ rounds are needed. For lower rates, a single round is expected to yield at least $1.25n$
+acceptances, unless the cap of $2^{27}$ proposal elements binds. The power of two limits the number of distinct
+compiled shapes. The pilot is accurate enough when $\alpha$ is moderate (within the 25\% that the tests require for an
+orthant problem with $\alpha\approx0.6$) but noisy at very low rates. For the $100\times50$ probit problem of
+\cref{sec:probit} it gives $3.6\times10^{-4}$ against about $5\times10^{-5}$ from $10^5$ QMC points. Below
+$\alpha\approx1/256$ the pilot typically sees no acceptance, and $B$ is better sized from the QMC estimate of
+$\alpha$, which stays accurate there. With \code{create(..., pilot=0)} the pilot is skipped, $\hat\alpha$ is undefined
+and $B=n$.
+
+\subsection{Setup in Float32}\label{sec:method-float32}
+
+Rounding $\mSigma$ to float32 perturbs it by about $6\times10^{-8}\|\mSigma\|$, and a float32 Cholesky factorization
+has a backward error of order $d\cdot6\times10^{-8}\|\mSigma\|$. For a GP prior with a squared-exponential kernel and
+the usual $10^{-6}$ jitter, both exceed the jitter, the smallest eigenvalue is lost, and the tilting problem breaks
+down.
+
+For the kernel of \cref{lst:mixed} (lengthscale $0.1$ on $[0,1]$, bounds $f\ge1$, $10^{-6}$ jitter), float32 setup
+with a zero-start Newton solve fails from $d=30$ on in our CPU runs, with $\psi^*$ of order $-10^6$. With the warm
+start of \cref{sec:newton}, float32 setup converges up to $d=150$, with $\psi^*$ within $0.03$ of the float64 value
+and $\log P$ within its standard error. From $d=175$ on, a pivot of the float32 Cholesky factorization is negative
+beyond rounding, and \code{create} raises \code{NotPositiveDefiniteError} (\cref{sec:failures}). Float64 setup
+converges with $\psi^*\approx-10.43$ at every $d$ we tried, up to 300.
+
+For $d=50$, setup in float64 and sampling in float32 gives $\log P=-11.45715$ in both precisions ($10^6$ QMC points, standard error $9\times10^{-4}$) and the same expected acceptance rate, $0.35832$. Over $2\times10^5$ proposals the
+largest value of $\psi(Z)-\psi^*$ is $-4.05\times10^{-3}$ in both precisions, so no proposal exceeds the bound, which
+would bias the sampler. Individual paths agree to $1.2\times10^{-6}$ in the median for identical uniforms, but
+rounding differences occasionally propagate along the walk (maximum deviation $0.12$).

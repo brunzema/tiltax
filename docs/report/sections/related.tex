@@ -1,0 +1,87 @@
+% =====================================================================================================================
+\section{Related Work and Software}\label{sec:related}
+% =====================================================================================================================
+
+
+
+\emph{Sampling.} Gibbs samplers update one coordinate at a time from its univariate truncated conditional
+\citep{geweke1991efficient,albert1993bayesian,li2015efficient}. The R package \code{tmvtnorm}
+\citep{wilhelm2010tmvtnorm} offers rejection and Gibbs sampling. Exact Hamiltonian Monte Carlo
+\citep{pakman2014exact} follows piecewise-elliptical trajectories that reflect at the constraints, and the zigzag
+Hamiltonian sampler of \citet{nishimura2025zigzag} targets very high-dimensional truncated normals such as
+phylogenetic probit models. Elliptical slice sampling \citep{murray2010elliptical} restricted to linearly constrained
+domains (LinESS) \citep{gessner2020integrals} is implemented in BoTorch \citep{balandat2020botorch} as
+\code{LinearElliptical\-SliceSampler} and runs many chains in parallel on GPUs. \citet{wu2024fast} describe a faster
+and more robust implementation. All of these are Markov chains, with correlated draws and an accuracy that depends on burn-in and mixing. Minimax
+tilting \citep{botev2017normal} gives exact iid draws. Botev's implementations are a MATLAB toolbox and the R package \code{TruncatedNormal} (\code{mvrandn}, \code{mvNqmc})
+\citep{botevmatlab,botev2021truncatednormal}. The Julia package \code{TruncatedMVN.jl} \citep{truncatedmvnjl} is
+another port of Botev's sampler, and the predecessor \citep{brunzema2021sampler} is a Python port on which
+\tiltax builds. \citet{rashidi2024cylindrical} ported that sampler to PyTorch for Thompson sampling in Bayesian
+optimization, with the proposals on the GPU, the tilting solve on the CPU and the rejection loop in Python, and it estimates no probabilities. For the box problem, \tiltax runs the tilting solve and the rejection loop on the device as well, with static
+shapes, and the same proposals serve its probability estimator.
+
+\emph{Probabilities.} Genz's separation-of-variables QMC method \citep{genz1992numerical,genz2009computation} is
+available in the R package \code{mvtnorm} \citep{genz_mvtnorm} and in SciPy's \code{multivariate\_normal.cdf}
+\citep{virtanen2020scipy}. Bivariate conditioning \citep{trinh2015bivariate}, available in BoTorch as \code{MVNXPB},
+is deterministic and batched on the GPU, but it is an approximation without an error estimate.
+\citet{gessner2020integrals} estimate very small probabilities by nesting LinESS within the Holmes--Diaconis--Ross
+method. Gradients of separation-of-variables estimates are available on CPUs, as scores in \code{mvtnorm}
+\citep{hothorn2026lmvnorm} and in \code{pedmod} \citep{christoffersen2023quasi}, and Genz's QMC method has run on GPUs
+for peaks-over-threshold likelihoods \citep{defondeville2018high}. The estimator of \tiltax is Botev's tilted QMC
+estimator, with an error bar, gradients and batching on the GPU.
+
+\emph{Structured and approximate alternatives.} For very large $d$ with structured covariances, tile-low-rank QMC
+\citep{cao2021exploiting} and sequential nearest-neighbour (Vecchia) approximations \citep{cao2024scalable}, which
+\code{VeccTMVN} implements for sampling and integration at linear cost \citep{cao2026linear}, reach thousands of
+dimensions at a cost that a dense method cannot match. LinESS needs no bound, so it runs where the acceptance rate
+of exact accept--reject is impractically small. \tiltax does not replace either. \Cref{sec:limitations} says when each is the better choice.
+
+\begin{table}[tbp]
+\caption{What the software compared in \cref{sec:benchmarks} provides. Accurate: for the orthant probability
+$P\approx10^{-10}$ in $d=100$ of \cref{fig:headline} (right; \cref{sec:related-bench}). ``--'': not provided; n.e.: not
+evaluated in this report. $^a$Of the probability estimates (\cref{sec:grad}); draws are not differentiable.
+$^b$Exact, but impractical beyond $d\approx50$. $^c$Constraints $\mF\vx+\vg\ge\vzero$ in the interface the benchmarks
+call (\code{hdtg}: harmonic HMC). $^d$Exact up to $d=31$ with the default 30 neighbours; above, the draws are
+approximate and the probability estimate is biased.}\label{tab:features}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{2.35cm}
+  >{\raggedright\arraybackslash}p{2.45cm}>{\raggedright\arraybackslash}p{1.1cm}>{\raggedright\arraybackslash}p{1.25cm}
+  >{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{1.25cm}
+  >{\raggedright\arraybackslash}p{2.5cm}@{}}
+\toprule
+Software & Draws & Probability & Accurate & Gradients & Runs on & Many problems per call &
+  Sets beyond boxes\\
+\midrule
+R \code{TruncatedNormal} & exact iid (tilting) & tilted QMC, error bar & yes & -- & CPU & -- & n.e.\\
+Julia \code{TruncatedMVN.jl} & exact iid (tilting) & n.e. & n.e. & n.e. & CPU & n.e. & n.e.\\
+truncated-mvn-sampler (NumPy) & exact iid (tilting) & -- & -- & -- & CPU & -- & --\\
+R \code{tmvtnorm} & rejection$^b$, Gibbs & n.e. & n.e. & -- & CPU & -- & n.e.\\
+R \code{tmg} & MCMC: exact HMC & -- & -- & -- & CPU & -- & linear$^c$\\
+R \code{hdtg} & MCMC: harmonic, zigzag HMC & -- & -- & -- & CPU & -- & linear$^c$\\
+BoTorch & MCMC: LinESS & \code{MVNXPB}, no error bar & no & n.e. & CPU, GPU & yes (\code{MVNXPB}) & linear
+  (LinESS)\\
+SciPy & -- & Genz QMC, no error bar & no & -- & CPU & n.e. & --\\
+R \code{mvtnorm} & -- & Genz--Bretz QMC & no & yes (scores) & CPU & n.e. & n.e.\\
+R \code{VeccTMVN} & Vecchia$^d$ & Vecchia$^d$ & no & n.e. & CPU & n.e. & n.e.\\
+\midrule
+\oursrow\tiltax (JAX) & exact iid (tilting) & tilted QMC, error bar & yes & yes$^a$ & CPU, GPU & yes (\code{vmap}) &
+  linear, order, polytope, ellipsoid, unions, complements\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Constrained GPs and GP classification.} Constrained GPs reduce to sampling a TMVN at virtual points
+\citep{riihimaki2010gaussian,agrell2019gaussian} or on the coefficients of a hat basis
+\citep{lopezlopera2020approximating,lopezlopera2022high}, with R \code{TruncatedNormal}, exact HMC, Gibbs, or the
+approximate sampler of \citet{maatouk2026truncated}. UI-TVBO \citep{brunzema2022controller} switches from Botev's
+sampler to Gibbs sampling in high dimensions for computational reasons. The probit-GP posterior is usually
+approximated by the Laplace approximation or expectation propagation \citep{rasmussen2006gaussian}, while its
+unified skew-normal representation \citep{durante2019conjugate} makes it a TMVN. \Cref{sec:applications} returns to
+both.
+
+\emph{JAX and GPUs.} Of the libraries we checked, \code{jax.scipy}, NumPyro, PyMC, TensorFlow Probability and
+BlackJAX \citep{cabezas2024blackjax}, none offers TMVN sampling or multivariate normal box probabilities, and we found
+no other GPU or JAX implementation of minimax tilting. \Cref{tab:features} summarizes what the software compared in
+\cref{sec:benchmarks} provides. The Warp kernel of \cref{sec:warp} was inspired by WarpMPC \citep{hose2026warpmpc},
+which solves large batches of structurally identical MPC problems on GPUs by unrolling a fixed factorization pattern
+in NVIDIA Warp and calling it from JAX.

@@ -1,0 +1,203 @@
+% =====================================================================================================================
+\section{Speed and Accuracy}\label{sec:benchmarks}
+% =====================================================================================================================
+
+The GPU is faster when a call carries enough work, that is many draws, a large dimension or many problems under
+\code{vmap}. For a single small problem, compilation and launch latency dominate, and the CPU ports of Botev's sampler
+are faster (\cref{sec:scaling}). The error bars reported here are the ones the bound
+guarantees (\cref{sec:qmc}). The ranking of orders and the bounds of the classes beyond the box are measured in
+\cref{sec:order} and \cref{sec:efficiency}. All speed results come from nodes of an HPC cluster. \tiltax runs on one \bench{env-gpu} (96\,GB) of a
+GPU node. The CPU baselines, and \tiltax on the CPU, run on a CPU node with two \bench{env-cpu} (96 cores in all). The
+software is JAX \bench{env-jax}, Python \bench{env-python}, NumPy \bench{env-numpy} and SciPy \bench{env-scipy}. The
+test problem is Botev's equicorrelated orthant, $\mSigma=\frac12(\mI+\vone\vone^\top)$ truncated to $X_i\ge1$. Its
+acceptance rate under minimax tilting falls slowly with dimension, from \bench{acc-d2} at $d=2$ to \bench{acc-d100} at
+$d=100$ and \bench{acc-d2000} at $d=\bench{dmax}$, so rejected proposals contribute little to the timings. Times
+are medians of five calls after an untimed warm-up call (a single call where one takes more than 2\,s), for \tiltax and
+every baseline alike. They exclude compilation, which we report separately. ``Float32'' denotes the recipe of
+\cref{sec:precision}: setup in float64, sampling in float32. \Cref{sec:app-benchmarks} gives the full protocol and
+the tables behind the figures.
+
+\subsection{Comparison with Other Software}\label{sec:related-bench}
+
+We compare \tiltax with three groups of third-party software: exact samplers, probability estimators and MCMC
+samplers. The exact samplers are R \code{TruncatedNormal} \citep{botev2021truncatednormal}, Julia
+\code{TruncatedMVN.jl}, rejection sampling from \code{tmvtnorm} \citep{wilhelm2010tmvtnorm} and \code{VeccTMVN}
+\citep{cao2026linear}. The probability estimators are \code{TruncatedNormal}'s QMC estimator, the Genz--Bretz and
+\code{lpmvnorm} estimators of \code{mvtnorm} \citep{genz_mvtnorm}, dense and tile-low-rank QMC from
+\code{tlrmvnmvt} \citep{cao2021exploiting}, the Vecchia estimator of \code{VeccTMVN} \citep{cao2026linear}, SciPy's
+Genz algorithm \citep{virtanen2020scipy} and BoTorch's \code{MVNXPB} \citep{trinh2015bivariate,balandat2020botorch}
+on the GPU. The MCMC samplers are Gibbs sampling from \code{tmvtnorm}, exact HMC from \code{tmg}
+\citep{pakman2014exact}, harmonic and zigzag HMC from \code{hdtg} \citep{nishimura2025zigzag}, the Python
+\code{tmg-hmc}, and, on the GPU, elliptical slice sampling in BlackJAX \citep{cabezas2024blackjax} and BoTorch's
+\code{LinearEllipticalSliceSampler} (LinESS; \citealp{gessner2020integrals}).
+
+\emph{Exact samplers.} R \code{TruncatedNormal}, Julia \code{TruncatedMVN.jl} and the predecessor \citep{brunzema2021sampler} implement the same minimax-tilting sampler as \tiltax, so this comparison measures the implementations. We call the three of them the ports. They run on one core, and more BLAS threads do not change Julia's time.
+Julia is the fastest of them. At $d=100$ and $n=10^6$ it samples in \bench{bl-julia-d100-n6-sample}\,s, against
+\bench{bl-orig-d100-n6-sample}\,s for the predecessor. Its setup leads as well: \bench{bl-julia-d2000-n4-setup}\,s at
+$d=2000$, where R needs \bench{bl-rtn-d2000-n4-setup}\,s and the predecessor \bench{bl-orig-d2000-n4-setup}\,s.
+\tiltax on the CPU node uses all cores through XLA's thread pool and samples in \bench{bl-cpu64-d100-n6-sample}\,s in
+float64 and \bench{bl-cpu32-d100-n6-sample}\,s in float32. Per core it is slower than the ports. It evaluates
+both branches of \cref{alg:icdf} and the rational approximations of $\Lambda$ for every element, where the ports'
+univariate samplers mostly accept within a few cheap steps. This fixed cost allows static shapes and QMC. A second CPU reference uses the whole node. Split over
+\bench{bl-julia-par-cores} concurrent single-threaded processes, one per core, Julia's $10^6$ draws take
+\bench{bl-julia-par-d100-n6-sample}\,s, \bench{bl-julia-par-speedup} times less than on one core. Every CPU sampler we
+compared gains \bench{cpu-par-gain-min} to \bench{cpu-par-gain-max} times from the \bench{bl-julia-par-cores} cores
+at $d=100$, as the copies share the memory bandwidth. Against Julia on one core,
+\tiltax on the GPU samples \bench{bl-julia-over-gpu64-d100-n6} times faster in float64 and
+\bench{bl-julia-over-gpu32-d100-n6} times faster in float32. Against Julia on the whole CPU node, it is still
+\bench{bl-julia-par-over-gpu32-d100-n6} times faster in float32, or
+\bench{bl-julia-par-over-gpu32-total-d100-n6} times with \tiltax's setup included (\cref{fig:speed-n}a).
+
+\begin{figure}[t]
+\centering
+\benchfigure[\textwidth]{headline}{Time for exact draws and accuracy of a small probability at $d=100$, all methods.}
+\caption{All methods on the equicorrelated orthant problem in $d=100$ (the full version of \cref{fig:headline}). (a)
+Time for $n$ exact iid draws after the setup: \tiltax on the GPU and on the CPU node (float32), the NumPy
+predecessor, R \code{TruncatedNormal} and Julia \code{TruncatedMVN.jl} on one core, and Julia on all
+\bench{bl-julia-par-cores} cores (star); the arrow marks the factor between the GPU and Julia on all cores. (b)
+Relative error against time per estimate, setup included, for $\Prob(X_i\ge3\ \forall i)$ with $10^3$ to $10^7$
+points. \code{VeccTMVN} is approximate above $d=31$.}\label{fig:speed-n}
+\end{figure}
+
+The other exact samplers are slower still or break down. R \code{TruncatedNormal} is slower than the Python and Julia ports
+at every size. For $10^4$ draws at $d=1000$ it takes \bench{bl-rtn-d1000-n4-sample}\,s. Rejection from \code{tmvtnorm} is
+impractical beyond $d\approx50$. \code{VeccTMVN}, run with its default 30 nearest neighbours, is exact only up to
+$d=31$ and an approximation above. At $d=100$ its draws fail the Kolmogorov--Smirnov test against the exact
+distribution ($p=\bench{bl-vecc-d100-ks}$), with means off by up to \bench{bl-vecc-d100-maxz} standard errors.
+
+\begin{figure}[t]
+\centering
+\benchfigure[\textwidth]{energy}{Energy per exact draw: GPU against a CPU node.}
+\caption{Energy per $10^6$ exact draws of the orthant problem in (a) $d=10$ and (b) $d=100$: \tiltax on one GPU (board
+energy) against the CPU samplers on all \bench{bl-julia-par-cores} cores of the CPU node, charged at the rated power of
+its two CPUs (\bench{en-cpu-watts}\,W), and \tiltax on the same node.}\label{fig:energy}
+\end{figure}
+
+\emph{Energy.} The speed advantage of the GPU is also an energy advantage (\cref{fig:energy}). At $d=100$, $10^6$
+exact draws take \bench{en-gpu32-d100}\,J of board energy on the GPU in float32, \bench{en-warp32-d100}\,J with Warp
+and \bench{en-gpu64-d100}\,J in float64. The most efficient CPU sampler on the whole node, charged at the rated power
+of its CPUs, needs \bench{en-cpu-best-d100}\,J. The GPU thus uses \bench{en-cpu-over-gpu32-d100} times less energy,
+or \bench{en-cpu-over-warp32-d100} times less with Warp. At $d=10$ the factors are \bench{en-cpu-over-gpu32-d10} and
+\bench{en-cpu-over-warp32-d10}. \Cref{sec:app-benchmarks} states what each measurement leaves out.
+
+\emph{Probabilities.} At $d=100$ ($P\approx10^{-10}$) and $d=1000$, only the two estimators based on minimax tilting
+are accurate: \tiltax and \code{TruncatedNormal}'s QMC estimator (\cref{fig:headline}, right, and \cref{fig:probability}).
+The two differ only in the point set, 12 digitally shifted Sobol' sequences in \code{TruncatedNormal} against 12
+randomly shifted rank-1 lattices in \tiltax, and at equal numbers of points their errors are of the same order
+(\cref{tab:baselines}). The best \code{TruncatedNormal} estimate errs by
+\bench{bl-rtnqmc-d100-besterr} at $d=100$ after \bench{bl-rtnqmc-d100-besttime}\,s. At $d=1000$ it errs by
+\bench{bl-rtnqmc-d1000-besterr} after \bench{bl-rtnqmc-d1000-besttime}\,s. \tiltax on the GPU in float32 reaches
+\bench{prob-gpu32-d100-n7-relerr} at $d=100$ in \bench{prob-gpu32-d100-n7-time}\,s, and
+\bench{prob-gpu32-d1000-n7-relerr} at $d=1000$ in \bench{prob-gpu32-d1000-n7-time}\,s. The Genz-type estimators
+(SciPy, \code{mvtnorm}, \code{tlrmvnmvt}) remain inaccurate with up to $10^6$ points. Their relative errors lie between
+\bench{bl-genz-d100-minerr} and \bench{bl-genz-d100-maxerr} at $d=100$, and between \bench{bl-genz-d1000-minerr} and
+\bench{bl-genz-d1000-maxerr} at $d=1000$. On the same lattice points without the tilt, the estimator is Genz's and errs by \bench{abl-genz-d100-n6} at $d=100$ (\cref{fig:ablation}).
+\code{VeccTMVN}'s estimator is biased above $d=31$, so its error does not fall however many points it uses. It stays
+at \bench{bl-veccp-d50-minerr} for $d=50$, \bench{bl-veccp-d100-minerr} for $d=100$ and
+\bench{bl-veccp-d1000-minerr} for $d=1000$. BoTorch's \code{MVNXPB} errs by \bench{rel-mvnxpb-d10-err} at $d=10$ and
+by \bench{rel-mvnxpb-d100-err} from $d=50$ on. For a batch of 100 probability-of-maximality problems,
+$\Prob(f_i\ge f_j\ \forall j\ne i)$ for each of 100 candidates of a GP posterior, it returns NaN. \tiltax estimates
+the batch in \bench{rel-batch-tiltax-time}\,s with a median deviation of \bench{rel-batch-tiltax-median} from a
+$10^6$-point reference.
+
+\begin{figure}[t]
+\centering
+\benchfigure[\textwidth]{probability}{Relative error vs.\ time for orthant probabilities.}
+\caption{Relative error against time per estimate for orthant probabilities, with $10^3$ to $10^7$ points; the panel
+labels give the exact probabilities. \tiltax runs on the GPU and on the CPU node, SciPy and the R packages on the CPU
+node, and BoTorch \code{MVNXPB} on the GPU. \code{VeccTMVN} is approximate above $d=31$.}\label{fig:probability}
+\end{figure}
+
+\emph{MCMC.} Exact iid draws are also the most efficient in effective samples per second
+(\cref{fig:related-sampling} in \cref{sec:app-benchmarks}). At $d=200$, the best MCMC sampler is
+\bench{bl-ess-best-d200-method}, with \bench{bl-ess-best-d200} effective samples per second. \tiltax produces
+\bench{bl-ess-ratio-d200} times more. The MCMC values count the slowest-mixing coordinate and include burn-in.
+
+\subsection{Scaling}\label{sec:scaling}
+
+\emph{Number of samples.} The gain over the predecessor is largest for many draws (\cref{fig:speed-n}a,
+\cref{tab:sampling}). At $n=10^6$ and $d=10$, the GPU in float32 takes \bench{time-gpu32-d10-n6}\,s where the
+predecessor takes \bench{time-orig-d10-n6}\,s, \bench{spd-gpu32-d10-n6} times less. At $d=100$ it takes
+\bench{time-gpu32-d100-n6}\,s against \bench{time-orig-d100-n6}\,s, \bench{spd-gpu32-d100-n6} times less. The Warp
+backend widens the two factors to \bench{spd-warp32-d10-n6} and \bench{spd-warp32-d100-n6}. Over all $n\ge10^5$ the
+GPU is \bench{orig-over-gpu32-min}--\bench{orig-over-gpu32-max} times faster than the predecessor in float32 and
+\bench{orig-over-gpu64-min}--\bench{orig-over-gpu64-max} times in float64. For $n\le10^4$ the GPU time is nearly
+flat, because the walk is a chain of $d$ dependent small kernels and latency-bound. On the CPU node, \tiltax has \bench{orig-over-cpu64-min}--\bench{orig-over-cpu64-max} times the throughput of the predecessor in
+float64 for $n\ge10^5$, and \bench{orig-over-cpu32-min}--\bench{orig-over-cpu32-max} times in float32.
+
+\emph{Throughput and device memory.} \Cref{fig:saturation} grows a single call until it no longer fits into the \bench{sat-mem-gb}\,GB that JAX may use on
+the GPU. Exact sampling in float32 reaches 90\% of its peak throughput from $n=\bench{sat-sample-d100-f32-n90}$ for
+$d=100$ and saturates at \bench{sat-sample-d100-f32-max} draws per second. The saturated rates for $d=10$ and
+$d=1000$ are \bench{sat-sample-d10-f32-max} and \bench{sat-sample-d1000-f32-max}. The largest calls hold
+\bench{sat-sample-d10-f32-nmax}, \bench{sat-sample-d100-f32-nmax} and \bench{sat-sample-d1000-f32-nmax} draws for
+$d=10$, 100 and 1000, with a peak memory of two to four times the draws themselves. More draws take several calls at
+the saturated rate. The probability estimator saturates from about $n=\bench{sat-ln-d100-f32-n90}$ points, and up to
+\bench{sat-ln-d10-f32-nmax} points ($d=10$) fit into one call.
+
+Workstation GPUs do as well in float32. For $d=100$, sampling saturates at \bench{sat-rtx5090-sample-d100-f32-max}
+draws per second on an RTX 5090 and at \bench{sat-rtx6000-sample-d100-f32-max} on an RTX PRO 6000
+(\cref{fig:saturation}c), and the largest call grows with the memory, to \bench{sat-rtx5090-sample-d100-f32-nmax} and
+\bench{sat-rtx6000-sample-d100-f32-nmax} draws. These cards have few double-precision units, so sampling in float64 is \bench{sat-rtx5090-sample-d100-f32-over-f64} to
+\bench{sat-rtx6000-sample-d100-f32-over-f64} times slower than in float32, against \bench{sat-sample-d100-f32-over-f64}
+times on the H100. On them, the float32 recipe of \cref{sec:precision} matters more.
+
+\begin{figure}[t]
+\centering
+\benchfigure[\textwidth]{saturation}{Throughput of one call against its size, up to the end of device memory.}
+\caption{Throughput of a single call on the GPU against its size, for the orthant problem in $d=10$, 100 and 1000
+(setup excluded). (a) Exact draws per second; each curve ends at the largest $n$ that fits into device memory. (b)
+Points of the probability estimator per second; each curve ends where one call took longer than a minute (for $d=10$,
+at the memory limit). (c) Exact draws in $d=100$ on three GPUs: the H100 of (a), an RTX PRO 6000 Blackwell
+(\bench{sat-rtx6000-mem-gb}\,GB usable) and an RTX 5090 (\bench{sat-rtx5090-mem-gb}\,GB); dark lines float32, light
+lines float64, each ending at the largest call that fits into the device's memory.}\label{fig:saturation}
+\end{figure}
+
+\emph{Several GPUs.} With \code{devices=}, \code{sample} and \code{log\_normalizer} split the work over several
+GPUs, with a key per device for the draws and consecutive ranges of every lattice for the estimator. On a node with
+four \bench{mgpu-device}, calls that keep one GPU busy for a second or more run \bench{mgpu-gain-min} to
+\bench{mgpu-gain-max} times faster than on one GPU. The peak rates are $\bench{mgpu-peak-d10}$,
+$\bench{mgpu-peak-d100}$ and $\bench{mgpu-peak-d1000}$ exact draws per second for $d=10$, 100 and 1000. Small calls
+gain nothing.
+
+\emph{Dimension.} \Cref{fig:vs-d,tab:scaling} vary $d$ at $n=\bench{vsdn}$. Sampling on the GPU in float32 grows
+from \bench{sample-gpu32-d2-ms}\,ms at $d=2$ to \bench{sample-gpu32-d2000-ms}\,ms at $d=\bench{dmax}$. Over this
+range it is \bench{spd-sample-gpu32-d2}--\bench{spd-sample-gpu32-d2000} times faster than the predecessor. The setup
+costs $O(d^3)$. On the GPU it takes \bench{setup-gpu64-d2000}\,s at $d=\bench{dmax}$,
+\bench{spd-setup-gpu64-d2000} times less than the predecessor's \bench{setup-orig-d2000}\,s. \tiltax on the CPU takes
+\bench{setup-cpu64-d2000}\,s. For small $d$ the GPU setup is latency-bound. At $d=10$
+it takes \bench{setup-gpu64-d10-ms}\,ms, while \tiltax on the CPU needs \bench{setup-cpu64-d10-ms}\,ms, on par with
+the predecessor's \bench{setup-orig-d10-ms}\,ms.
+
+\begin{figure}[t]
+\centering
+\benchfigure[\textwidth]{scaling_vs_d}{Setup time and sampling throughput vs.\ $d$.}
+\caption{(a) Setup time (reordering, Cholesky factorization, tilting solve and acceptance pilot) against $d$, for
+\tiltax, the predecessor, R \code{TruncatedNormal} and Julia \code{TruncatedMVN.jl}. (b) Sampling throughput for
+$n=10^4$ against $d$, with the third-party samplers of \cref{sec:related-bench}.}\label{fig:vs-d}
+\end{figure}
+
+\emph{Many problems.} The GPU also handles many small problems at once. We prepare and sample $J$ random problems
+of dimension $d\in\{10,50\}$, for $J\in\{1,10,\dots,10^4\}$ and with $n=1000$ draws each (\cref{fig:batch}). \tiltax runs
+\code{jit(vmap(create))} and a vmapped sampler. The predecessor loops over the problems in Python, so its rate does
+not depend on $J$: about \bench{batch-original64-d10-B1000-problems} problems per second at $d=10$ and
+\bench{batch-original64-d50-B1000-problems} at $d=50$. On the GPU in float32, a single problem with $d=10$ takes
+\bench{batch-gpu32-d10-B1-total-ms}\,ms and leaves the device mostly idle. $10^4$ such problems take \bench{batch-gpu32-d10-B10000-total-ms}\,ms including setup, which is $\bench{batch-gpu32-d10-B10000-problems}$
+problems or $\bench{batch-gpu32-d10-B10000-rate}$ exact samples per second. For $d=50$, $10^3$ problems take
+\bench{batch-gpu32-d50-B1000-total}\,s and $10^4$ problems \bench{batch-gpu32-d50-B10000-total}\,s, or
+$\bench{batch-gpu32-d50-B10000-rate}$ exact samples per second. On the CPU, vectorization over problems gives
+\bench{batch-cpu32-d10-B1000-problems} problems per second at $d=10$ in float32. Although the vmapped round size is
+fixed at $B=n$, every problem was complete after at most \bench{batch-gpu-max-rounds} rounds.
+
+\begin{figure}[t]
+\centering
+\benchfigure[\textwidth]{batch}{Many independent problems: throughput vs.\ number of problems.}
+\caption{Throughput in problems per second when preparing and sampling $J$ independent random problems ($d=10$ and
+$d=50$, $n=1000$ draws each): \tiltax on the GPU and on the CPU node, and the predecessor looping over the
+problems.}\label{fig:batch}
+\end{figure}
+
+\emph{Compilation.} The first call of a new shape compiles. The median
+compile time on the GPU is \bench{compile-gpu-setup-median}\,s for the setup and \bench{compile-gpu-sample-median}\,s
+for sampling, with a range of \bench{compile-gpu-sample-min}--\bench{compile-gpu-sample-max}\,s. On the CPU the
+medians are \bench{compile-cpu-setup-median}\,s and \bench{compile-cpu-sample-median}\,s. For a single small problem,
+compilation dominates the run (\cref{fig:profile}), so the compilation cost is paid once for repeated calls with the same shapes, as in GP inference.

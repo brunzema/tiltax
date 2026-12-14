@@ -1,0 +1,286 @@
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{Mixtures}\label{sec:mixture}\label{sec:further}
+% ---------------------------------------------------------------------------------------------------------------------
+
+Truncated mixtures describe multimodal data seen only inside a window, such as the Gaussian mixtures fitted from
+truncated samples in \cref{sec:app-truncated-mixture}. Let $f_k$, $k=1,\dots,K$, be normal or $t$ densities with box
+probabilities $P_k=\int_{\gB}f_k$, $\gB=\{\vl\le\vx\le\vu\}$, and let $w_k>0$, $\sum_kw_k=1$. The mixture
+$\sum_kw_kf_k$ truncated to $\gB$ has density
+\begin{equation}\label{eq:mixture}
+  f(\vx)=\frac{\sum_kw_kf_k(\vx)\,\ind_{\gB}(\vx)}{P}=\sum_k\tilde w_k\,\frac{f_k(\vx)\ind_{\gB}(\vx)}{P_k},
+\end{equation}
+with $P=\sum_kw_kP_k$ and $\tilde w_k=w_kP_k/P$. It is the mixture of the truncated components with the weights
+$\tilde w_k$, which depend on the unknown $P_k$. Sampling a component by $\tilde w_k$ and then from it would need the
+$P_k$, and with estimates in their place the draws would no longer be exact. Minimax tilting avoids this, because each
+component comes with a deterministic bound $e^{\psi_k^*}\ge P_k$ (\cref{eq:bound}). Nothing below needs the boxes to be
+equal: with a box $\gB_k$ per component, $f\propto\sum_kw_kf_k\ind_{\gB_k}$, and \code{TruncatedMixture} accepts
+either.
+
+\begin{corollary}[Truncated mixtures]\label{cor:mixture}\label{prop:mixture}
+Let $g^{(k)}$ be the tilted proposal of component $k$ and $\psi_k$ its log likelihood ratio against $f_k\ind_{\gB}$,
+with $\psi_k\le\psi_k^*$. Then \cref{prop:compose} applies with $\gamma^{(k)}=w_kf_k\ind_{\gB}$ and
+$M_k=\log w_k+\psi_k^*$. Draw $I$ with
+\begin{equation}\label{eq:mixture-q}
+  \Prob(I=k)=q_k=\frac{w_ke^{\psi_k^*}}{\sum_jw_je^{\psi_j^*}},
+\end{equation}
+then $Z\sim g^{(I)}$ and $U\sim\mathcal U(0,1)$, and accept $Z$ if $\log U<\psi_I(Z)-\psi_I^*$. The accepted point, mapped back to $\vx$ by $T_K$, has density $f$, its component $I$ has the distribution
+$\tilde w$, and the acceptance rate is
+\begin{equation}\label{eq:mixture-alpha}
+  \alpha=\frac{P}{\sum_kw_ke^{\psi_k^*}}=\sum_kq_k\alpha_k,\qquad \alpha_k=P_ke^{-\psi_k^*}.
+\end{equation}
+No other law of the label gives a smaller bound.
+\end{corollary}
+
+The unknown $P_k$ cancel: the label law \eqref{eq:mixture-q} and the acceptance test use only the bounds
+$\psi_k^*$, which the setups compute anyway. A $t$
+component walks on the space of $(R,Z)$ (\cref{sec:t}), which the map $T_k$ of \cref{prop:compose} takes to $\vx$. The
+acceptance rate is the $q$-weighted average of the components' rates, and since $q_k=\tilde w_k\,\alpha/\alpha_k$, components that the box cuts away are rarely proposed. With static shapes, each
+round of the rejection loop (\cref{sec:rejection}) draws a fixed number of proposals per component, and a round that
+runs out of a component carries its label over to the next, which keeps the draws exact. The probability $\hat
+P=\sum_kw_k\hat P_k$ combines independent estimates of the $P_k$ and is unbiased. Details are in \cref{sec:further-app-mixture}, with a two-dimensional example (\cref{fig:mixture}) that \cref{lst:mixture} samples with normal and with $t_4$ components.
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{Unions of Boxes and Polytopes, and Complements}\label{sec:union}
+% ---------------------------------------------------------------------------------------------------------------------
+
+The same composition handles one distribution truncated to a union of boxes or polytopes $\gU=\gB_1\cup\dots\cup\gB_K$,
+$f(\vx)=\phi(\vx)\ind_{\gU}(\vx)/\Prob(X\in\gU)$, where $\phi$ now denotes the density of $X$, with one tilted piece
+per set. Such unions cover many non-convex
+sets, such as notched or L-shaped regions and polygonal obstacles. A polytope $\{\vl_k\le\mA_k\vx\le\vu_k\}$ with $m\le
+d$ linearly independent rows becomes a box in coordinates $Y_k=\mM_kX$ of its own, $\mM_k=[\mA_k;\mN_k]$, whose last
+$d-m$ coordinates are unconstrained and independent of the first $m$ (\cref{sec:further-app-union}). If the sets
+overlap, a point in $c(\vx)=\sum_k\ind_{\gB_k}(\vx)$ of them is counted $c(\vx)$ times, and the weight $1/c(\vx)$ of
+\citet{karp1989monte} corrects for it.
+
+\begin{corollary}[Unions]\label{cor:union}\label{prop:union}
+Let $g^{(k)}$ be the tilted walk of $\gB_k$, with log weight $\psi_k$ against $\phi\,\ind_{\gB_k}$ and bound
+$\psi_k^*$. \Cref{prop:compose} applies with $\gamma^{(k)}=\phi\,\ind_{\gB_k}/c$, whose sum is $\phi\,\ind_{\gU}$: since $c\ge1$ on
+$\gB_k$, the log weight $\psi_k-\log c$ of piece $k$ is at most $\psi_k^*$. Draw $I$ with
+$\Prob(I=k)\propto e^{\psi_k^*}$, then $Z\sim g^{(I)}$, and accept with probability $e^{\psi_I(Z)-\psi_I^*}/c(Z)$.
+Accepted draws have density $f$, at the acceptance rate $\Prob(X\in\gU)/\sum_ke^{\psi_k^*}$, and
+$\hat P_{\gU}=\sum_k\frac1n\sum_{i=1}^ne^{\psi_k(Z_{ki})}/c(Z_{ki})$, with $Z_{ki}\sim g^{(k)}$, is unbiased for
+$\Prob(X\in\gU)$. Where pieces overlap, $1/c$ jumps as $\vtheta$ moves the pieces, so \cref{prop:grad} does not justify
+differentiating the estimator.
+\end{corollary}
+
+Karp--Luby weighting for Gaussian unions is known from the efficient estimation of high excursion probabilities and of
+unions of half-spaces \citep{adler2012efficient,owen2019importance}. Those methods need, for each piece, an exact sampler and its probability. Here the tilted walk is the sampler, and
+the deterministic bounds $e^{\psi_k^*}$ take the place of the probabilities. With overlapping sets, $1/c$ is piecewise constant,
+so differentiating $\hat P_{\gU}$ pathwise would miss the boundary terms, and \tiltax raises an error if it is
+differentiated. Disjoint sets keep $\hat P_{\gU}=\sum_k\hat P_k$ differentiable.
+
+\emph{The complement of a box.} The complement of a box is the failure region of a series system and the event that some Gaussian quantity
+exceeds its threshold, and \cref{sec:chance} uses it for joint chance constraints with a small risk. Its probability $1-P$ is the quantity of interest, and $1-\hat P$ has the absolute error of $\hat P$, which is too large relative to $1-P$ once $1-P$ is small.
+
+\begin{remark}[The complement of a box]\label{rem:complement}
+The complement is a disjoint union of $2d$ boxes, by the first coordinate outside its interval,
+\begin{equation}\label{eq:complement}
+\begin{aligned}
+  \R^d\setminus\gB=\bigcup_{k=1}^d\ &\big\{x_j\in[l_j,u_j]\ \forall j<k,\ x_k<l_k\big\}\\
+  \cup\ &\big\{x_j\in[l_j,u_j]\ \forall j<k,\ x_k>u_k\big\}.
+\end{aligned}
+\end{equation}
+So \cref{cor:union} applies with $c\equiv1$, and $\Prob(X\notin\gB)=\sum_{k,\pm}P_{k\pm}$ is a sum of box
+probabilities. Since $\mathrm{sd}(\sum\hat P_i)\le\sum\mathrm{sd}(\hat P_i)\le\max_i(\mathrm{sd}_i/P_i)\sum_iP_i$ over the
+nonempty pieces, the sum keeps the relative accuracy of its worst piece.
+\end{remark}
+
+\Citet{botev2015tail} estimate $\Prob(\max_iX_i>\gamma)$ from a related disjoint decomposition, by the coordinate that
+attains the maximum. \code{TruncatedUnion.outside} builds the $2d$ pieces with static shapes (a piece whose bound is
+infinite is empty and gets weight 0), so it works under \code{jit}, \code{vmap} and \code{grad}. The complement of a
+polytope $\{\vl\le\mA\vx\le\vu\}$ with $m\le d$ independent rows splits the same way, by the first row violated, into
+$2m$ pieces that share the coordinates $Y=\mM X$. \Cref{fig:union} shows the effect: for an equicorrelated normal in
+$d=10$, the complement estimate keeps a relative error of about $10^{-6}$ down to $\Prob(X\notin\gB)=10^{-14}$, while
+$1-\hat P(\gB)$ is off by tens of percent from $10^{-8}$ on.
+
+\begin{figure*}[t]
+  \centering
+  \benchfigure[\textwidth]{union}{Unions of boxes and the complement of a box.}
+  \caption{Unions of boxes. (a) Exact draws of a correlated normal conditioned on leaving the box, colored by the piece
+  of the decomposition \eqref{eq:complement}. (b) A union of three overlapping quadrilaterals, sampled with the
+  Karp--Luby weight $1/c(\vx)$, colored by the number of pieces a draw lies in. (c) Relative error of
+  $\Prob(X\notin[-a,a]^{10})$ for an equicorrelated normal ($\rho=\frac12$) against a one-dimensional integral, for the
+  union of the $2d$ pieces and for $1-\hat P(\text{box})$, with estimated errors (dashed), $5\times10^4$ points.}
+  \label{fig:union}
+\end{figure*}
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{The Student-\texorpdfstring{$t$}{t} and Other Normal Scale Mixtures}\label{sec:t}\label{sec:scale}
+% ---------------------------------------------------------------------------------------------------------------------
+
+The multivariate $t$ is the usual heavy-tailed alternative to the normal, for robust and censored models
+(\cref{sec:models}). For the $t$, $X=\vm+\sqrt\nu\,Z/R$ with $R\sim\chi_\nu$, so that given $R$ the box is the box of a normal,
+rescaled. It is one member of the normal scale mixtures (normal/independent laws, \citealp{lange1993normal})
+\begin{equation}\label{eq:scale-mixture}
+  X=\vm+Z/S,\qquad Z\sim\Normal(\vzero,\mSigma),
+\end{equation}
+with $S>0$ independent of $Z$, and $W=S^{-2}$ the variance mixing variable. They include the generalized hyperbolic
+(GH) family, with the normal inverse Gaussian (NIG), whose mixing law for $W$ is generalized inverse Gaussian (GIG)
+with a parameter $\chi\ge0$ that suppresses the density of $W$ near zero when it is positive, and the slash, with
+an exponent $q$. Given $S=s$, the box is $s(\vl-\vm)\le Z\le
+s(\vu-\vm)$, so the construction of \citet{botev2015efficient} for the $t$ carries over to any mixing law: draw a
+radial variable $v$ from a density $g_\eta$ with a scalar tilt $\eta$, with $s=s(v)$ linear in $v$, then $\vz$ by the
+walk \eqref{eq:proposal} with the bounds scaled by $s$. The log likelihood ratio of target to proposal is
+\begin{equation}\label{eq:psi-radial}
+\begin{aligned}
+  \psi(\vz,v;\vmu,\eta)={}&\sum_{k=1}^d\Big[\log\Zm\big(s\ell_k-c_k-\mu_k,\ s\upsilon_k-c_k-\mu_k\big)\\
+  &+\tfrac12\mu_k^2-\mu_kz_k\Big]+\rho(v;\eta),
+\end{aligned}
+\end{equation}
+with $\rho=\log f_V-\log g_\eta$ the log likelihood ratio of the radial variable, and $P=\E[e^{\psi}]$ for every
+$(\vmu,\eta)$.
+
+\begin{corollary}[Normal scale mixtures]\label{cor:scale}
+\Cref{thm:walk} applies to the walk in $(v,\vz)$ whenever the radial proposal $g_\eta$ is log-concave and
+$\rho(\cdot\,;\eta)$ is concave. The endpoints
+$s(v)\ell_k-c_k(\vz)$ and $s(v)\upsilon_k-c_k(\vz)$ are affine in $(v,\vz)$, the radial step and the normal steps are
+log-concave, and (B3) holds
+with $\Theta(v,\vz)=\rho(v;\eta)+\sum_k(\frac12\mu_k^2-\mu_kz_k)$, up to a constant, and $\Delta=0$. This covers the $t$
+with $\nu\ge1$, GIG mixing precisely when the conditions of \cref{lem:gig} hold, and the slash with $q\ge1$.
+\end{corollary}
+
+\emph{The $t$.} For $X=\vm+\sqrt\nu Z/R$ with $R\sim\chi_\nu$, following \citet{botev2015efficient}, the proposal draws
+$R$ from $\Normal(\eta,1)$ truncated to $R>0$, by the same inverse CDF, and then $Z$ by the tilted walk with all bounds
+scaled by $R/\sqrt\nu$. The radial part of its log likelihood ratio \eqref{eq:psi-t}, $(\nu-1)\log r-\eta r$ up to
+constants, is concave for $\nu\ge1$, so \cref{cor:scale} applies. For $\nu<1$ the ratio $r^{\nu-1}$ is unbounded as
+$r\to0$ and no bound exists, so \tiltax requires $\nu\ge1$ (\cref{sec:failures}). The setup, with hand-derived
+derivatives, and the numerics of the radial terms are in \cref{sec:further-app-t}. The walk takes the per-proposal
+scale $R/\sqrt\nu$ as an input, so the $t$ inherits batching, quasi-Monte Carlo, expectations and gradients with
+respect to all parameters, including $\nu$.
+
+\emph{Other mixing laws.} For GIG mixing with $\chi>0$, \cref{lem:gig} gives the exact condition on the width of the
+radial proposal for a concave $\rho$, and \tiltax samples exactly in those cases. The slash with $q\ge1$ is covered likewise. Details, including the lemma, are in \cref{sec:further-app-scale}.
+
+\begin{remark}[When tilting fails]\label{rem:obstruction}\label{prop:radial-obstruction}
+Some laws admit no bound at all. For the variance-gamma and Laplace laws (GIG mixing with
+$\chi=0$), $\E e^{cS}=\infty$ for every $c>0$. If the box contains the location, then for every tilt
+$\vmu\neq\vzero$ and every radial proposal, $\psi$ of \eqref{eq:psi-radial} is unbounded above along a ray of
+feasible points (\cref{sec:further-app-scale}). Only the untilted walk, $\vmu=\vzero$ with the radial density itself
+as the proposal, keeps a bound, and that bound is $0$, so its acceptance rate is $P$, as for naive rejection.
+\tiltax therefore excludes these laws.
+\end{remark}
+
+\emph{Linear constraints.} The reduction of \cref{sec:linear} carries over to the $t$, with one change: given $Y=\mA X$,
+the remaining coordinates are again $t$-distributed, but with more degrees of freedom and a scale that depends on $Y$.
+We write $t_\nu(\vm,\mSigma)$ for the law of $\vm+\sqrt{\nu/W}\,Z$ with $Z\sim\Normal(\vzero,\mSigma)$ and
+$W\sim\chi^2_\nu$ independent. This $W$ is $R^2$ above and differs from the mixing variable of \eqref{eq:scale-mixture}.
+
+\begin{lemma}[Linear functions of the $t$]\label{lem:linear-t}\label{prop:linear-t}
+Let $X\sim t_\nu(\vm,\mSigma)$ in $\R^d$, let $\mA\in\R^{m\times d}$ have full row rank $m\le d$, and let $Y=\mA X$,
+$\mSigma_Y=\mA\mSigma\mA^\top$, $\mG=\mSigma\mA^\top\mSigma_Y^{-1}$ and
+$\delta(\vy)=(\vy-\mA\vm)^\top\mSigma_Y^{-1}(\vy-\mA\vm)$. Then $Y\sim t_\nu(\mA\vm,\mSigma_Y)$ and
+\begin{equation}\label{eq:t-conditional}
+  X\mid Y=\vy\sim t_{\nu+m}\Big(\vm+\mG(\vy-\mA\vm),\frac{\nu+\delta(\vy)}{\nu+m}(\mSigma-\mG\mA\mSigma)\Big).
+\end{equation}
+\end{lemma}
+
+For subvectors this is the conditional law of \citet{ding2016conditional}. \Cref{sec:further-app-t} proves it for any
+$\mA$ of full row rank. \code{LinearTruncatedMVT} therefore draws $Y$ exactly from the $m$-dimensional
+box-truncated $t$ and lifts it by \eqref{eq:t-conditional}. Since the constraint depends on $X$ only through $Y$,
+sampling stays exact, and $\Prob(\vl\le\mA X\le\vu)$ is the normalizer of $Y$, with gradients in all parameters
+including $\nu$.
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{The Unified Skew-Normal and Skew-\texorpdfstring{$t$}{t}}\label{sec:sun}
+% ---------------------------------------------------------------------------------------------------------------------
+
+The unified skew-normal (SUN) of \citet{arellano2006unification} collects the skew-normal distributions that arise from
+selection, $X=X_0\mid U+\vgamma>\vzero$ for jointly normal $(U,X_0)$ with $U\in\R^m$ and a shift vector
+$\vgamma\in\R^m$ (the standard SUN notation, unrelated to the lattice generator of \cref{sec:qmc}). It contains Azzalini's skew-normal
+\citep{azzalini1996multivariate}, and it is the exact posterior of Bayesian probit regression and of GP classification
+under a Gaussian prior \citep{durante2019conjugate} (\cref{sec:probit}). No new certificate is needed: SUN samples are samples of the $(m+d)$-dimensional normal under the linear constraint
+$U\ge-\vgamma$, projected to $X_0$, and a truncation of $X$ to a box adds rows. \code{UnifiedSkewNormal} builds this \code{LinearTruncatedMVN} (\cref{sec:linear}), so draws are exact,
+and the normalizer, the marginal likelihood $p(\vy)$ in the probit model, is estimated with an error bar and gradients.
+Selection from a joint $t$ gives the unified skew-$t$ (SUT) \citep{arellano2010unified,arellano2010multivariate}, with
+the skew-$t$ of \citet{azzalini2003distributions} as a special case, and \code{UnifiedSkewT} builds the same rows on a
+\code{LinearTruncatedMVT}. \Citet{zhang2023tractable} sample the skew-$t$ exactly through its selection variables with
+Botev's \code{mvrandt}. \code{UnifiedSkewT} adds truncation, batching and gradients, also in $\nu$. \Cref{lst:skew}
+writes the probit posterior of \cref{lst:probit} as a SUN, and \cref{sec:further-app-sun} gives the densities and the
+construction.
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{Ellipsoids}\label{sec:ellipsoid}
+% ---------------------------------------------------------------------------------------------------------------------
+
+Let $X\sim\Normal(\vm,\mSigma)$ in $\R^d$, $\mSigma$ positive definite, and let $\gE=\{\vx:(\vx-\vc)^\top
+\mA(\vx-\vc)\le r^2\}$ with $\mA$ positive semidefinite and $r>0$; in this subsection $\mA$ is the matrix of the
+quadratic form, not a constraint matrix. \code{EllipsoidTruncatedMVN} samples $X$ given
+$X\in\gE$ exactly and estimates $P=\Prob(X\in\gE)$. Small balls around a point ($\mA=\mI$, small $r$), confidence
+ellipsoids and collision probabilities of a robot with uncertain position and a round obstacle are of this form. With
+$\mSigma=\mR\mR^\top$ (its Cholesky factor, written $\mR$ here) and $\mR^\top\mA\mR=\mV\mLambda\mV^\top$, $\mLambda=\diag(\lambda_1,\dots,\lambda_d)$,
+$\lambda_1\ge\dots\ge\lambda_d\ge0$,
+\begin{equation}\label{eq:ell-reduction}
+  Y=\mV^\top\mR^{-1}(X-\vc)\sim\Normal(\vdelta,\mI),\qquad \vdelta=\mV^\top\mR^{-1}(\vm-\vc),
+\end{equation}
+and $(X-\vc)^\top\mA(X-\vc)=Q(Y)=\sum_k\lambda_kY_k^2$, so $P=\Prob(Q(Y)\le r^2)$ is the distribution function of a
+nonnegative definite quadratic form in noncentral normal variables. The first $p=\operatorname{rank}\mA\ge1$ coordinates
+are the constrained ones (for $p=0$ the constraint is void), and $\vz=\vy-\vdelta\sim\Normal(\vzero,\mI)$ are the walk's coordinates.
+
+\emph{The walk.} For $k=1,\dots,p$ let
+\begin{equation}\label{eq:ell-budget}
+  b_k(\vz)=r^2-\sum_{j<k}\lambda_jy_j^2,\qquad h_k(\vz)=\sqrt{b_k(\vz)/\lambda_k},
+\end{equation}
+the budget that the first $k-1$ coordinates leave and the half-width it allows the $k$th. Given an admissible
+$\vy_{<k}$, the admissible $y_k$ form the nonempty interval $|y_k|\le h_k$, so a walk that draws each $y_k$ from a
+density positive on $[-h_k,h_k]$ has support exactly $\gE$. The half-width $h_k$ is concave in $\vz_{<k}$, so the lower
+endpoint of $z_k$ is convex and the upper one concave, where for a box both are affine. With Botev's exponential tilt,
+\cref{thm:walk} therefore applies. For a small ball around the mean that tilt alone is rejection from the bounding box of $\gE$, with acceptance rate $V_p/2^p$, the volume of the unit ball
+over that of $[-1,1]^p$ ($2\times10^{-14}$ for $p=30$). \tiltax therefore also tilts the whole proposal by
+$e^{-\vartheta Q/2}$, $\vartheta\ge0$. This multiplies the normal by a Gaussian factor centred at the ellipsoid's
+centre, so every step of the walk gets a smaller variance and a mean pulled toward the centre (the proposal
+\eqref{eq:ell-proposal} of \cref{sec:further-app-ellipsoid}). The log likelihood ratio of target to walk splits
+into a convex and a concave part, $\psi(\vz)=\frac12\vartheta\,Q(\vz+\vdelta)+\Psi_0(\vz)$. Here $\Psi_0$, given in
+\eqref{eq:ell-psi}, collects the log masses of the shrunken intervals and the linear tilt terms and is concave, while
+the convex part is at most $\frac12\vartheta r^2$ on $\gE$, which is the bounded remainder of \cref{thm:walk}.
+
+\begin{corollary}[Ellipsoids with a radial twist]\label{cor:ellipsoid}\label{prop:ellipsoid}
+Let $\vartheta\ge0$ and $\vmu\in\R^p$ with $\mu_p=0$. The walk \eqref{eq:ell-proposal} satisfies the conditions of
+\cref{thm:walk}: its reachable set is the image of $\gE$ in the walk's coordinates, its endpoints $-h_k-\delta_k$ and $h_k-\delta_k$ are convex and concave,
+its steps are normal, and (B3) holds with $\Theta$ linear and $\Delta=\frac12\vartheta\,Q(\vz+\vdelta)\le
+\frac12\vartheta r^2$ on $\gE$. Every proposal lies in $\gE$. Since $\mu_p=0$, $\Psi_0$ does not depend on $z_p$, and if $\vz^*$ is a stationary point
+of $\Psi_0$ in the interior of the projection $\gD=\{\vz_{<p}:\sum_{j<p}\lambda_j(z_j+\delta_j)^2\le r^2\}$, every
+proposal satisfies
+\begin{equation}\label{eq:ell-bound}
+  \psi(\vz)\le M=\tfrac12\vartheta r^2+\Psi_0(\vz^*),
+\end{equation}
+by \cref{thm:walk}, so accepting it with probability $e^{\psi(\vz)-M}$ gives exact draws of $X$ given
+$X\in\gE$, and $P\le e^M$ (\cref{prop:bounded}(a)).
+\end{corollary}
+
+The bound $M$ is convex in $(\vmu,\vartheta)$, and \tiltax minimizes it over $\vartheta\ge0$ by the damped Newton method
+of \cref{sec:newton}, with the Chernoff bound of the exponential twist of $Q$ as a fallback. For a small ball around
+the mean the acceptance rate tends to about $1/\sqrt{\pi p}$: $0.18$ for $p=10$, $0.10$ for $p=30$ and $0.056$ for
+$p=100$, against the $V_p/2^p$ above. Gradients follow \cref{prop:grad} through the eigendecomposition and degrade
+where eigenvalues nearly coincide. $P$ is the distribution function of a quadratic form, for which inversion formulas,
+series and saddle-point approximations exist, and the radial tilt is the exponential twist of
+\citet{glasserman2000variance} (\cref{sec:further-app-ellipsoid}). Independent normals with the twisted variances, accepted with the Chernoff bound, are the classical proposal, and the walk above adds the exact sections to it. On 103 problems
+(\cref{sec:ellipsoid-bench}), the classical proposal is cheaper per estimate and per draw where its bound is close to
+the walk's, so \code{EllipsoidTruncatedMVN} offers it as well (\code{proposal="twist"}). The default, \code{proposal="auto"}, chooses between the two by their bounds (\cref{sec:ellipsoid-bench}). For
+estimates, the walk's smooth integrand stays more accurate per point (\cref{sec:further-app-ellipsoid}).
+
+\input{sections/efficiency}
+
+\begin{table}[tbp]
+\caption{What each class verifies for \cref{thm:walk}: its sections (B1), its steps (B2), the split of its log weight
+(B3), and its reachable set $\gW$ against the constrained set $\gC$ (coverage, \cref{def:walk}). The unified skew-normal and skew-$t$, linear constraints on the $t$ and the complement of a box reduce to the rows above.}\label{tab:corollaries}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llllll@{}}
+\toprule
+class & sections $\lambda_k,\upsilon_k$ (B1) & steps $g_k$ (B2) & $\Theta$, $\Delta$ (B3) & $\gW$ vs.\ $\gC$
+  & result\\
+\midrule
+box & affine & $\Normal(\mu_k,1)$ & linear, $0$ & $=$ & \cref{cor:box}\\
+linear, extra rows & affine & $\Normal(\mu_k,1)$ & linear, $0$ & $\supsetneq$, weight 0 & \cref{cor:box}\\
+polytope & max/min affine (elimination) & $\Normal(\mu_k,1)$ & linear, $0$ & $=$ & \cref{cor:polytope}(i)\\
+folded polytope & max/min affine (valid rows) & $\Normal(\mu_k,1)$ & linear, $0$ & $=$, paths can stop &
+  \cref{cor:polytope}(ii)\\
+order & max/min affine (closure) & $\Normal(\mu_k,1)$ & linear, $0$ & $=$ & \cref{cor:order}\\
+mixture, union & per component & per component & label, \cref{prop:compose} & per component & \cref{cor:mixture,cor:union}\\
+$t$, GH, slash & affine in $(v,\vz)$ & radial, then $\Normal(\mu_k,1)$ & $+\rho$ concave, $0$ & $=$ &
+  \cref{cor:scale}\\
+ellipsoid & $\mp h_k-\delta_k$, $h_k$ concave & $\Normal(\bar\mu_k,s_k^2)$ & linear,
+  $\frac12\vartheta Q\le\frac12\vartheta r^2$ & $=$ & \cref{cor:ellipsoid}\\
+\bottomrule
+\end{tabular}
+\end{table}
+

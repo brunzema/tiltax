@@ -1,0 +1,270 @@
+{
+ "environment": {
+  "date": "2026-10-22T23:48:44+00:00",
+  "python": "3.12.14",
+  "numpy": "2.5.4",
+  "cpu": "Intel(R) Xeon(R) Platinum 8468",
+  "cpu_count": 96,
+  "jax": "0.11.2",
+  "scipy": "1.18.1",
+  "device": "cpu",
+  "platform": "cpu"
+ },
+ "meta": {
+  "b_grid": [
+   1,
+   10,
+   100,
+   1000,
+   10000
+  ],
+  "dims": [
+   10,
+   50
+  ],
+  "n": 1000,
+  "out_of_memory": []
+ },
+ "records": [
+  {
+   "method": "tiltax-cpu",
+   "dtype": "float64",
+   "d": 10,
+   "B": 1,
+   "n": 1000,
+   "total": 0.006140964993392117,
+   "setup": 0.001024879005854018,
+   "compile": 2.1829333750065416,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-cpu",
+   "dtype": "float64",
+   "d": 10,
+   "B": 10,
+   "n": 1000,
+   "total": 0.03984820400364697,
+   "setup": 0.00643265200778842,
+   "compile": 1.902184031001525,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-cpu",
+   "dtype": "float64",
+   "d": 10,
+   "B": 100,
+   "n": 1000,
+   "total": 0.14130861200101208,
+   "setup": 0.030279962011263706,
+   "compile": 1.9768228290049592,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-cpu",
+   "dtype": "float64",
+   "d": 10,
+   "B": 1000,
+   "n": 1000,
+   "total": 1.1554444759967737,
+   "setup": 0.13940566800010856,
+   "compile": 1.8914383330120472,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-cpu",
+   "dtype": "float64",
+   "d": 10,
+   "B": 10000,
+   "n": 1000,
+   "total": 13.043665609002346,
+   "setup": 1.5214910219947342,
+   "compile": 1.738230086004478,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-cpu",
+   "dtype": "float64",
+   "d": 50,
+   "B": 1,
+   "n": 1000,
+   "total": 0.03973431698977947,
+   "setup": 0.005894827001611702,
+   "compile": 2.3371813150151866,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-cpu",
+   "dtype": "float64",
+   "d": 50,
+   "B": 10,
+   "n": 1000,
+   "total": 0.28991144699102733,
+   "setup": 0.046453686998574995,
+   "compile": 2.0479778480075765,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-cpu",
+   "dtype": "float64",
+   "d": 50,
+   "B": 100,
+   "n": 1000,
+   "total": 1.275244346994441,
+   "setup": 0.19589887000620365,
+   "compile": 1.9285285270161694,
+   "max_rounds": 3,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-cpu",
+   "dtype": "float64",
+   "d": 50,
+   "B": 1000,
+   "n": 1000,
+   "total": 13.204730455006938,
+   "setup": 1.2904319079971174,
+   "compile": 1.5528576449869433,
+   "max_rounds": 3,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-cpu",
+   "dtype": "float64",
+   "d": 50,
+   "B": 10000,
+   "n": 1000,
+   "total": 155.97598437000124,
+   "setup": 16.843731365006533,
+   "compile": 10.979051162998076,
+   "max_rounds": 3,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-cpu",
+   "dtype": "float32",
+   "d": 10,
+   "B": 1,
+   "n": 1000,
+   "total": 0.005328779006958939,
+   "setup": 0.001169916009530425,
+   "compile": 0.6957656749873422,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-cpu",
+   "dtype": "float32",
+   "d": 10,
+   "B": 10,
+   "n": 1000,
+   "total": 0.02676438700291328,
+   "setup": 0.006589778990019113,
+   "compile": 0.6164221329963766,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-cpu",
+   "dtype": "float32",
+   "d": 10,
+   "B": 100,
+   "n": 1000,
+   "total": 0.09358918201178312,
+   "setup": 0.030264045009971596,
+   "compile": 0.6831542180007091,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-cpu",
+   "dtype": "float32",
+   "d": 10,
+   "B": 1000,
+   "n": 1000,
+   "total": 0.531721125007607,
+   "setup": 0.13919590698787943,
+   "compile": 0.6347605839837343,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-cpu",
+   "dtype": "float32",
+   "d": 10,
+   "B": 10000,
+   "n": 1000,
+   "total": 6.6922754690021975,
+   "setup": 1.5136135280044982,
+   "compile": 1.2209716719953576,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-cpu",
+   "dtype": "float32",
+   "d": 50,
+   "B": 1,
+   "n": 1000,
+   "total": 0.031072699988726526,
+   "setup": 0.005895078997127712,
+   "compile": 0.6717937920038821,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-cpu",
+   "dtype": "float32",
+   "d": 50,
+   "B": 10,
+   "n": 1000,
+   "total": 0.17423632999998517,
+   "setup": 0.046961261992692016,
+   "compile": 0.6090822570113232,
+   "max_rounds": 2,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-cpu",
+   "dtype": "float32",
+   "d": 50,
+   "B": 100,
+   "n": 1000,
+   "total": 0.8405301480088383,
+   "setup": 0.19697773999359924,
+   "compile": 0.7972954399883747,
+   "max_rounds": 3,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-cpu",
+   "dtype": "float32",
+   "d": 50,
+   "B": 1000,
+   "n": 1000,
+   "total": 7.379156288006925,
+   "setup": 1.2857066430005943,
+   "compile": 0.26214897898898926,
+   "max_rounds": 3,
+   "all_accepted": true
+  },
+  {
+   "method": "tiltax-cpu",
+   "dtype": "float32",
+   "d": 50,
+   "B": 10000,
+   "n": 1000,
+   "total": 101.35547185598989,
+   "setup": 16.57615882800019,
+   "compile": -2.8221905789832817,
+   "max_rounds": 3,
+   "all_accepted": true
+  }
+ ]
+}

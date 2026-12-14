@@ -1,0 +1,244 @@
+% =====================================================================================================================
+\section{Applications}\label{sec:applications}
+% =====================================================================================================================
+
+Each application uses a different capability of \tiltax on a problem whose exact solution is a TMVN or one of its probabilities, from published constrained-GP experiments to a \bench{cens-dim}-dimensional censored likelihood and \bench{liab-probands} truncated means in one batched call. In every case the draws are exact and the probability estimate has an error bar. All runtimes include the setup. Details are in \cref{sec:apps-details}, and \cref{sec:apps-further} has further applications.
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{Published Constrained-GP Experiments}\label{sec:papers}
+% ---------------------------------------------------------------------------------------------------------------------
+
+To compare with TMVN samplers already in use, we rerun the published experiments. Four works impose
+constraints on GPs by sampling a TMVN: bounds on Mat\'ern grids of up to 5000 points \citep{maatouk2026truncated},
+additive GPs that are monotone in up to 1000 inputs \citep{lopezlopera2022high}, bounds and monotonicity at virtual
+derivative points \citep{agrell2019gaussian}, and bounds on a hat basis \citep{lopezlopera2020approximating}. We
+rebuilt the truncated normals of their experiments from the papers, and from their code where it is available, with
+fixed seeds.
+
+\tiltax runs on the GPU with the float32 recipe (\cref{sec:precision}) and without the pilot. A 4096-point QMC
+estimate of the acceptance rate $\alpha$ sets the proposals per round to $1.25\,n/\alpha$, with at most $2^{26}$
+elements per round, and compilation is excluded. The samplers these works used run on the same instances on the CPU,
+each in its own process with a budget of \bench{pb-budget}\,s: R \code{TruncatedNormal} 2.3 (minimax tilting, called
+ET, ExpT or MET in these papers), exact HMC from \code{tmg} 0.3 \citep{pakman2014exact}, \code{VeccTMVN} 1.3.2
+\citep{cao2026linear}, and the predecessor. A method that fails or runs out of budget is not tried at larger
+dimensions of the same family. Every run is compared with \tiltax's iid draws through the largest difference of a
+coordinate's mean, in units of its standard deviation. \Cref{tab:papers} summarizes the results, and
+\cref{sec:apps-papers} describes each experiment, with the times plotted in \cref{fig:papers}. Published times were
+measured on the authors' hardware and are quoted for orientation only.
+
+\begin{table*}[tb]
+\caption{Published constrained-GP experiments. Published: the papers' times on the authors' hardware (two values: the
+authors' approximate sampler or ExpT / HMC). \tiltax ran on the GPU, including setup and the probability estimate, the
+other samplers on the CPU with a budget of \bench{pb-budget}\,s. $^\ast$: a time for another number of draws than $n$
+(\tiltax: \bench{add-tiltax-draws-large} draws at $D\ge500$); $^\dagger$: means more than one standard deviation
+from \tiltax's; ``--'': not run (published: not reported); bold: the fastest of the runs on our machines.}\label{tab:papers}
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\ddagger}{{}}%
+\begin{tabular}{@{}lrrcrrrrrr@{}}
+\toprule
+& & & Published & & \tgroup{5}{total time for $n$ draws \hunit{(s)}}\\
+\cmidrule(l){6-10}
+Instance & $d$ & $n$ & \hunit{s} & $\alpha$ & \tiltax & TN (R) & tmg & VeccTMVN & predecessor\\
+\midrule
+\tableinput{\gendir tab_papers.tex}
+\bottomrule
+\end{tabular}
+\end{table*}
+
+On every instance where R \code{TruncatedNormal}, \code{tmg} or \code{VeccTMVN} finished and agreed with \tiltax to
+within one standard deviation, \tiltax on one GPU was \bench{pb-speedup-min} to \bench{pb-speedup-max} times faster
+than that sampler as a single process on the CPU node, comparing total times. The agreement is itself a
+check: R \code{TruncatedNormal} and \code{tmg} share no code with \tiltax, and where they finished, their means agree
+with \tiltax's to within \bench{pb-agree-maxdiff} standard deviations.
+
+On the Mat\'ern grids, $\alpha$ stays at
+\bench{mt-acc-min}--\bench{mt-acc-max} up to $d=\bench{mt-dmax}$, and a whole run takes at most
+\bench{mt-total-max}\,s. R \code{TruncatedNormal} exceeds the budget from $d=\bench{pb-maatouk-tn-dfail}$ on. Its
+zero-start solve stops with a numerically singular Jacobian from $d=\bench{tnsetup-dfail}$ on
+(\cref{sec:apps-papers-matern}), where the warm start of \cref{sec:newton} converges.
+
+For the additive GPs, $\alpha$ falls with the number of inputs $D$, to
+\bench{add-D1000-acc} at $D=1000$ ($d=5000$), where an exact draw costs about $\bench{add-D1000-proposals}$
+proposals. The GPU still produces $10^3$ exact draws there in \bench{add-D1000-total}\,s and reproduces the published
+$Q^2$. \code{TruncatedNormal} exceeds the budget from $D=\bench{pb-additive-tn-Dfail}$ on and \code{tmg} from
+$D=\bench{pb-additive-tmg-Dfail}$ on.
+
+Agrell's pipeline and robot-arm examples call the sampler once per iteration of a greedy search for virtual points.
+On the GPU the search takes \bench{agp-pipeline-search} and \bench{agp-robot-search}\,s, or
+\bench{agp-pipeline-search-first} and \bench{agp-robot-search-first}\,s including compilation. The authors' notebooks
+print \bench{agp-pipeline-pub-search} and \bench{agp-robot-pub-search}\,s.
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{GP Classification: Exact Evidence and Its Gradient}\label{sec:gpc}\label{sec:gpc-hyper}
+% ---------------------------------------------------------------------------------------------------------------------
+
+Let $f\sim\mathcal{GP}(0,k)$ with $\vf=(f(\vx_1),\dots,f(\vx_n))\sim\Normal(\vzero,\mK)$ and
+$\Prob(y_i=1\mid\vf)=\Phi(f_i)$. With $\veps\sim\Normal(\vzero,\mI_n)$ and $s_i=2y_i-1$, the posterior of $\vf$ is the
+$\vf$-marginal of
+\begin{equation}
+\begin{gathered}
+  (\vf,\veps)\sim\Normal\big(\vzero,\diag(\mK,\mI_n)\big)\\
+  \text{given}\quad[\diag(\vs),\ \diag(\vs)]\binom{\vf}{\veps}>\vzero,
+\end{gathered}
+\end{equation}
+a $2n$-dimensional normal under $n$ linear constraints, the unified skew-normal of \citet{durante2019conjugate}
+(\cref{sec:sun}). \Cref{sec:linear} reduces it to an $n$-dimensional TMVN for
+$Y=\diag(\vs)(\vf+\veps)\sim\Normal(\vzero,\diag(\vs)(\mK+\mI_n)\diag(\vs))$. The marginal likelihood is the orthant
+probability $p(\vy)=\Prob(Y>\vzero)$ (\cref{lst:compose}), and the predictive probability at $\vx_*$ is the average of
+$\Phi\big(m_*(\vf)/\sqrt{1+v_*}\big)$ over posterior draws, with $m_*(\vf)=\vk_*^\top\mK^{-1}\vf$ and
+$v_*=k(\vx_*,\vx_*)-\vk_*^\top\mK^{-1}\vk_*$ \citep{rasmussen2006gaussian}. The model is exact, and \tiltax estimates both quantities with a Monte Carlo error bar; in this section, ``exact''
+refers to these estimates. The standard tools approximate the model instead. The Laplace approximation
+\citep[Alg.~3.1 and~3.2]{rasmussen2006gaussian} replaces the posterior by a Gaussian, and elliptical slice sampling
+\citep{murray2010elliptical} is a Markov chain. On two interleaved half-moons ($n=\bench{gpc-n}$), \tiltax draws
+\bench{gpc-exact-samples} exact iid samples of $\vf$ in \bench{gpc-exact-time}\,s. The Laplace evidence is off by
+\bench{gpc-laplace-gap} nats, and elliptical slice sampling needs \bench{gpc-ess-best-time}\,s to come within
+\bench{gpc-ess-best-meanerr} of the exact predictive.
+
+ \citet{kuss2005assessing} assessed the Laplace approximation and EP for GP
+classification against annealed importance sampling and found, on the Ionosphere data
+\citep{sigillito1989classification} among others, that the Laplace evidence collapses for large signal variances
+while EP stays close. With the orthant representation, the exact evidence is one probability estimate with an error
+bar. It is also differentiable (\cref{sec:grad}), so exact type-II maximum likelihood becomes a gradient ascent.
+
+We train on \bench{gpch-n} of the 351 radar returns (33 informative features) and test on the rest, with an isotropic
+squared-exponential kernel of length-scale $\ell$ and signal standard deviation $\sigma_f$. We work with the orthant
+problem for $Y$ directly, in $n$ dimensions. \Cref{fig:gpc-hyper} maps the evidence on a grid of
+\bench{gpch-map-points} values of $(\log\ell,\log\sigma_f)\in[-1,3]\times[-1,5]$. One batched call evaluates the exact
+log evidence on the whole grid in \bench{gpch-map-exact-time}\,s. Its relative error grows as the acceptance rate
+falls, to at most \bench{gpch-map-maxrelerr}\% at an acceptance rate of $\bench{gpch-map-maxrelerr-acc}$. The smallest acceptance rate on the grid is $\bench{gpch-map-minacc}$, and the estimator itself needs no acceptance. The approximations fail in the same regions as in Kuss and Rasmussen's study. The Laplace evidence, computed in
+\bench{gpch-map-laplace-time}\,s for the grid, deviates by up to \bench{gpch-map-laplace-maxgap} nats, with a median
+of \bench{gpch-map-laplace-mediangap}. EP with parallel updates takes \bench{gpch-map-ep-time}\,s and deviates by up
+to \bench{gpch-map-ep-maxgap} nats, with a median of \bench{gpch-map-ep-mediangap}. 
+
+\begin{figure*}[t]
+\centering
+\benchfigure[\textwidth]{gpc_hyperparameters}{GP-classification evidence maps: exact, Laplace, EP.}
+\caption{Log marginal likelihood of probit GP classification on Ionosphere over length-scale and signal standard
+deviation, (a) exact (\tiltax), (b) Laplace and (c) EP on one color scale; white contours repeat the top of the exact
+map. Lines: gradient ascent on each method's own evidence from $(1,1)$; star: the exact optimum.}\label{fig:gpc-hyper}
+\end{figure*}
+
+Each of the three evidences is then maximized by Adam from $(\ell,\sigma_f)=(1,1)$ for \bench{gpch-steps} steps, on
+\bench{gpch-splits} random splits. The exact gradient uses new lattice shifts at every step, so it is stochastic but
+unbiased (\cref{prop:grad}), and the final hyperparameters average the last 20 iterates. \Cref{tab:gpc-hyper} in
+\cref{sec:apps-gpc} scores the optima by the exact evidence and on the test points. EP ends where the exact evidence
+peaks. Laplace ends at a longer length-scale and a smaller $\sigma_f$, \bench{gpch-laplace-dlogev} nats below the
+exact optimum on average and at most \bench{gpch-laplace-dlogev-max} below it. On the test points this does not
+hurt. Scored with the exact predictive, Laplace's hyperparameters even do slightly better, with a negative log
+predictive of \bench{gpch-laplace-nll-exact} against \bench{gpch-exact-nll-exact}, so on this data the higher
+evidence of the exact optimum does not give better predictions. The weak part of Laplace is its own predictive
+(\bench{gpch-laplace-nll-own}): its probabilities differ from the exact ones by up to \bench{gpch-laplace-preddiff},
+EP's by at most \bench{gpch-ep-preddiff}. One exact step, value and gradient, takes \bench{gpch-exact-step-ms}\,ms on
+the GPU. Laplace takes \bench{gpch-laplace-step-ms}\,ms per step and EP \bench{gpch-ep-step-ms}\,ms, with a fixed
+100 Newton steps and 300 EP sweeps.
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{Censored GP Regression of a Gamma-Ray Light Curve}\label{sec:censored}
+% ---------------------------------------------------------------------------------------------------------------------
+
+The Fermi Large Area Telescope reports, for each week and source, a flux when the source is detected and a 95\% upper
+limit otherwise \citep{abdollahi2023fermi}. Faint, variable sources such as the gamma-ray narrow-line Seyfert~1 galaxy
+PMN J0948+0022 (4FGL J0948.9+0022) have upper limits in about half of the weeks: \bench{cens-ncens} of
+\bench{cens-T} weeks in its weekly light curve. We model the log-flux as a damped random walk, the Ornstein--Uhlenbeck
+GP with mean $\mu$, amplitude $\sigma$, timescale $\tau$ and covariance $\sigma^2e^{-|t-t'|/\tau}$, a standard model
+for the variability of active galactic nuclei \citep{kelly2009variations}, observed with the reported noise. A
+non-detection is the event that the measurement lies below the reported limit $c_t$, with the noise of a typical
+detection. Writing $\mathsf{O}$ and $\mathsf{C}$ for the detected and the censored weeks, the likelihood is
+\begin{equation}\label{eq:censored}
+  p(\vy_{\mathsf{O}},\ Y_{\mathsf{C}}\le\vc\mid\vtheta)
+  =\Normal(\vy_{\mathsf{O}};\mu\vone,\mSigma_{\mathsf{OO}})\;\Prob(Y_{\mathsf{C}}\le\vc\mid\vy_{\mathsf{O}},\vtheta),
+\end{equation}
+with $\vtheta=(\mu,\log_{10}\sigma,\log_{10}\tau)$. The second factor is a \bench{cens-dim}-dimensional normal probability per evaluation, of order $e^{-220}$ here,
+which \tiltax estimates with \code{create(..., pilot=0)} and \code{log\_normalizer}. Common practice avoids this factor by ignoring the limits, or by using the limit, or half of it, as if it were a detection.
+
+\emph{Accuracy of one likelihood.} Genz's algorithm, the standard tool for this probability, gets it wrong here without warning. At the posterior
+mean, \tiltax gives $\log P=\bench{cens-check-tiltax-4096-logp}$ with 4096 points in
+\bench{cens-check-tiltax-4096-time-ms}\,ms. The estimate is stable as the number of points grows: with 65\,536 points
+it is $\bench{cens-check-tiltax-65536-logp}$, and with 1\,048\,576 points
+$\bench{cens-check-tiltax-1048576-logp}\pm\bench{cens-check-tiltax-1048576-err}$. SciPy's Genz algorithm
+(\code{multivariate\_normal.cdf}, \code{releps}$=10^{-3}$) returns $\bench{cens-check-genz-1e5-logp}$ with $10^5$
+points in \bench{cens-check-genz-1e5-time}\,s. With $10^6$ points it returns $\bench{cens-check-genz-1e6-logp}$ after
+\bench{cens-check-genz-1e6-time}\,s. Against \tiltax's estimate with $2^{20}$ points, these are off by factors of
+\bench{cens-genz-1e5-factor} and \bench{cens-genz-1e6-factor} in the likelihood, and neither call warns that the
+requested accuracy was not reached. In a grid of thousands of likelihoods such errors can distort the posterior, and
+at \bench{cens-check-genz-1e6-time}\,s per call Genz's algorithm would be impractical anyway.
+
+\emph{Real light curve.} How the limits are treated changes the inferred timescale. We use a flat prior on an
+explicit box ($\mu\in[-9.5,-5]$, $\log_{10}\sigma\in[-1.5,0.5]$, $\log_{10}\tau\in[-0.5,3]$ with $\tau$ in weeks)
+and compute the posterior of each method on a coarse $11^3$ grid, then on a $13^3$ grid fitted to that method's
+posterior inside the box. The coarse grid costs \bench{cens-grid} likelihoods in \bench{cens-grid-wall}\,s, or
+\bench{cens-per-lik-ms}\,ms per exact likelihood, with a largest relative error of $\bench{cens-grid-maxrelerr}$.
+The exact likelihood gives a timescale of \bench{cens-real-exact-tau} weeks (90\% interval
+\bench{cens-real-exact-tau-int}). Ignoring the limits gives \bench{cens-real-ignore-tau} weeks, and using them as
+values \bench{cens-real-limit-tau} weeks (\cref{fig:censored}, with all posterior summaries in \cref{tab:censored-real}). Given $\vtheta$, the latent log-flux in every week, including the censored ones, follows
+from \cref{sec:linear} as an exact TMVN with \bench{cens-T} plus \bench{cens-ncens} dimensions and
+\bench{cens-imp-dim} constraints. Its 2000 draws take \bench{cens-imp-time}\,s, at an acceptance rate of
+$\bench{cens-imp-acc}$. In a simulation study with known truth (\cref{sec:apps-censored}), the exact likelihood
+matches an oracle that sees the data before censoring, while ignoring the limits biases $\mu$ and $\sigma$.
+
+\begin{figure*}[t]
+\centering
+\benchfigure[\textwidth]{censored_gp}{Censored GP regression of the Fermi-LAT light curve.}
+\caption{Censored GP regression. (a) The weekly Fermi-LAT light curve of PMN J0948+0022 with detections and upper
+limits, the GP posterior that ignores the limits and the exact posterior of the latent log-flux. (b) Posteriors of
+$(\log_{10}\tau,\log_{10}\sigma)$ on the real data under each treatment of the limits (50\% and 90\%
+regions).}\label{fig:censored}
+\end{figure*}
+
+% ---------------------------------------------------------------------------------------------------------------------
+\subsection{Liability-Threshold Models for a Million Families}\label{sec:liability}
+% ---------------------------------------------------------------------------------------------------------------------
+
+In genome-wide association studies (GWAS), LT-FH and LT-FH++ \citep{hujoel2020liability,pedersen2022accounting}
+replace a genotyped person's case--control status by the posterior mean of their genetic liability given the
+statuses, ages and sexes of their family, a phenotype with more association power. Under the liability-threshold
+model, the liabilities $X$ of a proband, two parents and up to four siblings are
+$\Normal(\vzero,(1-h^2)\mI+h^2\mR)$, with $\mR$ the matrix of coefficients of relationship. Each status bounds one
+liability by a threshold that depends on age and sex, so $X$ lies in a box $\gB$, and the posterior mean of the
+proband's genetic liability $g_o$ is linear in a truncated mean,
+\begin{equation}\label{eq:ltfh}
+  \E[g_o\mid\text{family}]=\vw^\top\E[X\mid X\in\gB],\qquad \vw=\mSigma^{-1}\Cov(X,g_o),
+\end{equation}
+one truncated-normal mean in 3 to 7 dimensions per proband. The R package LTFHPlus estimates each one by its own Gibbs
+sampler, with a burn-in of 1000 and rounds of $10^5$ draws until the batch-means standard error is at most $0.01$.
+With \tiltax, every family is padded to seven members with unconstrained dummies, and a whole cohort is one
+\code{jit(vmap(TruncatedMVN.expectation))} (\cref{sec:expectation}), with no accept--reject and a standard error for
+every proband. The cohort follows the LT-FH++ simulations ($h^2=0.5$, lifetime prevalence 8\% for men and 2\% for
+women, reached along a logistic curve in age) with 0--4 siblings.
+
+The estimates reproduce LT-FH's tabulated values: $\bench{liab-check-c0}$,
+$\bench{liab-check-c1}$ and $\bench{liab-check-a2}$ for a control with no or one affected parent and a case with
+two, published as $\bench{liab-check-c0-pub}$, $\bench{liab-check-c1-pub}$ and $\bench{liab-check-a2-pub}$.
+One-dimensional quadrature agrees to the third decimal, and naive rejection on \bench{liab-rej-families} families
+agrees within \bench{liab-rej-maxz} standard errors. On the GPU, \bench{liab-probands} probands take
+\bench{liab-tiltax-wall}\,s, or \bench{liab-tiltax-us}\,\textmu s each, with $n=4096$ points in float32. The mean
+standard error is $\bench{liab-tiltax-se}$. Against a float64 reference with $\bench{liab-ref-points}$ points on
+\bench{liab-ref-probands} of the probands, the RMSE is $\bench{liab-tiltax-rmse}$. The reported standard errors are
+somewhat optimistic: the standardized errors have a standard deviation of \bench{liab-tiltax-stdz}.
+
+At its defaults, the Gibbs sampler is slower on the same hardware and less accurate. Reimplemented in JAX and vmapped over the
+families on the same GPU, the LT-FH++ Gibbs sampler needs \bench{liab-gibbs-wall}\,s for the cohort,
+\bench{liab-gibbs-over-tiltax} times as long. Its standard error is $\bench{liab-gibbs-se}$, or
+\bench{liab-gibbs-var-ratio} times the variance. At equal error, \tiltax with \bench{liab-match-n} points is
+\bench{liab-match-speedup} times faster per proband (\cref{fig:liability}). 
+CRAN LTFHPlus \bench{liab-r-version} on \bench{liab-r-workers} CPU cores (\bench{liab-r-cpu}) takes
+\bench{liab-r-wall}\,s for \bench{liab-r-families} of the families, that is \bench{liab-r-ms-core}\,ms per family and
+core, where the LT-FH++ paper reports \bench{liab-pub-ms-core}\,ms. \tiltax on the same cores takes
+\bench{liab-cpu-tiltax-wall}\,s for the same families, with a \bench{liab-cpu-err-ratio} times smaller error. Per
+proband, LTFHPlus on \bench{liab-r-workers} cores takes \bench{liab-r-over-gpu} times as long as \tiltax on the GPU.
+
+For a GWAS phenotype, the Gibbs sampler's error is already small next to the spread of the phenotype across
+probands, so the gain is in cost. A million probands take seconds on one GPU instead of about
+\bench{liab-r-cohort-hours} hours on \bench{liab-r-workers} CPU cores, and there is no chain length to choose. On a
+cohort whose boxes are exactly what the data reveal, the estimates are calibrated (\cref{sec:apps-liability}).
+
+\begin{figure*}[t]
+  \centering
+  \benchfigure[\textwidth]{liability}{LT-FH++ posterior liabilities: error against time.}
+  \caption{LT-FH++ posterior mean genetic liabilities. (a) RMSE against the float64 reference per time per proband,
+  for \tiltax with $n=16$ to $16384$ points and the LT-FH++ Gibbs sampler with $10^3$ to $10^5$ draws, both vmapped on
+  the GPU (filled stars: the defaults on $10^6$ probands), and for \tiltax and CRAN LTFHPlus on
+  \bench{liab-r-workers} CPU cores (\bench{liab-r-families} families). (b) GPU estimates at the defaults minus the
+  reference on \bench{liab-ref-probands} probands; the cluster near zero are the families without cases.}
+  \label{fig:liability}
+\end{figure*}

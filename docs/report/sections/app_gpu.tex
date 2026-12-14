@@ -1,0 +1,148 @@
+% =====================================================================================================================
+\section{GPU Implementation Details}\label{sec:app-gpu}
+% =====================================================================================================================
+
+This appendix completes \cref{sec:impl}: the Warp kernel of the walk, where the time goes, and the ablations of the
+design choices of the setup and the walk.
+
+\subsection{The Blocked Walk and the Warp Kernel}\label{sec:method-warp}
+
+In float64 on the CPU, the blocked walk of \cref{sec:blocked} and the sequential walk agree to $4.4\times10^{-15}$ in
+$Z$ and $1.1\times10^{-13}$ in $\psi$ for $d\le300$ and $b\in\{7,16,32\}$ (with $|\psi|$ up to 205).
+
+After blocking, the in-block walk of \cref{alg:walk} is still a chain of $b$ scan steps. Each step is a separate kernel
+that reads and writes the block's rows of $Z$ in global memory and evaluates both branches of \cref{alg:icdf}. The
+Warp backend (\cref{sec:warp}) replaces this chain with one kernel, called from JAX through \code{warp.jax\_kernel}.
+One thread takes one proposal through all rows of a block. Its $z$ values stay in registers, the loops over rows and
+columns are unrolled for the static block size, the entries $C_{kj}$ are the same for all threads (uniform loads), and
+the inverse CDF uses real branches, including the narrow-interval branches of \cref{sec:narrow} where the problem needs
+them. The kernel follows \cref{alg:icdf} in either precision, with \code{erfc} and \code{erfcinv} where they are
+accurate: $\log\Phic(a)$ from \code{erfc} for $a<12$ in float32 and $a<36$ in float64 and from its asymptotic series
+beyond, and the inverse from \code{erfcinv}$(2e^y)$ down to $y=-80$ and $-700$ and from the Cephes tail approximation
+below. The uniforms come from the Threefry-2x32 counter stream of \code{jax.random.uniform}, evaluated in the kernel at
+each proposal's flat index, so that no $d\times n$ array of uniforms is written. When JAX uses another stream layout or
+generator, the uniforms are drawn by JAX and passed in.
+
+The earlier blocks enter in one of two ways. In the fused walk each thread accumulates them from the rows of $Z$ it
+has already written, loading four rows at a time in float32 to hide the latency. In the per-block walk one XLA matrix
+product per block adds them, reading $Z$ in tiles. The fused walk saves launches and round trips through memory and
+wins while the off-diagonal work is small. The per-block walk wins once that work dominates, since the matrix product
+reuses every loaded value many times while each thread of the fused walk reloads its own. The dispatch rule, chosen by
+measurement on the H100, uses the fused walk for $d\le192$ in float32 and $d\le128$ in float64 (for $d\le32$ the walk
+is a single block) and the per-block walk above, with blocks of 16 rows, and 32 from $d=1000$. Larger blocks need more registers per thread. At $b=16$ in float32 the kernel fits in registers without spilling.
+
+On identical uniforms the Warp walk matches the JAX walk to rounding: $|\Delta Z|\le10^{-5}$ in float32 and
+$2\times10^{-14}$ in float64 for $d\le1000$. The float32 log weights differ by up to $3\times10^{-3}$ at $d=1000$, a
+sum of 1000 terms rounded in another order. In the profile of \cref{fig:profile} ($n=10^5$) the walk takes
+\bench{prof-gpu-warp-d10-walk-ms}, \bench{prof-gpu-warp-d100-walk-ms} and \bench{prof-gpu-warp-d1000-walk-ms}\,ms with
+Warp against \bench{prof-gpu-jax-d10-walk-ms}, \bench{prof-gpu-jax-d100-walk-ms} and
+\bench{prof-gpu-jax-d1000-walk-ms}\,ms with the JAX backend for $d=10$, 100 and 1000. Under \code{vmap}, the batch is
+folded into the launch, so one kernel walks all problems. Unrolling a fixed dependency structure and batching problems
+that share it is the idea behind WarpMPC \citep{hose2026warpmpc}, which inspired this kernel. Its factorizations walk
+precomputed index tables in global memory, while the dense triangular walk here keeps a block in registers.
+
+\subsection{Where the Time Goes}\label{sec:profile}
+
+\Cref{tab:setup} splits the float64 setup on the GPU into its stages. \Cref{fig:profile} times the stages of setup and
+sampling for $d\in\{10,100,1000\}$ and $n=10^5$, with the predecessor profiled by \code{cProfile}. On the GPU, the
+proposal walk, where the samplers spend most of their time, is \bench{prof-walkspd-min}--\bench{prof-walkspd-max}
+times faster than the predecessor's proposal generation. On the CPU, the reordering and Cholesky factorization of
+\tiltax is slower than the predecessor's NumPy loop at $d=1000$ (\bench{prof-cpu-d1000-cholperm}\,s against
+\bench{prof-orig-d1000-colperm}\,s), because XLA executes the $d$ sequential steps of \cref{alg:setup} without the
+vectorized BLAS calls that NumPy issues per step. The tilting solve and everything after it are faster
+(\bench{prof-cpu-d1000-tiltingsolve}\,s against \bench{prof-orig-d1000-tiltingsolve}\,s for the solve). Compilation is reported in \cref{sec:scaling}.
+
+\begin{table}[tbp]
+\caption{The stages of the float64 setup of the orthant problem on one \bench{setup-device}, each timed alone: the
+reordered factorization, the Newton solve (time and number of steps), the pilot and the remaining host
+work.}\label{tab:setup}
+\centering\footnotesize
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+& \tgroup{4}{time \hunit{(ms)}}\\
+\cmidrule(l){2-5}
+$d$ & factorization & Newton (steps) & pilot & host\\
+\midrule
+\tableinput{\gendir tab_setup.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\benchfigure[\textwidth]{profile}{Stage breakdown of setup and sampling time.}
+\caption{Where the time goes for $d\in\{10,100,1000\}$ (a)--(c) and $n=10^5$: setup stages, sampling stages, the
+probability estimate and compilation (the first-call overhead), for the NumPy predecessor and \tiltax on the CPU
+(\bench{cpu-profile_cpu}) and on the \bench{device-profile_gpu} with both backends.}
+\label{fig:profile}
+\end{figure*}
+
+\subsection{Design Ablations}\label{sec:ablations}
+
+\emph{Setup.} \Cref{fig:ablation-setup,tab:ablation-setup} measure what each design choice of \cref{sec:setup-gpu}
+contributes, on one \bench{abl-setup-device}. They add the choices one at a time to a setup without any of them, and
+switch each off alone in the full setup. Every configuration gives the same variable order and bounds that agree to
+\bench{abl-setup-bound-spread}, and gradients that agree to $10^{-16}$ in float64 ($2\times10^{-12}$ on an
+ill-conditioned Mat\'ern covariance). Without any of the choices, the setup launches
+\bench{abl-setup-kernels-before-d1000} kernels at $d=1000$ instead of \bench{abl-setup-kernels-now-d1000}. Switched off
+alone, the Schur-complement step slows the setup by \bench{abl-setup-off-schur-d1000}$\times$ at $d=1000$ and the
+factorization kernel by \bench{abl-setup-off-kernel-d1000}$\times$. The pilot on the Warp walk is worth
+\bench{abl-setup-off-pilot-d100}$\times$ at every size, and reading the columns through the permutation matters only at
+$d=1000$ (\bench{abl-setup-off-reorder-d1000}$\times$). The single Newton loop and the checks on the device matter for
+small problems and batches: under \code{vmap} at $d=10$, the single loop takes a batch of 1000 problems from
+\bench{abl-setup-pilot-batch-d10} to \bench{abl-setup-linesearch-batch-d10}\,ms. Across $d=10$ to 1000, all choices
+together make the setup \bench{abl-setup-gain-d10}--\bench{abl-setup-gain-d1000} times faster. For small $d$ the remaining time is fixed overhead, namely argument checks, about 50\,\textmu s per Warp launch, and the latency of the solver calls in each Newton step. Removing it would need the whole Newton iteration in one kernel.
+
+\emph{Walk.} \Cref{tab:ablation-walk} ablates the walk on the \bench{abl-walk-device}. Against the JAX walk, the Warp
+walk is \bench{abl-walk-warp-f32-d100-n6} times faster in float32 and \bench{abl-walk-warp-f64-d100-n6} times in
+float64 at $d=100$ and $n=10^6$, and \bench{abl-walk-warp-f32-d100-n4} times in float32 at $n=10^4$. One launch for a
+\code{vmap} batch makes the walk of 1000 problems \bench{abl-walk-vmap-walk-B1000-f32} times faster than a launch per
+problem in float32 (\bench{abl-walk-vmap-walk-B1000-f64} in float64). Loading four rows of $Z$ at a time gains
+\bench{abl-walk-unroll-d192-f32}$\times$ at $d=192$ in float32 and nothing in float64, and blocks of 32 rows gain
+\bench{abl-walk-block32-d1000-f64}$\times$ at $d=1000$ in float64. Drawing the uniforms in the kernel saves the memory
+of the $d\times n$ uniforms and changes the time by a factor of
+\bench{abl-walk-uniforms-f32-d100}--\bench{abl-walk-uniforms-f64-d100} at $d=100$.
+
+\begin{figure*}[t]
+\centering
+\benchfigure[\textwidth]{ablation_setup}{Ablation of the setup design.}
+\caption{Ablation of the setup design on one \bench{abl-setup-device} (float64 setup of the orthant problem).
+(a) Time per \code{create} without any of the design choices (grey) and with each added in turn, up to the full setup
+(cyan). (b) Slowdown of the full setup with one choice switched off alone. (c) The chain of (a) for
+\code{jit(vmap(create))} on batches of 1000 random problems.}\label{fig:ablation-setup}
+\end{figure*}
+
+\begin{table}[tbp]
+\caption{The setup design on one \bench{abl-setup-device} (float64 setup of the orthant problem): without any of the
+choices of \cref{sec:setup-gpu} and adding one per column (columns read through the permutation, the factorization
+kernel, the Schur-complement step, the pilot on the Warp walk, the single Newton loop, the checks on the device), then
+the total gain and the kernels launched per setup.}\label{tab:ablation-setup}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+& \tgroup{7}{time per \code{create} \hunit{(ms)}} & total & kernels\\
+\cmidrule(lr){2-8}
+$d$ & none & +reorder & +kernel & +Schur & +pilot & +line search & +checks & gain & \hunit{without $\to$ with}\\
+\midrule
+\tableinput{\gendir tab_ablation_setup.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[tbp]
+\caption{The walk on one \bench{abl-walk-device}: time per walk of $n$ proposals for the JAX walk and the fused and
+per-block Warp walks, the speed-up of the dispatched Warp walk over JAX, and the gain of drawing the uniforms in the
+kernel.}\label{tab:ablation-walk}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+& & & \tgroup{3}{time per walk \hunit{(ms)}} & speed-up & in-kernel\\
+\cmidrule(lr){4-6}
+dtype & $d$ & $n$ & JAX & fused & per-block & \hunit{Warp / JAX} & uniforms\\
+\midrule
+\tableinput{\gendir tab_ablation_walk.tex}
+\bottomrule
+\end{tabular}
+\end{table}

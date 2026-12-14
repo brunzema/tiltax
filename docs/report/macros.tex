@@ -1,0 +1,63 @@
+% Notation beyond math_commands.tex (ICLR): distributions, the truncated normal and the tilting quantities
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Normal}{\mathcal{N}}
+\newcommand{\TN}{\mathcal{TN}}
+\newcommand{\Zm}{\mathcal{Z}}
+\newcommand{\Phic}{\bar{\Phi}}
+\newcommand{\ind}{\mathbf{1}}
+\providecommand{\diag}{\operatorname{diag}}
+\newcommand{\vell}{\bm{\ell}}
+\newcommand{\vups}{\bm{\upsilon}}
+\newcommand{\vbeta}{\bm{\beta}}
+\newcommand{\veps}{\bm{\varepsilon}}
+\newcommand{\vzeta}{\bm{\zeta}}     % the Newton unknown (x, mu)
+\newcommand{\vgamma}{\bm{\gamma}}   % the lattice generator
+\newcommand{\vdelta}{\bm{\delta}}   % a shift of the lattice
+\newcommand{\vxi}{\bm{\xi}}         % knot values (constrained GPs)
+\newcommand{\veta}{\bm{\eta}}       % measurement noise
+\newcommand{\valpha}{\bm{\alpha}}   % skew-normal shape vector
+\newcommand{\vlambda}{\bm{\lambda}} % eigenvalues of a quadratic form
+\newcommand{\mOmega}{\bm{\Omega}}   % SUN scale matrix
+\newcommand{\momega}{\bm{\omega}}   % SUN standard deviations, diag(Omega)^(1/2)
+\newcommand{\mGamma}{\bm{\Gamma}}   % SUN selection covariance
+\newcommand{\mDelta}{\bm{\Delta}}   % SUN skewness matrix
+\newcommand{\mXi}{\bm{\Xi}}         % rotation of the eigenvectors (ellipsoid gradients)
+\newcommand{\code}[1]{\textup{\texttt{#1}}}
+% The library's name in running text: set in sans-serif to stand out slightly (the dot-matrix letters of the logo,
+% tiltaxname.tex, with \tiltaxdotstrue); plain "tiltax" in PDF bookmarks and inside code.
+\newif\iftiltaxdots \tiltaxdotsfalse  % off: plain sans-serif in the text; \tiltaxdotstrue for the dots
+\newcommand{\tiltaxplain}{\tiltaxdotsfalse}
+\DeclareRobustCommand{\tiltax}{\texorpdfstring{\iftiltaxdots\tiltaxdots\else\textsf{tiltax}\fi}{tiltax}\xspace}
+\hyphenation{tiltax Py-Torch Num-Py Sci-Py}
+
+% after amsmath (math_commands.tex)
+\usepackage[capitalise,nameinlink]{cleveref}
+\crefname{codelisting}{Listing}{Listings}
+\crefname{algorithm}{Algorithm}{Algorithms}
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+\algnewcommand{\LineComment}[1]{\State \(\triangleright\) #1}
+
+% table headers: a column's unit in a small muted line below its name, e.g. \thead{tiltax}{s}; \tgroup for a
+% spanning header over several columns (with \cmidrule below it)
+\newcommand{\hunit}[1]{{\color{dsmegray}\scriptsize #1}}
+\newcommand{\thead}[2]{\begin{tabular}[b]{@{}c@{}}#1\\[-1pt]\hunit{#2}\end{tabular}}
+\newcommand{\tgroup}[2]{\multicolumn{#1}{c}{#2}}
+
+% Parts of the paper: a small labelled rule above the first section of each group, and a line in the contents
+\newcounter{paperpart}
+\newcommand{\paperpart}[1]{\par\needspace{7\baselineskip}\addvspace{3ex}\refstepcounter{paperpart}%
+  \noindent{\color{dsmeblue}\rule{\linewidth}{0.4pt}}\par\nobreak\vspace{-0.6\parskip}%
+  \noindent{\color{dsmeblue}\small\bfseries Part~\Roman{paperpart}\quad #1}\par\nobreak\vspace{-2ex}%
+  \addcontentsline{toc}{part}{\protect\numberline{\Roman{paperpart}}#1}}
+% a compact table of contents: parts and sections only, small type
+\makeatletter
+\renewcommand*\l@part[2]{\addpenalty{-\@highpenalty}\addvspace{0.3em plus 1pt}%
+  \begingroup\parindent\z@\rightskip\@pnumwidth\parfillskip-\@pnumwidth\leavevmode
+  {\color{dsmeblue}\bfseries\def\numberline##1{\hb@xt@2.2em{##1\hfil}}#1\hfil\hb@xt@\@pnumwidth{\hss #2}}%
+  \par\nobreak\endgroup}
+\renewcommand*\l@section{\@dottedtocline{1}{2.2em}{2.2em}}
+\newcommand{\compacttoc}{\begingroup\setcounter{tocdepth}{1}\needspace{0.4\textheight}%
+  \section*{\contentsname}\vspace{-1ex}\footnotesize\setlength{\parskip}{0pt}\setlength{\columnsep}{2em}%
+  \begin{multicols}{2}\@starttoc{toc}\end{multicols}\endgroup}
+\makeatother

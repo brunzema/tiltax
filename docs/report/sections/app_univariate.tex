@@ -1,0 +1,64 @@
+% =====================================================================================================================
+\section{Univariate Sampler Numerics}\label{sec:app-univariate}
+% =====================================================================================================================
+
+This appendix completes \cref{sec:univariate}: the samplers it replaces, the inverse of the log-CDF, the reach of the
+uniforms and very narrow intervals.
+
+\subsection{Accept--Reject Samplers of the Reference Implementations}\label{sec:method-icdf}
+
+Botev's code and the predecessor combine three samplers: for $l>0.66$ a Rayleigh proposal with rejection, in the spirit
+of \citet{marsaglia1964generating}, with intervals with $u<-0.66$ reflected to this case; in between, rejection from
+$\Normal(0,1)$ for intervals wider than 2 and the inverse transform via \code{erfc} and \code{erfcinv} for narrower
+ones. The rejection loops run a random number of iterations per element. The predecessor also shrinks the index arrays
+of pending elements from round to round, which has no static-shape equivalent.
+
+\subsection{Inverse of the Log-CDF}\label{sec:ndtri}
+
+$\Lambda$ (equivalent to \code{scipy.special.ndtri\_exp} \citep{virtanen2020scipy}) evaluates the Cephes rational
+approximations of $\Phi^{-1}$ \citep{moshier1989methods} directly in terms of $y=\log p$. For $y\le-2$ ($p\le e^{-2}$)
+it uses the tail expansion in $z=\sqrt{-2y}$,
+\begin{equation}
+  \Lambda(y)=-\Big(z-\frac{\log z}{z}-\frac{R(1/z)}{z}\Big),
+\end{equation}
+with one of two rational functions $R$ for $z<8$ and $z\ge8$. For $y>\log(1-e^{-2})$, the same expansion is applied
+to $\log(1-p)=\log(-\mathrm{expm1}(y))$ and the sign is flipped. Otherwise the central approximation
+$\sqrt{2\pi}\,(w+w^3R_0(w^2))$ with $w=e^y-\frac12$ is used. Because the tail branch never forms $p$, it stays
+accurate where $\Phi(x)$ underflows ($x$ below about $-37.5$ in float64 and $-13$ in float32). In float64, $\Lambda$
+agrees with SciPy to $1.8\times10^{-15}$ absolute error and $8.5\times10^{-16}$ relative error away from the root
+($|x|>\frac12$) on 3000 log-spaced points $y\in[-10^5,-10^{-6}]$. In float32 the relative error is
+$1.2\times10^{-5}$.
+
+\subsection{Precision Limits}\label{sec:reach}
+
+Any inverse-CDF method is limited by the resolution of its uniforms. JAX's \code{uniform} sets the mantissa bits of a
+float in $[1,2)$ and subtracts one, so its values are multiples of $2^{-23}$ in float32 and $2^{-52}$ in float64
+(\tiltax clamps $0$ to the smallest normal number). In the central case, the deepest reachable quantile on the upper
+side is therefore $\Phi^{-1}(1-2^{-23})\approx5.17$ in float32 and $\Phi^{-1}(1-2^{-52})\approx8.13$ in float64. Even
+uniforms at the full resolution of the format just below one would stop at $5.29$ and $8.21$. The neglected mass,
+about $10^{-7}$ in float32, is the inherent discretization of the method. In the tail case \eqref{eq:tail}, the same
+resolution applies to the conditional quantile $\Phic(x)/\Phic(a)\ge2^{-23}$, so the reach is relative to the
+interval: on $[25,\infty)$, float32 draws extend to $25.63$ and float64 draws to $26.40$. Precision does not degrade
+with the location of the interval.
+
+For comparison, \code{jax.random.truncated\_normal} inverts $\Phi$ in probability space and fails a few standard
+deviations out (\cref{lst:tails}). In our checks it returns $-12$ for every draw on $[-12,-11]$ (in both precisions),
+the upper endpoint $9$ on $[8,9]$ in float32, a biased mean of $8.145$ on $[8,9]$ in float64 (exact: $8.121$), and the
+largest finite float on $[25,\infty)$.
+
+\subsection{Very Narrow Intervals}\label{sec:narrow}
+
+On an interval $[c-\frac h2,c+\frac h2]$ much narrower than one standard deviation, the formulas of \cref{alg:icdf}
+resolve the interval mass only to $\varepsilon$ relative to the mass beyond it. For $h$ below about
+$\varepsilon^{1/3}$ the draws therefore fall on a coarse grid. In float32, $[10^{-6},2\cdot10^{-6}]$ gave 15 distinct values. There \tiltax linearizes the log density about the midpoint, $\log\phi(c+s)=\text{const}-cs-\frac12s^2$,
+and inverts the exponential part exactly,
+\[
+  s=-\tfrac h2-\tfrac1c\log\big(1+v\,(e^{-ch}-1)\big),
+\]
+by its series in $k=ch$ when $|k|<\varepsilon^{1/4}$ (where the formula cancels in value and derivative). This is
+accurate to $O(h^3)$ in position. The log mass of such intervals is
+\[
+  \log\Zm=\log\phi(c)+\log h+\log\frac{\sinh y}{y}+\log\Big(1-\tfrac12\E[s^2]\Big)+O(h^4),\qquad y=\tfrac{ch}2,
+\]
+with $\E[s^2]=\frac{h^2}4\big(1+\frac2{y^2}-\frac{2\coth y}{y}\big)$ the second moment under the exponential part. It takes over below $\varepsilon^{1/4}$. Both branches are differentiable, and the switch is continuous to working
+precision.

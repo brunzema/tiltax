@@ -1,0 +1,8 @@
+/* The home page's title: kept for the page title and screen readers, hidden because the banner shows the name. */
+.md-typeset h1.tx-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* No logo in the header and the navigation drawer: the name is enough there, and the banner carries the drawing. */
+.md-header__button.md-logo, .md-nav__title .md-nav__button.md-logo { display: none; }

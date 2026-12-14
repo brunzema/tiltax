@@ -1,0 +1,48 @@
+\subsection{On Efficiency}\label{sec:efficiency}
+
+In this subsection $\gamma$ denotes a shift of
+the constraint set, not the target density of \cref{def:walk}. For the box itself, \citet{botev2017normal} proves that minimax tilting
+has vanishing relative error as the box is shifted outward, $\vl=\gamma\vl_0$ with $\gamma\to\infty$:
+$\psi^*-\log P\to0$, so $\alpha\to1$. By \eqref{eq:relvar}, $\alpha\to1$ already implies that the relative error of $\hat P$ vanishes. We have no such proof for the other classes, so we measure $\alpha$ in the same limit. Each family has a
+shift $\gamma$ and, piece by piece for the complement, a unique dominating point, the most likely point of the set,
+at which the constraints that hold with equality are linearly independent. We take
+$X\sim\Normal(\vzero,\mSigma)$ in $d=10$ with $\mSigma$ equicorrelated ($\rho=0.5$) and choose $\gamma$ so that $P$
+runs from $10^{-2}$ to $10^{-300}$. The families are the orthant $\vx\ge\gamma\vone$; two polytopes
+$\mA\vx\ge\gamma\vb$ with $m=20$ rows, whose dominating points have 3 and 10 active rows; the monotone vectors
+$\gamma\le x_1\le\dots\le x_d$; $\Prob(X\notin\gB)$ for the box $\gB=[-\gamma,\gamma]^d$; and the Student-$t$ orthant
+with $\nu=5$. \Cref{fig:efficiency} shows $\alpha$ and the relative error of $\hat P$ from $N=10^4$ iid points,
+measured over 32 estimates against one- or two-dimensional integrals, or against $2^{21}$ QMC points for the
+polytopes. The error bar of \tiltax agrees with the measured error within a factor of 1.4 at every point, and QMC
+lowers the error by a median factor of 7.
+
+\begin{figure*}[t]
+  \centering
+  \benchfigure[\textwidth]{rare_event_efficiency}{Acceptance rate and relative error in the rare-event limit.}
+  \caption{Rare events, $d=10$. (a) Acceptance rate $\alpha=P\,e^{-\psi^*}$ against $-\log_{10}P$ as the shift
+  $\gamma$ grows; open markers: the polytopes with \code{basis="auto"}; dashed: the vertex polytope with
+  $\tau=0.001$. (b) Relative error of $\hat P$ from $N=10^4$ iid points (RMS of 32 estimates, markers) and the
+  bound $\sqrt{(1/\alpha-1)/N}$ of \eqref{eq:relvar} (dashed).}\label{fig:efficiency}
+\end{figure*}
+
+The box's own $\alpha$ rises slowly, from 0.76 to 0.965 at $P=10^{-300}$. The order
+constraints follow it, from 0.70 to 0.979, and so does the polytope with 3 active rows, from 0.79 to 0.991, where
+\code{basis="auto"} keeps the default basis. For the complement, $1-\alpha$ falls below $10^{-10}$ by
+$P=10^{-30}$, because each piece of \eqref{eq:complement} is a one-sided event in one coordinate whose other
+constraints are slack at its dominating point. For these classes the efficiency result likely carries over under non-degeneracy. We have not proved this.
+
+For the polytope with 10 active rows, $\alpha$ peaks at 0.83 near $P=10^{-100}$ and then
+declines. The decline comes from the smoothing of the bound, which replaces each interval endpoint by a log-sum-exp of its $k$
+pieces with temperature $\tau$. When one piece dominates, the result lies $\tau\log k$ conditional standard deviations
+below it, however far away the other pieces are. In the tail this costs about $|\tilde\ell|\,\tau\log k$ in $\psi^*$,
+which grows with $\gamma$. With $\tau=0.001$ instead of the default 0.01, $\alpha$ reaches 0.947, against 0.961 for
+the same vertex without its 10 inactive rows. \Cref{prop:temperature} in \cref{app:temperature} makes this precise.
+The smoothing costs at most $\tau S_\tau$ in $\log\alpha$ against the bound with exact endpoints, where $S_\tau$,
+computed at the saddle point, grows like $\gamma$. A fixed temperature therefore loses vanishing relative error. A
+temperature with $\tau S_\tau\le\varepsilon$, which shrinks like $1/\gamma$, keeps $\alpha$ within a factor
+$e^{-\varepsilon}$ of the exact-endpoint bound at every shift. With $\varepsilon=0.01$, $\alpha$ reaches 0.954 at
+$P=10^{-300}$, and the exact-endpoint bound tracks the polytope without its inactive rows to within 0.6\%.
+
+For the Student-$t$, $\alpha$ settles at 0.265 from $P=10^{-10}$ ($\gamma=60$) to $P=10^{-40}$
+($\gamma=6\cdot10^7$). The event is driven by a small radial variable $R$, and in the limit, rescaling $R$ by $\gamma$
+turns the shifted problem into a fixed one, so the relative error stays bounded but does not vanish. Beyond
+$\gamma\approx10^9$, the saddle-point solve fails to converge in float64.

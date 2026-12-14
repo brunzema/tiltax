@@ -1,0 +1,8 @@
+% The tiltax name in the dot-matrix letters of the logo (docs/make_brand.py, WORDMARK), for running text: 7 rows
+% of dots on a unit lattice, scaled so the name is as tall as a capital letter of the current font.
+\newlength{\tiltaxunit}
+\DeclareRobustCommand{\tiltaxdots}{\setlength{\tiltaxunit}{\dimexpr\fontcharht\font`H*112/700\relax}%
+  \begin{tikzpicture}[x=\tiltaxunit, y=\tiltaxunit, baseline=0pt]
+  \path (0,0) rectangle (29,7);
+  \foreach \p in {(1.5,6.5),(1.5,5.5),(0.5,4.5),(1.5,4.5),(2.5,4.5),(3.5,4.5),(1.5,3.5),(1.5,2.5),(1.5,1.5),(2.5,0.5),(3.5,0.5),(6.5,6.5),(5.5,4.5),(6.5,4.5),(6.5,3.5),(6.5,2.5),(6.5,1.5),(5.5,0.5),(6.5,0.5),(7.5,0.5),(9.5,6.5),(10.5,6.5),(10.5,5.5),(10.5,4.5),(10.5,3.5),(10.5,2.5),(10.5,1.5),(9.5,0.5),(10.5,0.5),(11.5,0.5),(14.5,6.5),(14.5,5.5),(13.5,4.5),(14.5,4.5),(15.5,4.5),(16.5,4.5),(14.5,3.5),(14.5,2.5),(14.5,1.5),(15.5,0.5),(16.5,0.5),(19.5,4.5),(20.5,4.5),(21.5,4.5),(22.5,3.5),(19.5,2.5),(20.5,2.5),(21.5,2.5),(22.5,2.5),(18.5,1.5),(22.5,1.5),(19.5,0.5),(20.5,0.5),(21.5,0.5),(22.5,0.5),(24.5,4.5),(28.5,4.5),(25.5,3.5),(27.5,3.5),(26.5,2.5),(25.5,1.5),(27.5,1.5),(24.5,0.5),(28.5,0.5)} \fill \p circle [radius=0.53\tiltaxunit];
+  \end{tikzpicture}}

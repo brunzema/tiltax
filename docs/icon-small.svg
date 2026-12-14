@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-labelledby="t">
+<title id="t">tiltax</title>
+<rect x="0.125" y="0.125" width="31.75" height="31.75" rx="6.75" fill="#0d1117" stroke="#30363d" stroke-width="0.25"/>
+<path d="M12 4h2v2h-2zM16 4h2v2h-2zM20 4h2v2h-2zM24 4h2v2h-2zM8 8h2v2h-2zM24 8h2v2h-2zM24 16h2v2h-2zM20 20h2v2h-2zM16 24h2v2h-2z" fill="#21262d"/>
+<path d="M4 12h2v2h-2zM24 12h2v2h-2zM20 16h2v2h-2zM12 24h2v2h-2z" fill="#30363d"/>
+<path d="M8 12h2v2h-2zM4 16h2v2h-2zM4 20h2v2h-2zM16 20h2v2h-2zM4 24h2v2h-2zM8 24h2v2h-2z" fill="#484f58"/>
+<path d="M8 16h2v2h-2zM12 16h2v2h-2zM16 16h2v2h-2zM8 20h2v2h-2zM12 20h2v2h-2z" fill="#6e7681"/>
+<path d="" fill="#1660c2"/>
+<path d="M12 8h2v2h-2zM16 8h2v2h-2zM20 8h2v2h-2z" fill="#2f81f7"/>
+<path d="M12 12h2v2h-2zM20 12h2v2h-2z" fill="#58a6ff"/>
+<path d="M16 12h2v2h-2z" fill="#a5ccff"/>
+<rect x="11" y="7" width="12" height="8" rx=".5" fill="none" stroke="#e6edf3" stroke-width="1" opacity=".9"/>
+</svg>

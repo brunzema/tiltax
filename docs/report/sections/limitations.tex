@@ -1,0 +1,77 @@
+% =====================================================================================================================
+\section{Limitations, and When to Use tiltax}\label{sec:limitations}
+% =====================================================================================================================
+
+
+
+\emph{When to use tiltax.}\label{sec:when-to-use} \tiltax fits problems that need exact iid draws, or small probabilities with error bars and gradients, for dense covariances with $d$ up to a few thousand, for many problems of one shape through \code{vmap}, and for acceptance rates $\alpha$ down to about $10^{-5}$ on a GPU (\cref{sec:papers}). Other
+methods fit better in five cases:
+\begin{itemize}
+\item $\alpha\ll10^{-6}$: MCMC such as LinESS \citep{gessner2020integrals} or HMC \citep{pakman2014exact}, or a model
+  with fewer constraints;
+\item very large structured problems: Vecchia approximations \citep{cao2024scalable,cao2026linear} or tile-low-rank
+  QMC \citep{cao2021exploiting};
+\item the probability of a moderate quadratic form alone: Imhof's or Davies's inversion
+  \citep{imhof1961computing,davies1980algorithm} (\cref{sec:ellipsoid-bench});
+\item a single small problem on a CPU, where compilation dominates and the Julia and R ports of Botev's sampler are
+  faster;
+\item workloads that need float64 throughout and run only on CPUs.
+\end{itemize}
+
+\emph{The acceptance wall.} Minimax tilting is exact for every problem but efficient only when $\alpha$ is not too
+small, since an exact draw costs $1/\alpha$ proposals on average. On the orthant benchmark $\alpha$ falls slowly
+(\bench{acc-d2000} at $d=\bench{dmax}$), and so it does on the Mat\'ern grids of \cref{sec:papers}. On other problems
+$\alpha$ falls faster. Random correlated box problems fall from $\alpha=0.91$ at $d=10$ to $0.30$ at $d=100$ and
+\bench{wall-random-d200} at $d=200$ (medians over five problems, $P\approx10^{-60}$ at $d=200$), and the probit
+posteriors of \cref{tab:probit} reach $\bench{probit-acc-min}$. GPU parallelism shifts the wall by about the ratio of the
+throughputs (\cref{tab:sampling}). Order constraints and exact projections remove one source of tiny
+acceptance rates, rows checked by rejection (\cref{sec:polytope}). The other source, a loose bound $\psi^*$ of the
+sequential proposal itself, remains.
+
+\emph{Efficiency of the classes beyond the box.} \Cref{thm:walk} certifies that each bound is valid and says nothing
+about its tightness. \Citet{botev2017normal} proves efficiency results for boxes. For the classes of
+\cref{sec:beyond} we show no such results beyond the experiments of \cref{sec:efficiency}.
+
+\emph{Error bars.} The error bar comes from $S=12$ lattice shifts, so it has 11 degrees of freedom and is itself
+uncertain by about 20\%. The stress checks found two cases in which it is less reliable. In two dimensions with strong
+correlation (0.97), lattice errors have heavier tails than the $t_{11}$ distribution, and errors beyond three error
+bars occurred in 8\% of the runs instead of 1\%. There, iid points (\code{qmc=False}) are calibrated. When $P$ is
+extremely close to 1, rare shortfalls of the weights dominate and the error bar can be far too small. For boxes, the complement of \cref{sec:union} avoids this.
+
+\emph{Hardware, batching and memory.} On a CPU the fixed-cost univariate sampler and the sequential XLA reordering
+are slower than the ports of Botev's sampler (\cref{sec:related-bench,sec:profile}). The design targets accelerators. A vmapped \code{while\_loop} runs until the slowest problem of the batch is done (\cref{sec:usage}). The Warp kernels serve the truncated normal only, and over several
+devices \code{log\_normalizer} with \code{backend="warp"} is not supported above the dimensions of the fused walk.
+Sampling keeps all $n$ draws and a round of $B$ proposals in memory, $O((n+B)d)$, without streaming
+(\cref{fig:saturation}), and a device that runs out of memory inside a multi-device call leaves the others waiting.
+Reverse-mode gradients keep the walk's intermediate values, $O(nd^2)$ memory, so on a GPU they take fewer points than
+the estimates themselves, or an average over several keys. Each new shape compiles (\cref{sec:scaling}).
+
+\emph{Structured covariances.} The walk and the factorization are dense. A Kronecker covariance $\mK_1\otimes\mK_2$,
+common in multi-output and grid GPs \citep{maddox2021bayesian}, has the factor $\mL_1\otimes\mL_2$ only in its natural
+variable order, which the reordering of \cref{sec:tilting} destroys, so \tiltax does not exploit the structure. A banded
+precision or a state-space model gives an exact walk with $O(d)$ work per proposal, but only in a
+structure-preserving order, usually time order: on Mat\'ern, monotone and censored GP problems with $d$ up to 1000,
+that order lowered the acceptance rate by factors of 4 to $10^4$ against the greedy order, for a walk only 1.2 to 2.7
+times faster on the CPU at $d=10^3$ to $10^4$.
+
+\emph{Per class.}
+\begin{itemize}
+\item \emph{Student-$t$} (\cref{sec:t}): no Warp backend, and in float32 sampling needs $\nu$ below about $10^{10}$.
+\item \emph{More constraints than dimensions} (\cref{sec:linear}): choosing the tilted rows needs concrete arrays, and
+  results that involve the rows checked by rejection are not differentiable.
+\item \emph{Mixtures and unions} (\cref{sec:mixture,sec:union}): under \code{jit} sampling draws a full round from
+  every piece, $K$ times the work.
+\item \emph{Order constraints} (\cref{sec:order-constraints}): the setup has $O(d^3)$ memory (0.93\,GB on the GPU at
+  $d=300$ for a monotone chain).
+\item \emph{Polytopes} (\cref{sec:polytope}): the projections can have exponentially many pieces, the setup runs on the
+  host and takes seconds, there is no generally effective rule for choosing the basis beyond the two candidates of
+  \code{basis="auto"}, and there is no Student-$t$ version and no gradient
+  with respect to $\mA$ and the bounds.
+\item \emph{Ellipsoids} (\cref{sec:ellipsoid}): gradients with respect to $\mSigma$ and $\mA$ are unreliable for
+  nearly equal eigenvalues (relative gap below about $10^{-4}$).
+\end{itemize}
+
+\emph{Future work.} Beyond the acceptance wall, the tilted proposal can be used in an independence Metropolis--Hastings sampler, whose acceptance ratio $e^{\psi(Z')-\psi(Z)}$ needs no bound, at the price of
+correlated draws. Further candidates are order constraints for the $t$, triangular sets with several linear pieces
+per endpoint, skewed normal mean--variance mixtures, and gradients of expectations under exact draws through
+\cref{eq:sample-grad}.

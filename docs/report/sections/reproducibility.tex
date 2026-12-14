@@ -1,0 +1,21 @@
+% =====================================================================================================================
+\section*{Reproducibility and Code Availability}\label{sec:reproducibility}
+\addcontentsline{toc}{section}{\protect\numberline{}Reproducibility and Code Availability}
+% =====================================================================================================================
+
+\tiltax is free software under the MIT license, developed at \url{https://github.com/brunzema/tiltax}; this report
+describes version 0.1.0. It is pure Python on top of JAX (0.6 or newer), NumPy and SciPy, requires Python 3.11 or
+newer, and installs from PyPI with \code{pip install tiltax}. The extra \code{tiltax[cuda13]} adds JAX with the CUDA
+wheels (\code{cuda12} is also available), and \code{tiltax[warp]} adds NVIDIA Warp for the optional fused kernels
+(\cref{sec:warp}). The documentation (\url{https://brunzema.github.io/tiltax}) has guides whose code blocks are run as
+written, and an API reference generated from the docstrings; the test suite is described in \cref{sec:validation}. Code
+written for the NumPy predecessor runs on
+\tiltax through the drop-in class \code{tiltax.compat.TruncatedMVN}, with one changed import.
+
+Every number, table and figure of this report comes from the \code{benchmarks} package of the repository. Each
+benchmark runs as \code{python -m benchmarks.<module>} and writes one JSON file with its environment, settings and
+measurements to \code{benchmarks/results/}; \code{benchmarks/plots.py} draws the figures from these files, and
+\code{docs/report/make\_numbers.py} generates the numbers and tables that the text cites. Every listing is a complete
+script, run as printed by \code{docs/report/listings/run\_listings.sh}, with its unedited output. The hardware and
+software of the measurements are stated in \cref{sec:benchmarks}; exceptions are stated with the result they
+affect.

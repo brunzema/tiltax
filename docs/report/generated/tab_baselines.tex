@@ -1,0 +1,41 @@
+\multicolumn{5}{@{}l}{\emph{Exact samplers: total time of setup and sampling} \hunit{(s)}}\\
+& $d=10$, $n=10^4$ & $d=100$, $n=10^4$ & $d=1000$, $n=10^4$ & $d=100$, $n=10^6$ \\
+Julia TruncatedMVN.jl & \num{0.0076} & \num{0.28} & \num{11} & \num{23} \\
+R TruncatedNormal & \num{0.037} & \num{1} & \num{87} & \num{112} \\
+R VeccTMVN$^*$ & \num{0.015} & \num{0.26} & \num{5.7} & \num{27} \\
+R tmvtnorm (rejection) & \num{3.7} & -- & -- & -- \\
+truncated-mvn-sampler (NumPy) & \num{0.013} & \num{0.22} & \num{12} & \num{26} \\
+\cmidrule(lr){1-5}
+tiltax CPU (float64) & \num{0.028} & \num{0.49} & \num{5.4} & \num{15} \\
+tiltax CPU (float32) & \num{0.02} & \num{0.28} & \num{3.4} & \num{7.6} \\
+tiltax GPU (float64) & \num{0.0033} & \num{0.0095} & \num{0.07} & \num{0.099} \\
+tiltax GPU (float32) & \best{\num{0.0032}} & \best{\num{0.0086}} & \best{\num{0.048}} & \best{\num{0.044}} \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Orthant probabilities with $10^5$ points}}\\
+& \multicolumn{2}{c}{$d=100$, $a=3$} & \multicolumn{2}{c}{$d=1000$, $a=2$}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+& time \hunit{(s)} & rel.\ error & time \hunit{(s)} & rel.\ error\\
+SciPy (Genz) & \num{0.83} & \num{0.38} & -- & -- \\
+R mvtnorm (Genz--Bretz) & \num{0.5} & \num{0.56} & \num{18} & \num{0.99} \\
+R mvtnorm (lpmvnorm) & \num{0.85} & \num{0.42} & \num{33} & \num{0.84} \\
+R tlrmvnmvt (dense) & \num{0.81} & \num{0.38} & \num{31} & \num{0.93} \\
+R tlrmvnmvt (TLR) & \num{0.86} & \num{0.38} & \num{24} & \num{0.85} \\
+R VeccTMVN$^*$ & \num{0.55} & \num{0.54} & \num{5.8} & \num{0.99} \\
+R TruncatedNormal (tilting) & \num{5} & \best{$\num{6e-04}$} & -- & -- \\
+\cmidrule(lr){1-5}
+tiltax CPU (float64) & \num{0.62} & $\num{1e-03}$ & \num{16} & \best{$\num{1e-03}$} \\
+tiltax GPU (float32) & \best{\num{0.0068}} & $\num{1e-03}$ & \best{\num{0.11}} & \best{$\num{1e-03}$} \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{MCMC against iid draws}}\\
+& \multicolumn{3}{c}{slowest coordinate \hunit{(ESS/s)}} & \\
+\cmidrule(lr){2-4}
+& $d=10$ & $d=100$ & $d=200$ & max $|z|$ \\
+R tmvtnorm (Gibbs) & $\num{4.3e+05}$ & $\num{8.8e+03}$ & $\num{1.4e+03}$ & 2.3 \\
+R tmg (exact HMC) & $\num{3.3e+05}$ & $\num{1.9e+04}$ & $\num{5.1e+03}$ & 2.9 \\
+R hdtg (harmonic HMC) & $\num{4.5e+04}$ & $\num{1.1e+04}$ & $\num{4.0e+03}$ & 2.8 \\
+R hdtg (zigzag HMC) & $\num{7.0e+04}$ & $\num{2.6e+03}$ & $\num{3.5e+02}$ & 3.2 \\
+Python tmg-hmc & $\num{2.5e+03}$ & $\num{2.0e+02}$ & $\num{1.0e+02}$ & 3.1 \\
+BlackJAX ESS, GPU (float32) & $\num{5.0e+04}$ & $\num{1.7e+04}$ & $\num{1.4e+04}$ & 3.2 \\
+BoTorch LinESS, GPU (float64) & $\num{1.3e+05}$ & $\num{5.0e+04}$ & $\num{2.4e+04}$ & 3.7 \\
+\cmidrule(lr){1-5}
+tiltax GPU, iid (float32) & \best{$\num{1.5e+08}$} & \best{$\num{2.2e+07}$} & \best{$\num{9.7e+06}$} & 4.3 \\

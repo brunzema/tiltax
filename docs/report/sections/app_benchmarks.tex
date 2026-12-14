@@ -1,0 +1,81 @@
+% =====================================================================================================================
+\section{Benchmark Protocol and Full Tables}\label{sec:app-benchmarks}
+% =====================================================================================================================
+
+\emph{Machines.} The machines are those of \cref{sec:benchmarks}. A GPU job uses one GPU of a GPU node with the
+quarter of the node's cores that comes with it, and CPU results use a whole CPU node. The multi-GPU runs of \cref{sec:scaling} use a node with four \bench{mgpu-device} and
+\bench{cores-multi_gpu} cores.
+
+\emph{Timing.} Each third-party package runs in its own process and is timed in-process after a warm-up call, so that
+start-up, package loading and Julia's compilation are excluded. The CPU samplers run on one core, except in the
+parallel comparison, which splits the $n$ draws over \bench{bl-julia-par-cores} concurrent single-threaded processes,
+one per core. \tiltax on the CPU uses all cores through XLA's thread pool. The setup time of
+\tiltax is always that of the float64 setup. For MCMC, the effective sample size is that of the slowest-mixing
+coordinate, and the time includes burn-in. We check each MCMC sampler by the largest deviation of a posterior mean from
+a $10^6$-draw \tiltax reference, in standard errors (max $|z|$ in \cref{tab:baselines}).
+
+\emph{Energy.} The GPU's board energy is read through NVML. The CPU's package counters are not readable without root,
+so the CPU samplers on all cores are charged the rated power of the node's two CPUs, \bench{en-cpu-watts}\,W, an upper
+bound of what they draw. The comparison favours the GPU in that its number leaves out the host CPU of the GPU node, and it favours the CPU in that the GPU's number includes its idle draw (about \bench{en-gpu-idle-watts}\,W) while the CPU's rated power is an upper bound.
+
+\emph{Checks of the baselines.} \code{tmvtnorm}'s \code{mtmvnorm}, which computes truncated moments, misses the variances by up to \bench{bl-mtmvnorm-var-dev}\% against a one-dimensional integral, so we compare against \tiltax draws and exact probabilities instead. At $d=100$ the tile-low-rank QMC of \code{tlrmvnmvt} returns exactly the estimate of its dense Genz path.
+
+\Cref{fig:related-sampling} compares \tiltax with the MCMC samplers, \cref{tab:baselines} lists the third-party
+baselines on the orthant problems, \cref{tab:sampling} the sampling time
+against $n$, and \cref{tab:scaling} the setup and sampling times against $d$.
+
+\begin{figure}[t]
+\centering
+\benchfigure{related_sampling}{Effective samples per second: tiltax vs.\ MCMC.}
+\caption{Effective samples per second (slowest coordinate, burn-in included) on the orthant problems: \tiltax's exact iid
+draws on the GPU against the exact iid draws of the NumPy predecessor and seven MCMC samplers, (a) Hamiltonian and
+zig-zag samplers, (b) Gibbs and elliptical slice samplers. \tiltax and the predecessor appear in both panels.}
+\label{fig:related-sampling}
+\end{figure}
+
+\begin{table}[tbp]
+\caption{Third-party baselines on the orthant problems. BoTorch, BlackJAX and \tiltax GPU run on the GPU, the rest on
+the CPU node. $^*$\code{VeccTMVN} with 30 neighbours is approximate above $d=31$. ESS/s: effective samples per
+second of the slowest-mixing coordinate. Max $|z|$: the
+largest deviation of an MCMC posterior mean from a $10^6$-draw \tiltax reference, in standard errors. Bold: the fastest
+exact sampler, the smallest relative error, the fastest estimate within 1\% of the exact probability, and the most
+effective samples per second.}\label{tab:baselines}
+\centering\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\tableinput{\gendir tab_baselines.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[tbp]
+\caption{Sampling time against $n$ (orthant problem, setup excluded). f32: float64 setup and float32 sampling; Warp:
+float32 with the Warp backend; --: does not fit into GPU memory; bold: the fastest per row.}\label{tab:sampling}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}cc r rr rrr@{}}
+\toprule
+& & \tgroup{6}{time to sample $n$ draws \hunit{(ms)}}\\
+\cmidrule(l){3-8}
+& & Predecessor & \multicolumn{2}{c}{tiltax CPU} & \multicolumn{3}{c}{tiltax GPU}\\
+\cmidrule(lr){3-3}\cmidrule(lr){4-5}\cmidrule(l){6-8}
+$d$ & $n$ & f64 & f64 & f32 & f64 & f32 & Warp\\
+\midrule
+\tableinput{\gendir tab_sampling_n.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[tbp]
+\caption{Setup and sampling time against $d$ ($n=10^4$; $\alpha$: acceptance rate; Pred.: the NumPy predecessor; bold:
+the fastest setup and the fastest sampling per row).}\label{tab:scaling}
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rc rrr rrrrrr@{}}
+\toprule
+& & \tgroup{3}{setup, float64 \hunit{(ms)}} & \tgroup{6}{sampling $n=10^4$ draws \hunit{(ms)}}\\
+\cmidrule(lr){3-5}\cmidrule(l){6-11}
+$d$ & $\alpha$ & Pred. & CPU & GPU & Pred. & CPU f64 & CPU f32 & GPU f64 & GPU f32 & GPU Warp\\
+\midrule
+\tableinput{\gendir tab_scaling_d.tex}
+\bottomrule
+\end{tabular}
+\end{table}
