@@ -44,6 +44,14 @@ def random_problem(d, seed=0, mean_scale=0.3):
     return mean, cov, lower, upper
 
 
+@pytest.fixture(autouse=True, scope="module")
+def _clear_jax_caches():
+    # The compiled functions pile up in the long-lived xdist workers, about 4 GB each over the fast tests: more than a
+    # 16 GB CI runner holds with four workers. A module's compilations are of little use to the next.
+    yield
+    jax.clear_caches()
+
+
 @pytest.fixture(params=["float64", "float32"])
 def dtype(request):
     return np.dtype(request.param)

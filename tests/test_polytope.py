@@ -327,8 +327,9 @@ def test_padded_pieces_change_nothing(monkeypatch, case):
     n = _polytope._bucket(max(n_lo, n_up))
     assert padded.lower_offset.shape[-1] == padded.upper_offset.shape[-1] == n > max(n_lo, n_up)
     assert np.all(np.isfinite(exact.lower_offset).sum(-1) == np.isfinite(padded.lower_offset).sum(-1))
-    np.testing.assert_array_equal(padded.lower_offset[:, :n_lo], exact.lower_offset)
-    np.testing.assert_array_equal(padded.upper_coef[:, :n_up], exact.upper_coef)
+    # the same pieces up to a few ulp: NumPy may round sums over the padded arrays differently (seen on Linux x86)
+    np.testing.assert_allclose(padded.lower_offset[:, :n_lo], exact.lower_offset, rtol=1e-13, atol=1e-15)
+    np.testing.assert_allclose(padded.upper_coef[:, :n_up], exact.upper_coef, rtol=1e-13, atol=1e-15)
     assert np.all(np.isneginf(padded.lower_offset[:, n_lo:])) and np.all(np.isposinf(padded.upper_offset[:, n_up:]))
     assert repr(padded) == repr(exact)
     # equal up to rounding: sums over more pieces can round differently, which the saddle-point solve amplifies a little

@@ -3,7 +3,6 @@
 """Regressions found by the stress checks in benchmarks/checks/stress_*.py (random problems against naive rejection,
 closed forms and quadrature)."""
 
-import time
 import warnings
 
 import jax
@@ -21,6 +20,7 @@ from tiltax import (
     TruncatedNormalScaleMixture,
     UnifiedSkewNormal,
     UnifiedSkewT,
+    _linear,
 )
 from tiltax._sun import _t_log_sf
 from tiltax.models import condition_on_observed
@@ -77,15 +77,17 @@ def test_rows_are_validated():
             LinearTruncatedMVN.create(np.zeros(2), np.eye(2), A, -1.0, 1.0, rows=np.array(rows))
 
 
-def test_impossible_rejection_rows_give_up_quickly():
-    # A row that can never hold made the rounds grow to the memory cap before giving up (about a minute).
+def test_impossible_rejection_rows_give_up_quickly(monkeypatch):
+    # A row that can never hold made the rounds grow to the memory cap before giving up (about a minute). The round
+    # sizes are checked, not the time, which on shared CI runners varies tenfold.
+    sizes, inner = [], _linear._sample
+    monkeypatch.setattr(_linear, "_sample", lambda key, t, n, *args: sizes.append(n) or inner(key, t, n, *args))
     A = np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
     t = LinearTruncatedMVN.create(np.zeros(2), np.eye(2), A, np.array([-1.0, -1.0, 2.5]), np.array([1.0, 1.0, 3.0]))
-    start = time.perf_counter()
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
         x = np.asarray(t.sample(jax.random.key(0), 100))
-    assert np.all(np.isnan(x)) and time.perf_counter() - start < 30
+    assert np.all(np.isnan(x)) and len(sizes) <= 5 and max(sizes) <= 2**20  # the cap is 2^27 / d = 2^26 proposals
 
 
 def test_conditional_t_density_at_large_df():
